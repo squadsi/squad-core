@@ -1,0 +1,20 @@
+# gitleaks config: default rules + a narrow allowlist of known non-secrets.
+# Keep this list short; prefer fixing a finding over allowlisting it.
+title = "squad-core gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known non-secrets"
+paths = [
+  # unit-test fixtures use fake sk_live_/xoxb- style strings on purpose (redaction/egress tests)
+  '''^services/agent/tests/''',
+  # minified admin UI bundle (field names like anthropic_key_set)
+  '''^services/agent/admin/static/admin/assets/''',
+]
+regexes = [
+  # documentation placeholders
+  '''your-admin-token''',
+  '''\$ADMIN_WEB_TOKEN''',
+]

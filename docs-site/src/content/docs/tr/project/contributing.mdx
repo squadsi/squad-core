@@ -1,0 +1,60 @@
+---
+title: Katkıda bulunma
+description: Geliştirme ortamı kurulumu, çevrimdışı uçtan uca çalıştırma ve her çekme isteğinin uyduğu kurallar.
+---
+
+squad-core, [squadsi/squad-core](https://github.com/squadsi/squad-core) üzerinde açık olarak geliştirilir: sorular ve fikirler için [Discussions](https://github.com/squadsi/squad-core/discussions), hatalar için [Issues](https://github.com/squadsi/squad-core/issues).
+Lütfen Davranış Kurallarını okuyun (Contributor Covenant 2.1, [`CODE_OF_CONDUCT.md`](https://github.com/squadsi/squad-core/blob/main/CODE_OF_CONDUCT.md)).
+
+## Geliştirme ortamı kurulumu
+
+```bash
+cp .env.example .env                       # secrets + a model key, or use the mock model
+docker compose --profile builder up -d --build
+```
+
+Birim testleri ve lint (`services/agent` içinden):
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install --no-deps --require-hashes -r requirements-test.lock
+pytest -q -m "not integration and not e2e"
+ruff check .
+```
+
+Uçtan uca, çevrimdışı (mock model, yerel git barındırıcısı, builder; **doğrulanmış** bir PR ile sonlanır):
+
+```bash
+scripts/ci/e2e_mock.sh            # KEEP=1 leaves the stack up
+```
+
+Admin UI (`apps/admin`): `npm ci && npm test && npm run build`. Dokümantasyon (`docs-site`):
+`npm ci && npm run check && npm run build`.
+
+Ücretli model çağrısı gerekmez: `scripts/dev/mock_openai.py`, `scripts/dev/scenarios/` içinde betiklenmiş
+senaryolara sahip, OpenAI uyumlu bir mock'tur.
+
+## Her çekme isteği için kurallar
+
+1. **Müşteri verisi yok** — `scripts/ci/check_denylist.sh` müşteri adlarını, alan adlarını ve hesap
+   kimliklerini engeller. Fixture'larda `acme` / `example` kullanın.
+2. **Sır yok** — gitleaks her push'ta çalışır (`.gitleaks.toml`). Testlerde açıkça sahte olan değerler kullanın.
+3. **Gizli model yedeği (fallback) yok** — eksik bir model, anahtar veya yetenek açık bir hatayla başarısız olur.
+4. **Çekirdek kendi sunucunuzda barındırılabilir kalır** — çekirdek eklentileri veya yalnızca barındırılan
+   sürüme ait servisleri içe aktarmamalı, sohbet platformlarının adını anmamalı ve insanlarla yalnızca
+   `channels.ChannelAdapter` üzerinden konuşmalıdır.
+5. **Mandallar (ratchet)** — dev modül boyutu, sessiz except blokları ve bayrak kaydı mandallanmıştır
+   (`tests/test_code_ratchets.py`): yeni `SQ_*` bayrakları `flags/registry.json` dosyasına eklenir; yutulan
+   hatalar günlüğe yazılır.
+6. **Dokümantasyon kodla uyuşur** — belgelenmiş bir ortam değişkeni, CLI komutu veya bağlantı mevcut değilse
+   `docs-site/scripts/docs-check.mjs` başarısız olur.
+
+## Katkıda Bulunan Lisans Sözleşmesi
+
+Her katkıda bulunan, squad-core Katkıda Bulunan Lisans Sözleşmesini ([`CLA.md`](https://github.com/squadsi/squad-core/blob/main/CLA.md)) bir kez imzalar. İlk
+pull request'inizde bir CLA botu belgenin bağlantısını paylaşır; botun verdiği cümleyle yanıt vererek
+imzalarsınız ve kontrol yeşile döner. İşvereniniz adına mı katkıda bulunuyorsunuz? Şirket de aynı
+belgenin Bölüm B'sini (kurumsal CLA) imzalar. Nedeni ve anlamı: [Lisans](/tr/project/license/).
+
+squad-core'un lisans vereni **Nurettin Yasin**'dir (squadsi). CLA'yı lisans veren olarak onunla
+imzalarsınız; haklar ileride squadsi projesinin halefi olan bir tüzel kişiliğe devredilebilir.

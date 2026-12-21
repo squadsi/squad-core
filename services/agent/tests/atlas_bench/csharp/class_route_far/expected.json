@@ -1,0 +1,24 @@
+{
+ "routes": [
+  [
+   "POST",
+   "v1/mylecturecontents"
+  ],
+  [
+   "GET",
+   "v1/lectures/{id}"
+  ],
+  [
+   "GET",
+   "v1/myquizzinfo"
+  ],
+  [
+   "POST",
+   "v1/quizz/{id}/submit"
+  ],
+  [
+   "DELETE",
+   "v1/lectures/{id}"
+  ]
+ ]
+}

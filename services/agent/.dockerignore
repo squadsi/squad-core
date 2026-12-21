@@ -1,0 +1,16 @@
+__pycache__
+*.pyc
+*.pyo
+.venv
+.env
+.git
+.pytest_cache
+.ruff_cache
+*.egg-info
+tests/
+docs/
+*.md
+.mypy_cache
+
+# local runtime data (test workspaces, git roots) never goes into the image
+data/

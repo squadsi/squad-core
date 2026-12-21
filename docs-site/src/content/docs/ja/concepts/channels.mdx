@@ -1,0 +1,32 @@
+---
+title: チャネルとアドオン
+description: エンジンが人とやり取りする方法 — ChannelAdapterインターフェース、組み込みチャネル、アドオンについて説明します。
+---
+
+squad-coreのエンジンが、チャットプラットフォームと直接やり取りすることはありません。進捗、計画カード、質問、最終サマリーなど、すべてのメッセージは**チャネルアダプター**を経由します。
+
+## 組み込みチャネル
+
+| チャネル | 機能 |
+|---|---|
+| `web` | Admin UIのチャットとCLIが読み取る**アウトボックス**（APIとワーカーがRedisを介して共有） |
+| `log` | メッセージをサービスログ（stdout）に書き込みます |
+| `webhook` | 各メッセージをJSONとして`SQ_CHANNEL_WEBHOOK_URL`に`POST`します（任意でHMAC：`SQ_CHANNEL_WEBHOOK_SECRET`による`X-Squad-Signature: sha256=…`） |
+
+チャネルは`SQ_CHANNELS`で有効にします（デフォルトは`web,log`）。
+
+## アダプターインターフェース
+
+`channels.ChannelAdapter`は、会話のプラットフォームで何ができるかを記述します。そのため、コアがプラットフォーム名で分岐することはありません：
+
+- **capabilities**（機能） — `threads`、`reply_quotes`、`person_chat`、`inline_buttons`、`multi_select`、`markup`（`MarkupDialect`）、`max_message_chars`、ステータス／ステップ／ステージのリアクションテーブル、`display_name` …
+- **hooks**（フック、任意） — `present_card`、`update_card`、`send_to_person`、`resolve_actor`、`person_handles`、`format_links`。
+
+## アドオン
+
+チャットプラットフォームは**アドオン**として提供されます。`squad_core.channels`エントリーポイントを公開するパッケージ（または`services/agent/addons/`内のモジュール）で、その名前を`SQ_CHANNELS`に追加すると有効になります。リポジトリには、リファレンスとして`services/agent/addons/slack`にSlackアダプターとレンダラーが含まれています。
+
+境界を正しく保つためのテストが2つあります：
+
+- `tests/test_core_addon_boundary.py` — コアがアドオンをインポートすることはありません。
+- `tests/test_core_no_platform_names.py` — コアの文字列、SQL、識別子、モジュール名にプラットフォーム名を含めません。

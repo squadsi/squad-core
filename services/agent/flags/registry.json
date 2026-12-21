@@ -1,0 +1,2821 @@
+{
+ "SQ_ACTIONABILITY_BAIL": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "When on (default), planning stops early if every requested piece already exists and no plan step remains; set to off to always generate a todo list anyway.",
+  "type": "str"
+ },
+ "SQ_ALLOW_INSECURE_ADMIN_JWT": {
+  "area": "security",
+  "category": "operator",
+  "default": null,
+  "description": "Let admin JWTs be signed with ADMIN_WEB_TOKEN when ADMIN_JWT_SECRET is missing; local development only.",
+  "type": "str",
+  "values": "true | unset (default unset)"
+ },
+ "SQ_ALLOW_SECRETS_IN_DIFF": {
+  "area": "security",
+  "category": "internal",
+  "default": null,
+  "description": "Escape hatch for the pre-commit secret scan: when true/1/yes, a change whose added lines look like hardcoded secrets is still committed and pushed; empty (default) blocks it. Leave unset except for known false positives.",
+  "type": "str"
+ },
+ "SQ_ALLOW_UNSAFE_BUILDER": {
+  "area": "builder",
+  "category": "internal",
+  "default": null,
+  "description": "Builder service: lets the builder start without its sandbox guarantees (demoted user, token); development only, never on a shared host.",
+  "type": "str"
+ },
+ "SQ_ALLOW_UNSIGNED_WEBHOOKS": {
+  "area": "security",
+  "category": "operator",
+  "default": null,
+  "description": "Accept GitHub/Jira/Linear/Sentry webhooks without a signature when no secret is configured; local development only, never in production.",
+  "type": "str",
+  "values": "true | unset (default unset = rejected)"
+ },
+ "SQ_ANCHOR_FALLBACK_STALE_HOURS": {
+  "area": "chat",
+  "category": "internal",
+  "default": 2,
+  "description": "Hours after which a session parked waiting on the person stops being treated as the chat's current conversation when routing an unbound reply (default 2). Lower to detach sooner.",
+  "type": "int"
+ },
+ "SQ_APPROVER_REMINDER_MINUTES": {
+  "area": "chat",
+  "category": "internal",
+  "default": 30,
+  "description": "Minutes a pending approval request waits before the approver gets one reminder message (default 30); set to 0 or below to disable reminders.",
+  "type": "int"
+ },
+ "SQ_ARQ_POOL_RETRY_SEC": {
+  "area": "queue",
+  "category": "internal",
+  "default": null,
+  "description": "Seconds to wait before retrying the Redis job-queue connection pool after it fails to open (default 60); lower it for faster recovery from Redis blips, raise it to reduce retry noise.",
+  "type": "str"
+ },
+ "SQ_AR_DIALECT": {
+  "area": "chat",
+  "category": "internal",
+  "default": "",
+  "description": "Flag-store key holding the reader's preferred Arabic dialect (levantine, gulf, egyptian, maghrebi, msa) per user/tenant/global for chat cards; unset means Modern Standard Arabic; set per reader to change dialect.",
+  "type": "str"
+ },
+ "SQ_ASK_BUDGET_INCREMENT": {
+  "area": "chat",
+  "category": "internal",
+  "default": null,
+  "description": "Number of extra tool calls granted each time the Q&A (ask) agent extends its tool budget (default 6). Raise if answers stop short of enough evidence.",
+  "type": "str"
+ },
+ "SQ_ASK_DEADLINE_SECONDS": {
+  "area": "chat",
+  "category": "internal",
+  "default": null,
+  "description": "Wall-clock limit in seconds for one /ask question-answering run over the codebase (default 240); raise on slow models or very large repos.",
+  "type": "str"
+ },
+ "SQ_ASK_MAX_ROUNDS": {
+  "area": "chat",
+  "category": "internal",
+  "default": null,
+  "description": "Default cap on model/tool rounds for the Q&A (ask) agent (default 120); a per-stage ops override wins when set. Lower to bound cost, raise for deeper answers.",
+  "type": "str"
+ },
+ "SQ_ASK_STAGE": {
+  "area": "models",
+  "category": "internal",
+  "default": null,
+  "description": "Model-routing stage name used by the question-answering agent (default \"ask\"); override only for testing a different model stage.",
+  "type": "str"
+ },
+ "SQ_ASK_TOOL_BUDGET": {
+  "area": "chat",
+  "category": "internal",
+  "default": null,
+  "description": "Initial number of tool calls the /ask question-answering agent may make before it must request a budget extension (default 30); raise for deeper answers at higher cost.",
+  "type": "str"
+ },
+ "SQ_ATLAS_COMMIT": {
+  "area": "observability",
+  "category": "internal",
+  "default": null,
+  "description": "Code commit identifier stamped on observability oracle records, injected at deploy (falls back to GIT_COMMIT); set by the deploy pipeline, not normally changed by hand.",
+  "type": "str"
+ },
+ "SQ_ATLAS_FRESHNESS_GATE": {
+  "area": "indexing",
+  "category": "internal",
+  "default": null,
+  "description": "Whether a spec checks once at start that each project's code atlas is fresh and queues a refresh if stale (default on). Set to false during incidents to skip the check.",
+  "type": "str"
+ },
+ "SQ_ATLAS_FRESH_HOURS": {
+  "area": "contracts",
+  "category": "internal",
+  "default": null,
+  "description": "Hours a project's code atlas counts as fresh for grounding contract endpoints (default 72); lower to demand more recent indexes, raise to tolerate staler ones.",
+  "type": "str"
+ },
+ "SQ_ATLAS_MAX_FILE_BYTES": {
+  "area": "indexing",
+  "category": "internal",
+  "default": "2000000",
+  "description": "Largest source file in bytes admitted to the code atlas via the large-file lane (default 2000000, about 2 MB); raise to map bigger hand-written files, lower to save indexing time.",
+  "type": "str"
+ },
+ "SQ_ATLAS_PROGRESS_EVERY": {
+  "area": "indexing",
+  "category": "internal",
+  "default": null,
+  "description": "How often the atlas extractor emits an indexing progress event, in files processed (count, default 50); lower for more frequent progress updates.",
+  "type": "str"
+ },
+ "SQ_ATLAS_PROGRESS_SECS": {
+  "area": "indexing",
+  "category": "internal",
+  "default": null,
+  "description": "Maximum seconds between atlas-extraction progress events, so the dashboard never goes silent on slow files (default 20). Raise to reduce event volume.",
+  "type": "str"
+ },
+ "SQ_ATLAS_REFRESH_CONCURRENCY": {
+  "area": "indexing",
+  "category": "internal",
+  "default": 2,
+  "description": "Maximum number of staggered background re-index jobs queued or running at once (count, default 2, minimum 1); raise on larger hosts to refresh stale projects faster.",
+  "type": "int"
+ },
+ "SQ_ATLAS_STALE_HOURS": {
+  "area": "indexing",
+  "category": "internal",
+  "default": null,
+  "description": "Age in hours after which a project's atlas is considered stale and picked up by the periodic background refresh (default 24). Raise to refresh less often and save cost.",
+  "type": "str"
+ },
+ "SQ_ATTACH_DIR": {
+  "area": "storage",
+  "category": "internal",
+  "default": "/workspaces/.sq-attachments",
+  "description": "Directory where chat attachments are saved per tenant/day/hash (default /workspaces/.sq-attachments on the shared workspaces volume); change if attachments should live on another volume.",
+  "type": "str"
+ },
+ "SQ_ATTACH_LOOKBACK_MIN": {
+  "area": "chat",
+  "category": "internal",
+  "default": "180",
+  "description": "How far back to look for chat messages with attachments to include as request context (minutes, default 180); raise if earlier attachments are being missed.",
+  "type": "int"
+ },
+ "SQ_ATTACH_MAX_FILES": {
+  "area": "chat",
+  "category": "internal",
+  "default": "10",
+  "description": "Maximum number of file attachments accepted on one chat message (default 10). Raise to allow larger uploads per message.",
+  "type": "int"
+ },
+ "SQ_ATTACH_MAX_MB": {
+  "area": "chat",
+  "category": "internal",
+  "default": "20",
+  "description": "Maximum size of a single chat attachment in megabytes (default 20); raise to accept larger uploaded files.",
+  "type": "float"
+ },
+ "SQ_ATTACH_MAX_TOTAL_MB": {
+  "area": "chat",
+  "category": "internal",
+  "default": "50",
+  "description": "Maximum combined size in megabytes of all files attached to one chat message (default 50); raise to accept larger uploads.",
+  "type": "float"
+ },
+ "SQ_AUTO_APPROVE_MIN_WINDOW_SECONDS": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Hard floor in seconds for the auto-approve wait window; a tenant-configured window shorter than this is raised to it (default 60). Protects against misconfigured instant approvals.",
+  "type": "str"
+ },
+ "SQ_AWS_LOGS_PROFILE": {
+  "area": "other",
+  "category": "internal",
+  "default": null,
+  "description": "Developer CLI (tools/sq.py): AWS profile it uses to read logs when the stack runs on AWS (unset for local installs).",
+  "type": "str"
+ },
+ "SQ_BENCH_ALLOW_PAID": {
+  "area": "other",
+  "category": "internal",
+  "default": "0",
+  "description": "Benchmark harness (scripts/bench): set to 1 to allow models that cost money; without it the bench refuses every provider except the free mock.",
+  "type": "str"
+ },
+ "SQ_BENCH_OUT": {
+  "area": "other",
+  "category": "internal",
+  "default": "docs/status/bench",
+  "description": "Benchmark harness: directory the bench writes its JSON + markdown report to (default docs/status/bench).",
+  "type": "str"
+ },
+ "SQ_BENCH_TASKS": {
+  "area": "other",
+  "category": "internal",
+  "default": "/opt/squad-scripts/bench/tasks.json",
+  "description": "Benchmark harness: path of the task list the bench driver runs (default scripts/bench/tasks.json in the agent image).",
+  "type": "str"
+ },
+ "SQ_BENCH_VERDICT_WAIT": {
+  "area": "other",
+  "category": "internal",
+  "default": "240",
+  "description": "Benchmark harness: seconds the bench driver waits for Squad's verdict on each task's pull request (default 240).",
+  "type": "str"
+ },
+ "SQ_BENCH_WAIT": {
+  "area": "other",
+  "category": "internal",
+  "default": "420",
+  "description": "Benchmark harness: seconds the bench driver waits for each task's pull request (default 420).",
+  "type": "str"
+ },
+ "SQ_BG_BACKOFF_S": {
+  "area": "indexing",
+  "category": "internal",
+  "default": "3600,21600,86400",
+  "description": "Comma-separated back-off schedule before retrying background indexing of a repo head that failed (seconds, default 1h,6h,24h then every 24h); shorten to retry failures sooner.",
+  "type": "str"
+ },
+ "SQ_BG_BREAKER_FAILS": {
+  "area": "queue",
+  "category": "internal",
+  "default": 5,
+  "description": "Consecutive failures of a background job kind (index, docs) for one project before that kind is paused and the owner alerted (default 5). Raise if transient failures trip it too often.",
+  "type": "int"
+ },
+ "SQ_BG_BREAKER_USD": {
+  "area": "cost",
+  "category": "internal",
+  "default": 2.0,
+  "description": "Background spend in USD per project and job kind within 24 hours without useful output (default 2.0) that pauses that background job kind and alerts the owner.",
+  "type": "float"
+ },
+ "SQ_BG_TENANT_DAILY_USD": {
+  "area": "cost",
+  "category": "internal",
+  "default": 5.0,
+  "description": "Per-tenant daily budget in USD for background work such as indexing and sweeps (default 5.0); one owner alert at this amount and background re-indexing pauses until the next UTC day at twice it.",
+  "type": "float"
+ },
+ "SQ_BRAIN_DEAD_H": {
+  "area": "observability",
+  "category": "internal",
+  "default": 24,
+  "description": "Hours without a successful index after which the ops brain-health view marks a repo's knowledge graph as dead (default 24). Adjust to match your indexing cadence.",
+  "type": "int"
+ },
+ "SQ_BRAIN_FLUSH_S": {
+  "area": "observability",
+  "category": "internal",
+  "default": 60,
+  "description": "How often in seconds subsystem usage counters are flushed to the database as aggregated events (default 60); lower for fresher ops dashboards, raise to reduce database writes.",
+  "type": "int"
+ },
+ "SQ_BRAIN_HISTORY_WINDOW_MINUTES": {
+  "area": "chat",
+  "category": "internal",
+  "default": null,
+  "description": "How far back in minutes the message router looks at the sender's last closed session to decide whether a new message is a follow-up (default 60); raise to link follow-ups after longer gaps.",
+  "type": "str"
+ },
+ "SQ_BRAIN_LOG_PROMPT_MAX": {
+  "area": "observability",
+  "category": "internal",
+  "default": null,
+  "description": "Maximum prompt preview stored per logged model decision (characters, default 4000); raise for fuller audit context, lower to shrink the decisions table.",
+  "type": "str"
+ },
+ "SQ_BRAIN_LOG_RESPONSE_MAX": {
+  "area": "observability",
+  "category": "internal",
+  "default": null,
+  "description": "Maximum characters of the raw routing-brain model response stored in the decision log table (default 8000). Lower to shrink the table, raise for fuller audits.",
+  "type": "str"
+ },
+ "SQ_BRAIN_STALE_MIN": {
+  "area": "observability",
+  "category": "internal",
+  "default": 120,
+  "description": "Minutes after which a repo's code-knowledge index is shown as stale on the ops brain-health page (default 120).",
+  "type": "int"
+ },
+ "SQ_BRAIN_STALL_SECONDS": {
+  "area": "models",
+  "category": "internal",
+  "default": null,
+  "description": "Seconds a single routing-model call may run without finishing before the stall guard aborts it as hung (default 600); raise for slow reasoning models.",
+  "type": "str"
+ },
+ "SQ_BRANCH_PREFIX": {
+  "area": "git",
+  "category": "operator",
+  "default": "squad/",
+  "description": "Prefix of every branch Squad pushes to your repositories (default squad/; a trailing / is added). Branches with the older squadcode/ prefix are still recognised as Squad's own.",
+  "type": "str",
+  "values": "string (a branch prefix, e.g. squad/ or bots/)"
+ },
+ "SQ_BRAND_SOURCE_VERIFY_GATE_ENABLED": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Optional quality gate (default off; set to true to enable): when a plan says it took colours or tokens from a brand-source project, checks that those values really appear there. Runs only when SQ_HEX_LITERAL_GATE_ENABLED is also true (the design-system gate group). A rejected plan is re-planned with the reason; a crash in the gate never blocks the run.",
+  "type": "str"
+ },
+ "SQ_BRAVE_COUNT": {
+  "area": "other",
+  "category": "internal",
+  "default": null,
+  "description": "Number of web search results requested per query from the web search integration (default 5). Raise for broader research at higher cost.",
+  "type": "str"
+ },
+ "SQ_BRAVE_TIMEOUT_S": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Timeout in seconds for each external web-search request used by research (default 10); raise on slow networks.",
+  "type": "str"
+ },
+ "SQ_BROWSER_ALLOW_PRIVATE": {
+  "area": "security",
+  "category": "internal",
+  "default": "false",
+  "description": "Browser service: true disables the private-address check of its SSRF proxy (local development against localhost only).",
+  "type": "str"
+ },
+ "SQ_BROWSER_AUTH": {
+  "area": "security",
+  "category": "internal",
+  "default": "on",
+  "description": "Browser service: requires the bearer token on every endpoint except health (default on); off is for local development only.",
+  "type": "str"
+ },
+ "SQ_BROWSER_GOAL_HOSTS": {
+  "area": "security",
+  "category": "internal",
+  "default": "builder",
+  "description": "Browser service: comma-separated hosts a journey goal may open besides public addresses (default builder, the sandboxed stack).",
+  "type": "str"
+ },
+ "SQ_BROWSER_HARD_TIMEOUT_MS": {
+  "area": "builder",
+  "category": "internal",
+  "default": "120000",
+  "description": "Browser service: hard cap in milliseconds on any single browser request (default 120000).",
+  "type": "str"
+ },
+ "SQ_BROWSER_HTTP_TIMEOUT": {
+  "area": "execution",
+  "category": "internal",
+  "default": null,
+  "description": "HTTP timeout in seconds for calls to the headless-browser service used for page checks and screenshots (default 180); raise on slow hosts or heavy pages.",
+  "type": "str"
+ },
+ "SQ_BROWSER_NAV_TIMEOUT_MS": {
+  "area": "builder",
+  "category": "internal",
+  "default": "30000",
+  "description": "Browser service: page navigation timeout in milliseconds (default 30000).",
+  "type": "str"
+ },
+ "SQ_BROWSER_STEP_TIMEOUT_MS": {
+  "area": "builder",
+  "category": "internal",
+  "default": "15000",
+  "description": "Browser service: per-step (click / fill / wait) timeout in milliseconds (default 15000).",
+  "type": "str"
+ },
+ "SQ_BROWSER_TOKEN": {
+  "area": "builder",
+  "category": "operator",
+  "default": null,
+  "description": "Shared token between the engine and the browser service (journey checks, screenshots); else read from SQ_BROWSER_TOKEN_FILE.",
+  "type": "str",
+  "values": "random string (secret)"
+ },
+ "SQ_BROWSER_TOKEN_FILE": {
+  "area": "builder",
+  "category": "operator",
+  "default": "/run/sq-secrets/browser-token",
+  "description": "File holding the browser-service token when SQ_BROWSER_TOKEN is not set.",
+  "type": "str",
+  "values": "file path, default /run/sq-secrets/browser-token"
+ },
+ "SQ_BUILDER_ALLOW_ROOT_RUN": {
+  "area": "builder",
+  "category": "operator",
+  "default": false,
+  "description": "Accept a builder that runs commands as root (older images); leave false so commands run as an unprivileged user.",
+  "type": "bool",
+  "values": "true | false (default false)"
+ },
+ "SQ_BUILDER_HTTP_TIMEOUT": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "HTTP timeout for calls to the sandbox builder service (seconds, default 1900); raise if long builds are cut off by the client timeout.",
+  "type": "str"
+ },
+ "SQ_BUILDER_LOCAL_FALLBACK": {
+  "area": "builder",
+  "category": "operator",
+  "default": false,
+  "description": "Run build/test commands in the engine container when the builder sandbox fails; development only, it removes the sandbox isolation.",
+  "type": "bool",
+  "values": "true | false (default false)"
+ },
+ "SQ_BUILDER_MEM_CAP_MB": {
+  "area": "build",
+  "category": "internal",
+  "default": 5120,
+  "description": "Memory cap in MB of the shared build container used to size the Node heap for builds, minus headroom (default 5120). Raise on hosts with more RAM if builds run out of memory.",
+  "type": "int"
+ },
+ "SQ_BUILDER_PORT": {
+  "area": "builder",
+  "category": "internal",
+  "default": "8500",
+  "description": "Builder service: HTTP port the builder listens on inside its container (default 8500).",
+  "type": "str"
+ },
+ "SQ_BUILDER_RUN_AS": {
+  "area": "builder",
+  "category": "internal",
+  "default": null,
+  "description": "Builder service: set to root to run build commands as root instead of the demoted runner user (not recommended).",
+  "type": "str"
+ },
+ "SQ_BUILDER_RUN_HOMES": {
+  "area": "builder",
+  "category": "internal",
+  "default": "/var/lib/sq-run-homes",
+  "description": "Builder service: directory holding the throwaway home directories of build runs (default /var/lib/sq-run-homes).",
+  "type": "str"
+ },
+ "SQ_BUILDER_RUN_MEM_GATE": {
+  "area": "builder",
+  "category": "internal",
+  "default": "on",
+  "description": "Builder service: waits for free host memory before starting a build run (default on); set off only on hosts with plenty of memory.",
+  "type": "str"
+ },
+ "SQ_BUILDER_RUN_MEM_POLL_S": {
+  "area": "builder",
+  "category": "internal",
+  "default": "5",
+  "description": "Builder service: seconds between free-memory checks while a build run waits for memory (default 5).",
+  "type": "str"
+ },
+ "SQ_BUILDER_RUN_MEM_WAIT_S": {
+  "area": "builder",
+  "category": "internal",
+  "default": "600",
+  "description": "Builder service: longest a build run waits for free memory before starting anyway, in seconds (default 600, capped at a third of the run timeout).",
+  "type": "str"
+ },
+ "SQ_BUILDER_RUN_MIN_HEADROOM_MB": {
+  "area": "builder",
+  "category": "internal",
+  "default": "1536",
+  "description": "Builder service: free memory in MB a build run waits for before it starts (default 1536).",
+  "type": "str"
+ },
+ "SQ_BUILDER_RUN_USER": {
+  "area": "builder",
+  "category": "internal",
+  "default": "runner",
+  "description": "Builder service: unprivileged user build commands run as when the builder starts as root (default runner).",
+  "type": "str"
+ },
+ "SQ_BUILDER_TOKEN": {
+  "area": "builder",
+  "category": "operator",
+  "default": null,
+  "description": "Shared token between the engine and the builder sandbox; required, generate a random value.",
+  "type": "str",
+  "values": "random string (secret)"
+ },
+ "SQ_BUILD_CONCURRENCY": {
+  "area": "builder",
+  "category": "internal",
+  "default": "2",
+  "description": "Builder service: number of build runs executed at the same time (default 2); lower on small hosts.",
+  "type": "str"
+ },
+ "SQ_BUILD_OOM_OFFLOAD_CAP_MIN": {
+  "area": "build",
+  "category": "internal",
+  "default": 300,
+  "description": "Monthly per-tenant allowance for re-running out-of-memory builds on larger offload build machines (minutes, default 300); raise to allow more offloaded builds, lower to cap cost.",
+  "type": "int"
+ },
+ "SQ_CHAIN_AMBIGUITY_FLOOR": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Score threshold (0-1) below which the chain walker treats its input as ambiguous and stops to ask; default 0.0 leaves the gate inactive, raise it to make the gate start asking.",
+  "type": "str"
+ },
+ "SQ_CHAIN_CONFIDENCE_FLOOR": {
+  "area": "models",
+  "category": "internal",
+  "default": null,
+  "description": "Minimum confidence (0-1, default 0.72) a model answer in a fallback chain must report before the next model is tried instead; lower if chains escalate too often.",
+  "type": "str"
+ },
+ "SQ_CHAIN_MAX_ATTEMPTS": {
+  "area": "models",
+  "category": "internal",
+  "default": null,
+  "description": "Maximum number of entries walked in a model fallback chain before giving up (default 3). Raise to try more fallback models, lower to fail faster.",
+  "type": "str"
+ },
+ "SQ_CHANNELS": {
+  "area": "channels",
+  "category": "operator",
+  "default": "web,log",
+  "description": "Comma-separated chat channels the engine delivers messages to; built-ins are web (admin UI / CLI outbox) and log, add webhook or an installed channel plugin to reach other tools.",
+  "type": "str",
+  "values": "comma list of channel names, e.g. web,log,webhook"
+ },
+ "SQ_CHANNEL_WEBHOOK_SECRET": {
+  "area": "channels",
+  "category": "operator",
+  "default": null,
+  "description": "When set, every webhook-channel delivery carries X-Squad-Signature: sha256=<HMAC of the body> so your receiver can verify it came from squad-core.",
+  "type": "str",
+  "values": "string (secret)"
+ },
+ "SQ_CHANNEL_WEBHOOK_URL": {
+  "area": "channels",
+  "category": "operator",
+  "default": null,
+  "description": "URL the built-in webhook channel POSTs every outbound message to (JSON); set it, and add webhook to SQ_CHANNELS, to bridge squad-core into your own chat tool.",
+  "type": "str",
+  "values": "https URL"
+ },
+ "SQ_CHILD_ENV_EXTRA_ALLOW": {
+  "area": "security",
+  "category": "internal",
+  "default": null,
+  "description": "Comma-separated extra non-secret environment variable names passed through to build/test child processes (default empty); set when a build needs a toolchain variable that is filtered out.",
+  "type": "str"
+ },
+ "SQ_CI_RED_AUTOFIX_TTL_S": {
+  "area": "build",
+  "category": "internal",
+  "default": 3600,
+  "description": "Seconds an automatic fix attempt for a failing CI run is considered in progress before another can start (default 3600, minimum 600); raise if autofix runs take longer than an hour.",
+  "type": "int"
+ },
+ "SQ_CLONE_FAILURE_CACHE_DISABLED": {
+  "area": "execution",
+  "category": "internal",
+  "default": null,
+  "description": "When true, disables the short-lived cache of repo clone failures so every clone is retried immediately (default off). Set only while debugging clone/auth problems.",
+  "type": "str"
+ },
+ "SQ_CLONE_FAILURE_TTL_SEC": {
+  "area": "execution",
+  "category": "internal",
+  "default": null,
+  "description": "Seconds a permanent repo clone failure is cached before a clone is retried (default 120); lower after fixing repo credentials to retry sooner.",
+  "type": "str"
+ },
+ "SQ_COMPUTE_CS_PROJECT_LARGE_MB": {
+  "area": "build",
+  "category": "internal",
+  "default": "48",
+  "description": "Size in MB above which a C# code base is built and tested only on a large remote build host, not the shared builder (default 48). Lower if mid-size C# builds run out of memory.",
+  "type": "str"
+ },
+ "SQ_CONSUMER_RECOVER_COOLDOWN_SEC": {
+  "area": "queue",
+  "category": "internal",
+  "default": 300,
+  "description": "Minimum seconds between automatic recovery attempts when the queue-consumer watchdog detects a stuck worker (default 300, floor 60); raise to avoid repeated restarts.",
+  "type": "int"
+ },
+ "SQ_CONSUMER_WATCHDOG_INTERVAL_SEC": {
+  "area": "queue",
+  "category": "internal",
+  "default": 60,
+  "description": "How often the job-consumer watchdog checks for a wedged queue consumer (seconds, default 60, minimum 15); lower for faster detection.",
+  "type": "int"
+ },
+ "SQ_CONSUMER_WEDGE_SEC": {
+  "area": "queue",
+  "category": "internal",
+  "default": 300,
+  "description": "Seconds a job may sit queued before the watchdog treats the job consumer as wedged and recovers it (default 300, minimum 60). Raise on busy hosts with legitimately long queues.",
+  "type": "int"
+ },
+ "SQ_CONTAINER_FINGERPRINT": {
+  "area": "queue",
+  "category": "internal",
+  "default": null,
+  "description": "Fixed identity string for this container used in worker leases and heartbeats (default empty: hostname or a random id); set to give each container a stable recognizable name.",
+  "type": "str"
+ },
+ "SQ_CONTRACT_REALIGN": {
+  "area": "contracts",
+  "category": "internal",
+  "default": null,
+  "description": "Mode for auto-patching small HTTP method mismatches between built code and API contracts: shadow (default) only logs the planned patch, apply writes and re-stages it.",
+  "type": "str"
+ },
+ "SQ_COST_ATTR_STRICT": {
+  "area": "cost",
+  "category": "internal",
+  "default": false,
+  "description": "When true, recording a model cost that cannot be attributed to a tenant/project raises an error instead of being logged as unattributed (default false); used by test guards.",
+  "type": "bool"
+ },
+ "SQ_COST_UNATTRIBUTED_ALERT_PCT": {
+  "area": "cost",
+  "category": "internal",
+  "default": 5,
+  "description": "Percent of the last 24 hours of model spend that may lack a tenant/project attribution before the ops cost view raises an alert (default 5); raise to silence noisy alerts.",
+  "type": "float"
+ },
+ "SQ_COVERAGE_GATE": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Kill switch for the spec coverage gate that fails a spec whose contract validation has blocking violations; default strict, set to off to make it log-only.",
+  "type": "str"
+ },
+ "SQ_CROSS_MODEL_RETRY": {
+  "area": "models",
+  "category": "operator",
+  "default": "off",
+  "description": "Retry a failed step on the next model of the stage chain rather than the same model; useful when you mix providers.",
+  "type": "str",
+  "values": "on | off (default off)"
+ },
+ "SQ_CROSS_PROJECT_AUDIT": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Legacy switch for the planner's audit that adds other projects to a spec when a change seems to span several repos; off by default, set true to enable (also controllable per tenant via feature flags).",
+  "type": "str"
+ },
+ "SQ_DEADMAN_STACK_DUMP_S": {
+  "area": "queue",
+  "category": "internal",
+  "default": 200,
+  "description": "Delay after the last heartbeat before the worker dumps all thread stacks to the log during a stall (seconds, default 200, kept below the deadman threshold); lower for earlier dumps.",
+  "type": "int"
+ },
+ "SQ_DEBUG_LITELLM_CACHE": {
+  "area": "observability",
+  "category": "internal",
+  "default": null,
+  "description": "When true, logs prompt-cache markers and raw usage per model round for Anthropic models to diagnose cache misses (default off). Keep off in production except while investigating.",
+  "type": "str"
+ },
+ "SQ_DECIDED_FACTS_LLM": {
+  "area": "chat",
+  "category": "internal",
+  "default": "auto",
+  "description": "Whether a cheap model judges unclear matches between a new question card and already-decided facts: auto (default; on except in tests), on, or off.",
+  "type": "str"
+ },
+ "SQ_DEEP_ANALYSIS_BUDGET_INCREMENT": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "How many extra tool calls the deep-analysis agent gets each time it extends its budget (count, default 8); raise if deep analysis runs out of tool calls too early.",
+  "type": "str"
+ },
+ "SQ_DEEP_ANALYSIS_DEADLINE_SECONDS": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Wall-clock limit in seconds for one deep-analysis agent run (default 300); raise on slow models or very large repos.",
+  "type": "str"
+ },
+ "SQ_DEEP_ANALYSIS_MAX_ROUNDS": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Legacy fallback cap on model/tool rounds for the deep-analysis agent (count, default 150) when no per-stage round limit is set in the flag store; lower to bound cost.",
+  "type": "str"
+ },
+ "SQ_DEEP_ANALYSIS_TOOL_BUDGET": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Initial number of tool calls allowed for the deep-analysis agent before it must request extensions (default 40). Raise for very large codebases.",
+  "type": "str"
+ },
+ "SQ_DEFAULT_MODEL": {
+  "area": "models",
+  "category": "operator",
+  "default": null,
+  "description": "Model id used for every stage that has no model configured in Admin UI → Models; the quickest way to run everything on one model.",
+  "type": "str",
+  "values": "provider model id, e.g. openai/gpt-4.1-mini"
+ },
+ "SQ_DEFAULT_MODEL_PROVIDER": {
+  "area": "models",
+  "category": "operator",
+  "default": null,
+  "description": "Provider of SQ_DEFAULT_MODEL; squad-core never guesses a provider, so set it together with SQ_DEFAULT_MODEL.",
+  "type": "str",
+  "values": "provider name as listed in Admin UI → Models, e.g. openai_direct"
+ },
+ "SQ_DEFAULT_TENANT_ID": {
+  "area": "admin",
+  "category": "operator",
+  "default": "tenant_default",
+  "description": "Workspace id that operators, projects and costs are recorded under in a single-team install; change only before the first start.",
+  "type": "str",
+  "values": "string, default tenant_default"
+ },
+ "SQ_DEPLOY_DRAIN_TTL_S": {
+  "area": "queue",
+  "category": "internal",
+  "default": 1200,
+  "description": "Seconds a deploy-draining mark stays valid while new project steps wait for the deploy to finish (default 1200, minimum 60); raise if deploys take longer.",
+  "type": "int"
+ },
+ "SQ_DESIGN_MD_CAP": {
+  "area": "indexing",
+  "category": "internal",
+  "default": 4000,
+  "description": "Character cap on the generated front-end design notes injected into prompts for UI work (default 4000, minimum 800); raise for richer style guidance, lower to save tokens.",
+  "type": "int"
+ },
+ "SQ_DESIGN_MD_STATE_DIR": {
+  "area": "storage",
+  "category": "internal",
+  "default": "/workspaces/.sq-design-md",
+  "description": "Directory where per-project/repo design-document generation state files are kept (path, default /workspaces/.sq-design-md); change only if the workspaces volume moves.",
+  "type": "str"
+ },
+ "SQ_DIAGNOSIS_DEADLINE_SECONDS": {
+  "area": "planning",
+  "category": "internal",
+  "default": "120",
+  "description": "Wall-clock deadline in seconds for the bug-diagnosis agent's root-cause search (default 120). Raise on slow hosts or large repos.",
+  "type": "float"
+ },
+ "SQ_DIAGNOSIS_MAX_ROUNDS": {
+  "area": "planning",
+  "category": "internal",
+  "default": "14",
+  "description": "Default maximum model/tool rounds for the bug-diagnosis agent (count, default 14), used when no live per-stage round setting exists; raise for deeper bug investigations.",
+  "type": "int"
+ },
+ "SQ_DIAGNOSIS_TOOL_BUDGET": {
+  "area": "planning",
+  "category": "internal",
+  "default": "10",
+  "description": "Number of tool calls the bug-diagnosis agent may use to localize a root cause (default 10). Raise if diagnoses give up too early.",
+  "type": "int"
+ },
+ "SQ_DIAG_TEST_NODE_OPTIONS": {
+  "area": "execution",
+  "category": "internal",
+  "default": "--max-old-space-size=2048",
+  "description": "NODE_OPTIONS passed to front-end test runs in the runtime-diagnosis sandbox (default caps the Node heap at 2048 MB); raise the heap size if large test bundles crash, lower it on small hosts.",
+  "type": "str"
+ },
+ "SQ_DIRECT_ONLY_FAMILIES": {
+  "area": "models",
+  "category": "operator",
+  "default": "off",
+  "description": "Route DeepSeek, GLM and Kimi models only through their own vendor APIs, never through an aggregator; turn on if you hold direct keys for those vendors.",
+  "type": "str",
+  "values": "on | off (default off)"
+ },
+ "SQ_DISABLE_STATIC_ADMIN_TOKEN": {
+  "area": "security",
+  "category": "operator",
+  "default": "off",
+  "description": "Set on to stop accepting the static ADMIN_WEB_TOKEN for admin calls once your scripts use per-tool service tokens.",
+  "type": "str",
+  "values": "on | off (default off = static token accepted when set)"
+ },
+ "SQ_DISCOVERY_BRAVE_MICROS": {
+  "area": "cost",
+  "category": "internal",
+  "default": 5000,
+  "description": "Cost charged per web search query during project discovery research (millionths of a USD, default 5000 = 0.005 USD); update if search pricing changes.",
+  "type": "int"
+ },
+ "SQ_DISCOVERY_BUDGET_CENTS": {
+  "area": "cost",
+  "category": "internal",
+  "default": 300,
+  "description": "Spending cap in USD cents for one project discovery research run; once exceeded, research stops and the brief is written from what is known (default 300 = 3 USD).",
+  "type": "int"
+ },
+ "SQ_DISCOVERY_BUDGET_INCREMENT": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Extra tool calls granted to the discovery agent each time its confidence is below threshold (count, default 5); raise for broader exploration per extension.",
+  "type": "str"
+ },
+ "SQ_DISCOVERY_CONFIDENCE_THRESHOLD": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Confidence score (0-100) the code-discovery agent must reach before it stops investigating and answers (default 72); raise for more thorough discovery, lower for faster, cheaper runs.",
+  "type": "str"
+ },
+ "SQ_DISCOVERY_DEADLINE_SECONDS": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Wall-clock deadline for one discovery agent run (seconds, default 180); raise on slow models or large repos, lower to fail stuck discovery faster.",
+  "type": "str"
+ },
+ "SQ_DISCOVERY_ENABLED": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Master switch for the pre-spec discovery phase that explores the code and asks the owner clarifying questions before a spec is generated (default true). Set to false to roll back to direct spec generation.",
+  "type": "str"
+ },
+ "SQ_DISCOVERY_MAX_ROUNDS": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Legacy fallback cap on model/tool rounds for the discovery agent (count, default 100) when no per-stage round limit is set in the flag store.",
+  "type": "str"
+ },
+ "SQ_DISCOVERY_SUBMIT_TOOL": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Gives the discovery agent a strict-schema submit-report tool to end its investigation instead of parsing free text; default on, set to false to fall back to text parsing.",
+  "type": "str"
+ },
+ "SQ_DISCOVERY_TOOL_BUDGET": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Initial number of tool calls the discovery agent may use before it must ask for a budget extension (default 20). Raise for large or unfamiliar codebases.",
+  "type": "str"
+ },
+ "SQ_DURABLE_CONCURRENCY": {
+  "area": "queue",
+  "category": "internal",
+  "default": 4,
+  "description": "Number of durable queue jobs one worker runs in parallel (count, default 4, range 1–64); raise on bigger hosts, lower if memory is tight.",
+  "type": "int"
+ },
+ "SQ_DURABLE_QUEUE_TENANTS": {
+  "area": "queue",
+  "category": "internal",
+  "default": "",
+  "description": "Comma-separated tenant ids whose work is routed to the durable job queue when it is on; empty (default) means all tenants. Use to canary the durable queue on a few tenants.",
+  "type": "str"
+ },
+ "SQ_DURABLE_SHADOW_CONCURRENCY": {
+  "area": "queue",
+  "category": "internal",
+  "default": 16,
+  "description": "How many shadow-mode jobs the durable job runner may run at once (count, default 16, range 1-256); lower if shadow jobs strain the worker.",
+  "type": "int"
+ },
+ "SQ_DURABLE_SHADOW_MAX_S": {
+  "area": "queue",
+  "category": "internal",
+  "default": 21600,
+  "description": "Maximum seconds a durable-queue job (other than spec generation) is tracked by its shadow watcher before giving up (default 21600 = 6 hours, minimum 60). Raise if legitimate jobs run longer.",
+  "type": "int"
+ },
+ "SQ_DURABLE_SHADOW_POLL_S": {
+  "area": "queue",
+  "category": "internal",
+  "default": 10,
+  "description": "Polling interval in seconds for durable queue shadow-mode job handlers (default 10, minimum 1).",
+  "type": "int"
+ },
+ "SQ_DURABLE_SHADOW_SPECGEN_MAX_S": {
+  "area": "queue",
+  "category": "internal",
+  "default": 1800,
+  "description": "Maximum seconds a shadow-mode durable-queue observer job waits for a spec-generation run to finish before giving up (default 1800, minimum 60); raise if spec generation legitimately runs longer.",
+  "type": "int"
+ },
+ "SQ_E2E_DRIVER": {
+  "area": "other",
+  "category": "internal",
+  "default": "e2e_mock_driver.py",
+  "description": "Scripted e2e harness (scripts/ci/e2e_mock.sh): the driver script run against the stack; the benchmark swaps in its own driver.",
+  "type": "str"
+ },
+ "SQ_E2E_EXTRA_COMPOSE": {
+  "area": "other",
+  "category": "internal",
+  "default": null,
+  "description": "Scripted e2e harness: an extra compose file layered on the e2e stack (e.g. docker-compose.bench-online.yml for real-model benchmarks).",
+  "type": "str"
+ },
+ "SQ_E2E_LOG": {
+  "area": "other",
+  "category": "internal",
+  "default": null,
+  "description": "Scripted e2e harness: file the driver writes its readable transcript to (CI uploads it as an artifact).",
+  "type": "str"
+ },
+ "SQ_E2E_PROJECT": {
+  "area": "other",
+  "category": "internal",
+  "default": "sqe2e",
+  "description": "Scripted e2e harness: docker compose project name of the throwaway e2e stack (default sqe2e).",
+  "type": "str"
+ },
+ "SQ_E2E_REQUIRE_VERIFIED": {
+  "area": "other",
+  "category": "internal",
+  "default": "1",
+  "description": "Scripted e2e harness: 1 (default) fails the run unless Squad's verdict is VERIFIED; 0 accepts any verdict.",
+  "type": "str"
+ },
+ "SQ_E2E_SCENARIO": {
+  "area": "other",
+  "category": "internal",
+  "default": "health_endpoint",
+  "description": "Scripted e2e harness: which mock-model scenario (docker-compose.e2e.yml, mock/scenarios/<name>.json) the mock server replays.",
+  "type": "str"
+ },
+ "SQ_E2E_TASK": {
+  "area": "other",
+  "category": "internal",
+  "default": null,
+  "description": "Scripted e2e harness: the request text the driver sends (default: add a GET /health endpoint with a test).",
+  "type": "str"
+ },
+ "SQ_E2E_VERDICT_WAIT": {
+  "area": "other",
+  "category": "internal",
+  "default": "300",
+  "description": "Scripted e2e harness: seconds the driver waits for Squad's verdict on the pull request before failing (default 300).",
+  "type": "str"
+ },
+ "SQ_E2E_WAIT": {
+  "area": "other",
+  "category": "internal",
+  "default": "420",
+  "description": "Scripted e2e harness: seconds the driver waits for the pull request to appear (default 420).",
+  "type": "str"
+ },
+ "SQ_EMBEDDINGS_API_KEY": {
+  "area": "embeddings",
+  "category": "operator",
+  "default": null,
+  "description": "API key for the embeddings endpoint (leave empty for keyless local servers).",
+  "type": "str",
+  "values": "string (secret)"
+ },
+ "SQ_EMBEDDINGS_BASE_URL": {
+  "area": "embeddings",
+  "category": "operator",
+  "default": null,
+  "description": "Base URL of an OpenAI-compatible embeddings endpoint (OpenAI, Ollama, a local server).",
+  "type": "str",
+  "values": "URL, e.g. https://api.openai.com/v1"
+ },
+ "SQ_EMBEDDINGS_DIM": {
+  "area": "embeddings",
+  "category": "operator",
+  "default": "1024",
+  "description": "Vector size of the embeddings model; must match the model, and changing it later requires re-indexing.",
+  "type": "str",
+  "values": "integer, default 1024"
+ },
+ "SQ_EMBEDDINGS_MODEL": {
+  "area": "embeddings",
+  "category": "operator",
+  "default": null,
+  "description": "Embeddings model name sent to the endpoint; its vector size must equal SQ_EMBEDDINGS_DIM.",
+  "type": "str",
+  "values": "model name, e.g. text-embedding-3-small"
+ },
+ "SQ_EMBEDDINGS_PROVIDER": {
+  "area": "embeddings",
+  "category": "operator",
+  "default": "off",
+  "description": "Embeddings backend for semantic code search: off keeps search keyword-only (no vectors, no extra cost); local defaults to an Ollama server.",
+  "type": "str",
+  "values": "off | openai_compatible | local | bedrock (default off)"
+ },
+ "SQ_ENABLE_DANGEROUS_OPS": {
+  "area": "security",
+  "category": "operator",
+  "default": null,
+  "description": "Enables the raw-SQL admin endpoint; leave unset in production.",
+  "type": "str",
+  "values": "true | unset (default unset = disabled)"
+ },
+ "SQ_ENFORCE_COST_CAP": {
+  "area": "cost",
+  "category": "operator",
+  "default": null,
+  "description": "Block a model call that would exceed the configured spend cap instead of only recording it; set false for advisory-only caps.",
+  "type": "str",
+  "values": "true | false (default true)"
+ },
+ "SQ_ENTITLEMENTS_MODULE": {
+  "area": "extensions",
+  "category": "operator",
+  "default": null,
+  "description": "Python module implementing plan/quota checks for a commercial distribution; empty means every check allows (self-hosted).",
+  "type": "str",
+  "values": "importable module name"
+ },
+ "SQ_EPICS_BUDGET_CENTS": {
+  "area": "cost",
+  "category": "internal",
+  "default": null,
+  "description": "Legacy name for the per-project spending cap (USD cents), used only when SQ_PROJECTS_BUDGET_CENTS is unset; unset means no cap.",
+  "type": "str"
+ },
+ "SQ_EXECUTOR_CAPSULE": {
+  "area": "execution",
+  "category": "internal",
+  "default": null,
+  "description": "Whether the executor gets a compact atlas-based context capsule (files to read first, key facts) for each todo (default true). Set to false as a kill switch if the capsule causes problems.",
+  "type": "str"
+ },
+ "SQ_EXECUTOR_LLM_TIMEOUT": {
+  "area": "execution",
+  "category": "internal",
+  "default": null,
+  "description": "Timeout in seconds for a single executor model call (default 600); raise if long reasoning calls get cut off, lower to fail hung calls faster.",
+  "type": "str"
+ },
+ "SQ_EXEC_BUILD_CAP_NOCHECK_S": {
+  "area": "execution",
+  "category": "internal",
+  "default": "300",
+  "description": "Timeout in seconds for non-test build commands run by the executor when the build check is turned off (default 300; 0 falls back to the looser 600-second cap); raise for slow compilers.",
+  "type": "int"
+ },
+ "SQ_EXEC_BUILD_CAP_NO_PREFLIGHT_S": {
+  "area": "execution",
+  "category": "internal",
+  "default": "600",
+  "description": "Timeout cap for build commands when the owner has disabled the build check (seconds, default 600); lower to stop slow builds wasting step time.",
+  "type": "int"
+ },
+ "SQ_EXEC_BUILD_MEMO_TTL_S": {
+  "area": "build",
+  "category": "internal",
+  "default": "21600",
+  "description": "Seconds that a build/test command timeout is remembered per workspace so repeats answer instantly instead of hanging again (default 21600 = 6 hours). Lower to retry builds sooner.",
+  "type": "int"
+ },
+ "SQ_EXEC_SCAFFOLD_TIMEOUT_S": {
+  "area": "build",
+  "category": "internal",
+  "default": 1200,
+  "description": "Time budget in seconds for scaffolding commands such as migration generators run by the executor (default 1200); raise on slow hosts or heavy toolchains.",
+  "type": "int"
+ },
+ "SQ_EXEC_SERVER_CMD_CAP_S": {
+  "area": "execution",
+  "category": "internal",
+  "default": "300",
+  "description": "Timeout in seconds for long-running server-style commands the executor starts (default 300); raise if dev servers or similar commands need longer before being cut off.",
+  "type": "int"
+ },
+ "SQ_EXEC_SLEEP_MAX_S": {
+  "area": "execution",
+  "category": "internal",
+  "default": 20,
+  "description": "Longest `sleep` the coding agent may run in a shell command before it is refused (seconds, default 20); raise if legitimate waits are being blocked.",
+  "type": "int"
+ },
+ "SQ_EXEC_SLOW_DETAIL_S": {
+  "area": "observability",
+  "category": "internal",
+  "default": "120",
+  "description": "Seconds after which a slow build/test command also logs its full masked command and process tree for diagnosis (default 120; 0 disables). Lower to capture more detail.",
+  "type": "int"
+ },
+ "SQ_EXTERNAL_RESEARCH": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Enables background external web research for knowledge-bound features during planning (default off; any other value runs it in shadow, only stored and logged).",
+  "type": "str"
+ },
+ "SQ_EXTRA_ROUTERS": {
+  "area": "extensions",
+  "category": "operator",
+  "default": null,
+  "description": "Extra API routers to mount at start, in addition to installed squad_core.routers plugins.",
+  "type": "str",
+  "values": "comma list of module:attr"
+ },
+ "SQ_FEATURE_MAX_ROUNDS": {
+  "area": "chat",
+  "category": "internal",
+  "default": null,
+  "description": "Legacy fallback cap on how many refinement rounds a feature-design conversation may take before building (default 8, minimum 1); the live ops stage-rounds setting overrides it when set.",
+  "type": "str"
+ },
+ "SQ_FINALIZE_LOCK_STALE_S": {
+  "area": "execution",
+  "category": "internal",
+  "default": 360,
+  "description": "Seconds after which a spec finalize lock is considered stale and can be taken over (default 360, clamped to 120-7200). Raise if finalization legitimately takes longer.",
+  "type": "int"
+ },
+ "SQ_FINAL_HOLD_CAP_S": {
+  "area": "chat",
+  "category": "internal",
+  "default": 600,
+  "description": "Maximum seconds the final result message is held waiting for verification before it is sent anyway (default 600, minimum 60); lower for faster replies.",
+  "type": "int"
+ },
+ "SQ_FOLLOWUP_NOTICE_WINDOW_S": {
+  "area": "chat",
+  "category": "internal",
+  "default": "6",
+  "description": "Seconds to wait collecting PR notices from a follow-up run so the owner gets one combined chat message instead of several (default 6); raise if duplicate notices still arrive.",
+  "type": "str"
+ },
+ "SQ_FOLLOWUP_WINDOW_H": {
+  "area": "chat",
+  "category": "internal",
+  "default": "48",
+  "description": "How far back earlier attempts at the same request count as prior attempts for a follow-up (hours, default 48, minimum 1); raise to link older attempts.",
+  "type": "str"
+ },
+ "SQ_FORCE_STREAM_ANTHROPIC": {
+  "area": "models",
+  "category": "internal",
+  "default": null,
+  "description": "When true, Anthropic models are called with streaming like other providers; by default they run non-streamed so prompt caching works (default off). Set only to revert that behaviour.",
+  "type": "str"
+ },
+ "SQ_GATE_MODE": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Global override for validation gates: set to shadow to make every gate log-only instead of blocking (default empty: per-gate settings apply); a panic switch.",
+  "type": "str"
+ },
+ "SQ_GITHUB_INSTALL_STATE_SECRET": {
+  "area": "security",
+  "category": "operator",
+  "default": null,
+  "description": "Secret that signs the GitHub App install state parameter; defaults to ADMIN_JWT_SECRET, set it to separate the two.",
+  "type": "str",
+  "values": "random string (secret)"
+ },
+ "SQ_GITHUB_INSTALL_STATE_TTL": {
+  "area": "security",
+  "category": "internal",
+  "default": 900,
+  "description": "Seconds a signed code-host app installation state token stays valid during the install flow (default 900); raise if users take longer to finish installing.",
+  "type": "int"
+ },
+ "SQ_GIT_HOST": {
+  "area": "git",
+  "category": "operator",
+  "default": "github",
+  "description": "Where repositories live: github (GitHub App) or local (bare repositories on disk, used by the offline end-to-end test).",
+  "type": "str",
+  "values": "github | local (default github)"
+ },
+ "SQ_GOAL_RUN": {
+  "area": "journey",
+  "category": "internal",
+  "default": "on",
+  "description": "Runs the project end-of-goal real run (page loads and endpoint probes against a locally started app) before a goal is considered done; default on, set off to skip it.",
+  "type": "str"
+ },
+ "SQ_GOAL_RUN_CHROMIUM": {
+  "area": "journey",
+  "category": "internal",
+  "default": "",
+  "description": "Path to a Chromium executable used for headless goal-run browser flows (default empty = the browser bundled with the automation library). Set when the bundled browser is unavailable.",
+  "type": "str"
+ },
+ "SQ_GOAL_RUN_ROOT": {
+  "area": "storage",
+  "category": "internal",
+  "default": "/workspaces/goal_runs",
+  "description": "Directory where goal-run checkouts and files are stored (default /workspaces/goal_runs); change to place them on another volume.",
+  "type": "str"
+ },
+ "SQ_GRAFANA_PROJECT_ID": {
+  "area": "observability",
+  "category": "internal",
+  "default": null,
+  "description": "Monitoring stack: project id the Grafana alert contact point posts to (agent /webhook/grafana/<id>) when the optional monitoring compose is used.",
+  "type": "str"
+ },
+ "SQ_GRAFANA_WEBHOOK_TOKEN": {
+  "area": "observability",
+  "category": "operator",
+  "default": null,
+  "description": "Token Grafana alert webhooks must send to /webhook/grafana/{project}; requests are refused while it is unset.",
+  "type": "str",
+  "values": "random string (secret)"
+ },
+ "SQ_GRAPHIFY_BUILD_TIMEOUT_S": {
+  "area": "indexing",
+  "category": "internal",
+  "default": 180,
+  "description": "Timeout in seconds for building a repository's code graph used in discovery (default 180); raise for very large repos, lower to fail faster.",
+  "type": "int"
+ },
+ "SQ_GRAPHIFY_GRAPH_TTL_S": {
+  "area": "indexing",
+  "category": "internal",
+  "default": 86400,
+  "description": "How long a cached code graph used for discovery stays valid before rebuild (seconds, default 86400 = 1 day); lower for fresher graphs.",
+  "type": "int"
+ },
+ "SQ_GRAPHIFY_TOTAL_BUDGET_S": {
+  "area": "indexing",
+  "category": "internal",
+  "default": 120,
+  "description": "Total seconds allowed for code-graph grounding of a request before discovery continues without it (default 120). Raise for very large repos.",
+  "type": "int"
+ },
+ "SQ_GRAPH_BUILD_TIMEOUT_S": {
+  "area": "indexing",
+  "category": "internal",
+  "default": 900,
+  "description": "Timeout in seconds for building a repo's code graph, also used for its lock lifetime (default 900); raise for very large repositories.",
+  "type": "int"
+ },
+ "SQ_GRAPH_MAX_FILES": {
+  "area": "indexing",
+  "category": "internal",
+  "default": 6000,
+  "description": "Maximum number of code files a repository may have for its code graph to be built; larger repos are skipped (default 6000). Raise on hosts with plenty of memory.",
+  "type": "int"
+ },
+ "SQ_GRAPH_MIN_MEM_MB": {
+  "area": "indexing",
+  "category": "internal",
+  "default": 2500,
+  "description": "Minimum free host memory required to start a code-graph build (megabytes, default 2500); builds are skipped below it. Lower on small hosts with care.",
+  "type": "int"
+ },
+ "SQ_GRAPH_STORE_DIR": {
+  "area": "storage",
+  "category": "internal",
+  "default": "/workspaces/.sq-graphs",
+  "description": "Directory on the persistent volume where per-repo code graphs and their caches are stored (default /workspaces/.sq-graphs). Change if your workspaces volume is mounted elsewhere.",
+  "type": "str"
+ },
+ "SQ_GRAPH_SWEEP_SKIP": {
+  "area": "indexing",
+  "category": "internal",
+  "default": "",
+  "description": "Comma-separated project_id/repo_name pairs the background code-graph sweep skips (default empty); set to exclude repos whose graph build keeps failing.",
+  "type": "str"
+ },
+ "SQ_GUARD_DEAD_SPECGEN_MIN": {
+  "area": "queue",
+  "category": "internal",
+  "default": 30,
+  "description": "Idle time after which a spec-generation session with no lock or cost activity is treated as dead so deploys are not blocked (minutes, default 30, floor 20).",
+  "type": "int"
+ },
+ "SQ_HALT_CACHE_S": {
+  "area": "projects",
+  "category": "internal",
+  "default": "2",
+  "description": "Seconds a 'project paused/cancelled' check is cached before re-reading the database (default 2). Keep small so pauses take effect quickly.",
+  "type": "str"
+ },
+ "SQ_HALT_POLL_S": {
+  "area": "queue",
+  "category": "internal",
+  "default": "2",
+  "description": "Seconds between checks for paused or cancelled sessions whose running tasks must be stopped (default 2, minimum 0.5); raise to reduce database polling.",
+  "type": "str"
+ },
+ "SQ_HALT_WATCH": {
+  "area": "projects",
+  "category": "internal",
+  "default": "on",
+  "description": "When on (default), a watcher stops running work, relays and PR opening as soon as the owner pauses or cancels a project; set off to disable the pause/cancel watcher.",
+  "type": "str"
+ },
+ "SQ_HEAVY_INDEX_DELTA_FILES": {
+  "area": "indexing",
+  "category": "internal",
+  "default": 400,
+  "description": "Changed-file count above which an incremental re-index counts as heavy and must wait for the one-at-a-time heavy index lock (count, default 400).",
+  "type": "int"
+ },
+ "SQ_HEAVY_INDEX_MAX_WAIT_S": {
+  "area": "indexing",
+  "category": "internal",
+  "default": 7200,
+  "description": "Maximum seconds a full re-index waits for the one-at-a-time heavy index slot before running anyway (default 7200 = 2 hours). Lower to avoid long queues, raise on memory-tight hosts.",
+  "type": "int"
+ },
+ "SQ_HEAVY_INDEX_POLL_S": {
+  "area": "indexing",
+  "category": "internal",
+  "default": 15,
+  "description": "Seconds a waiting heavy re-index polls before retrying to take the single heavy-index lock (default 15, minimum 1).",
+  "type": "int"
+ },
+ "SQ_HEX_LITERAL_GATE_ENABLED": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Optional quality gate (default off; set to true to enable): rejects a plan that hardcodes hex colour literals not found in the project's design tokens or its brand-source project. Also switches on the design-system gate group: the five other optional plan gates run only when this one is on. A rejected plan is re-planned with the reason; a crash in the gate never blocks the run.",
+  "type": "str"
+ },
+ "SQ_HONEST_COMPLETION_SCOPE": {
+  "area": "execution",
+  "category": "internal",
+  "default": "critical",
+  "description": "Where the stub-code completion check blocks a task: critical (default; payment, auth, security paths only) or all to block on any path.",
+  "type": "str"
+ },
+ "SQ_HUMAN_SUPERVISION": {
+  "area": "chat",
+  "category": "internal",
+  "default": null,
+  "description": "Mode for routing tasks to a human supervisor: off (default), shadow (pick and log only) or apply; currently not wired into the pipeline.",
+  "type": "str"
+ },
+ "SQ_HUNG_CLAIM_MAX_ACTIVE_S": {
+  "area": "queue",
+  "category": "internal",
+  "default": 1800,
+  "description": "How long a milestone may stay under one claim in planning/executing before recovery treats it as hung (seconds, default 1800 = 30 min); raise for long steps.",
+  "type": "int"
+ },
+ "SQ_I18N_STRING_GATE_ENABLED": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Optional quality gate (default off; set to true to enable): rejects a plan that hardcodes user-visible UI strings instead of translation keys; for localised apps. Runs only when SQ_HEX_LITERAL_GATE_ENABLED is also true (the design-system gate group). A rejected plan is re-planned with the reason; a crash in the gate never blocks the run.",
+  "type": "str"
+ },
+ "SQ_INDEXING_WATCHDOG_SEC": {
+  "area": "indexing",
+  "category": "internal",
+  "default": null,
+  "description": "How long a repo may sit in indexing state without updates before the watchdog marks it errored (seconds, default 2400 = 40 min); raise for very large repos.",
+  "type": "str"
+ },
+ "SQ_INDEX_EVENTS_RETENTION_DAYS": {
+  "area": "observability",
+  "category": "internal",
+  "default": null,
+  "description": "Days indexing diagnostic events are kept before the status sweep deletes them (default 7); raise to keep longer history.",
+  "type": "str"
+ },
+ "SQ_INDEX_SUBPROCESS_TIMEOUT_S": {
+  "area": "indexing",
+  "category": "internal",
+  "default": 5400,
+  "description": "Hard timeout for an isolated indexing subprocess (seconds, default 5400 = 90 min, minimum 300); raise for huge repos.",
+  "type": "int"
+ },
+ "SQ_INTAKE_QROUTER": {
+  "area": "chat",
+  "category": "internal",
+  "default": null,
+  "description": "Mode for answering obvious status questions directly instead of starting spec generation: off (default), shadow (log only) or apply.",
+  "type": "str"
+ },
+ "SQ_INTEGRATION_SECRET_KEY": {
+  "area": "security",
+  "category": "operator",
+  "default": null,
+  "description": "Key that encrypts stored integration secrets (tokens of connected tools); set a dedicated random value, otherwise ADMIN_JWT_SECRET is used. Losing it makes stored secrets unreadable.",
+  "type": "str",
+  "values": "random string (secret)"
+ },
+ "SQ_JEV_PRICE_IN_PER_M": {
+  "area": "cost",
+  "category": "internal",
+  "default": "0.042",
+  "description": "Input price in USD per million tokens used to cost calls to the Jev model in the cost ledger (default 0.042); change if that model's price changes.",
+  "type": "str"
+ },
+ "SQ_JEV_PRICE_OUT_PER_M": {
+  "area": "cost",
+  "category": "internal",
+  "default": "0",
+  "description": "Output token price used when costing the internal reviewer model (USD per million tokens, default 0); set if that model starts charging for output.",
+  "type": "str"
+ },
+ "SQ_JEV_PRICE_PER_1M_USD": {
+  "area": "cost",
+  "category": "internal",
+  "default": "0.042,0",
+  "description": "Input,output price in USD per million tokens for the relevance-judge model used in cost accounting (default '0.042,0'). Set when that model's pricing changes.",
+  "type": "str"
+ },
+ "SQ_JOB_BACKOFF_BASE_S": {
+  "area": "queue",
+  "category": "internal",
+  "default": 15,
+  "description": "Base delay in seconds for exponential backoff when a durable queue job is retried (default 15, minimum 1); raise to space retries further apart.",
+  "type": "int"
+ },
+ "SQ_JOB_BACKOFF_CAP_S": {
+  "area": "queue",
+  "category": "internal",
+  "default": 600,
+  "description": "Maximum retry backoff in seconds between attempts of a failed durable-queue job (default 600); raise to space out retries of persistently failing jobs.",
+  "type": "int"
+ },
+ "SQ_JOB_HEARTBEAT_S": {
+  "area": "queue",
+  "category": "internal",
+  "default": 10,
+  "description": "How often a durable job extends its lease (seconds, default 10, capped at a third of the lease); lower if leases expire under load.",
+  "type": "int"
+ },
+ "SQ_JOB_LEASE_S": {
+  "area": "queue",
+  "category": "internal",
+  "default": 30,
+  "description": "Seconds a worker's lease on a durable-queue job lasts before another worker may resume it (default 30, 5-3600). Raise if slow jobs are wrongly seen as dead.",
+  "type": "int"
+ },
+ "SQ_JOB_LEASE_SPEC_S": {
+  "area": "queue",
+  "category": "internal",
+  "default": 180,
+  "description": "Lease length in seconds for long-running durable jobs such as spec runs before another worker may take them over (default 180, range 30–3600).",
+  "type": "int"
+ },
+ "SQ_JOB_MAX_ATTEMPTS": {
+  "area": "queue",
+  "category": "internal",
+  "default": 5,
+  "description": "Default number of attempts for a durable-queue job before it is marked failed (default 5, range 1-50); raise for flaky dependencies.",
+  "type": "int"
+ },
+ "SQ_JOURNEY_CHROMIUM": {
+  "area": "journey",
+  "category": "internal",
+  "default": "",
+  "description": "Path to the Chromium binary used by local user-journey browser runs (empty = Playwright default); set when Chromium is installed elsewhere.",
+  "type": "str"
+ },
+ "SQ_JOURNEY_RESERVE_MB": {
+  "area": "journey",
+  "category": "internal",
+  "default": 2048,
+  "description": "Free memory in MB that must be kept available before a user-journey run starts its app stack (default 2048). Lower on small hosts, raise if journeys cause memory pressure.",
+  "type": "int"
+ },
+ "SQ_JOURNEY_SELF_REPAIR_MAX": {
+  "area": "journey",
+  "category": "internal",
+  "default": "2",
+  "description": "Maximum number of times a failing user-journey check is automatically re-walked after self-repair per PR (default 2); raise for more repair attempts at higher cost.",
+  "type": "str"
+ },
+ "SQ_KICKOFF_STALE_AFTER_S": {
+  "area": "queue",
+  "category": "internal",
+  "default": null,
+  "description": "Seconds without a heartbeat after which a session's run lock is considered stale and can be taken over by another worker (code default 600); raise if long pauses cause false takeovers.",
+  "type": "str"
+ },
+ "SQ_L3_MAX_FILES": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "Files-changed count above which a layer of work triggers the full L3 build/validation tier (count, default 20); lower for more frequent full checks.",
+  "type": "str"
+ },
+ "SQ_LEADERLESS_ALERT_AFTER_S": {
+  "area": "observability",
+  "category": "internal",
+  "default": 300,
+  "description": "Seconds without any valid recovery-leader lease before an alert is raised (default 300); raise to tolerate longer leader gaps.",
+  "type": "int"
+ },
+ "SQ_LEADERLESS_ALERT_EVERY_S": {
+  "area": "observability",
+  "category": "internal",
+  "default": 600,
+  "description": "Minimum seconds between repeated alerts when no worker holds the recovery leader lease (default 600); raise to reduce alert noise.",
+  "type": "int"
+ },
+ "SQ_LESSONS_ENABLED": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Global on/off override for the learning-memory loop that captures, promotes and reuses lessons from past specs; when unset, the per-tenant lessons flag decides (on by default).",
+  "type": "str"
+ },
+ "SQ_LIVE_VERIFY_GRACE_S": {
+  "area": "execution",
+  "category": "internal",
+  "default": "900",
+  "description": "Seconds after finalize before the live site is re-probed to verify a fix, giving time to deploy (default 900, range 60–86400).",
+  "type": "int"
+ },
+ "SQ_LOCAL_GIT_ROOT": {
+  "area": "git",
+  "category": "operator",
+  "default": null,
+  "description": "Directory holding the bare repositories when SQ_GIT_HOST=local.",
+  "type": "str",
+  "values": "directory path, e.g. /app/data/git"
+ },
+ "SQ_MAX_ATTEMPTS_PER_TODO": {
+  "area": "execution",
+  "category": "internal",
+  "default": null,
+  "description": "Maximum execution attempts per todo, including re-dispatches by the finalize completeness sweep, before it is marked failed (default 3). Raise to retry harder, lower to fail faster and cheaper.",
+  "type": "str"
+ },
+ "SQ_MAX_CONCURRENT_GROUPS": {
+  "area": "execution",
+  "category": "internal",
+  "default": null,
+  "description": "Maximum project groups a spec pipeline executes in parallel (count, default 2, clamped 1–8); raise on hosts with more memory.",
+  "type": "str"
+ },
+ "SQ_MAX_CONCURRENT_PLANS": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Maximum number of milestone plans generated in parallel (default 5, minimum 1); lower if the model provider rate-limits, raise for faster planning of large specs.",
+  "type": "str"
+ },
+ "SQ_MAX_STDERR_BYTES": {
+  "area": "builder",
+  "category": "internal",
+  "default": "2097152",
+  "description": "Builder service: bytes of a build command's output kept for the verdict and logs (default 2 MiB).",
+  "type": "str"
+ },
+ "SQ_MAX_STDOUT_BYTES": {
+  "area": "builder",
+  "category": "internal",
+  "default": "2097152",
+  "description": "Builder service: bytes of a build command's standard output kept for the verdict and logs (default 2 MiB).",
+  "type": "str"
+ },
+ "SQ_MEMORY_DEAD_H": {
+  "area": "observability",
+  "category": "internal",
+  "default": "24",
+  "description": "Hours with zero events, while specs are flowing, before a memory subsystem is flagged dead (red) in ops health (default 24, minimum 1). Adjust to match traffic levels.",
+  "type": "str"
+ },
+ "SQ_METRICS_TOKEN": {
+  "area": "observability",
+  "category": "operator",
+  "default": null,
+  "description": "Bearer token Prometheus must send to scrape /metrics; /metrics answers 401 while it is unset.",
+  "type": "str",
+  "values": "random string (secret)"
+ },
+ "SQ_MILESTONE_HEARTBEAT_S": {
+  "area": "queue",
+  "category": "internal",
+  "default": null,
+  "description": "Interval in seconds at which a worker refreshes the heartbeat on milestones it is running (default 30); keep well below the stale-claim threshold.",
+  "type": "str"
+ },
+ "SQ_MILESTONE_STRANDED_AFTER_S": {
+  "area": "queue",
+  "category": "internal",
+  "default": null,
+  "description": "Heartbeat age after which a running milestone is treated as stranded by a dead worker and reclaimed (seconds, default 600); raise if long calls get reclaimed wrongly.",
+  "type": "str"
+ },
+ "SQ_MODELS_FILE": {
+  "area": "models",
+  "category": "operator",
+  "default": null,
+  "description": "Path of a JSON file that adds or overrides model capabilities (context size, tool use, vision, pricing) for models the engine does not know.",
+  "type": "str",
+  "values": "file path, e.g. /app/data/models.json"
+ },
+ "SQ_MODEL_ANALYSIS": {
+  "area": "models",
+  "category": "internal",
+  "default": null,
+  "description": "Legacy model override for the analysis stage; model selection now goes through per-stage model configuration, so this variable has no effect.",
+  "type": "str"
+ },
+ "SQ_MODEL_CAPS_UNKNOWN": {
+  "area": "models",
+  "category": "operator",
+  "default": "allow",
+  "description": "What to do with a model that has no capability entry: allow it with conservative defaults, or refuse it so only known models run.",
+  "type": "str",
+  "values": "allow | refuse (default allow)"
+ },
+ "SQ_MODEL_FALLBACK": {
+  "area": "models",
+  "category": "operator",
+  "default": "off",
+  "description": "When a model call fails or its key is missing, walk to the next model in the stage's chain instead of failing the step; turn on once you have configured more than one model per stage.",
+  "type": "str",
+  "values": "on | off (default off)"
+ },
+ "SQ_MODEL_FAMILY_ROUTING": {
+  "area": "models",
+  "category": "operator",
+  "default": "off",
+  "description": "Let the engine infer the provider from a model id's family when a stage row names no provider; off by default because squad-core expects the provider to be explicit.",
+  "type": "str",
+  "values": "on | off (default off)"
+ },
+ "SQ_NIXPACKS_EXTRA_ENV": {
+  "area": "builder",
+  "category": "internal",
+  "default": null,
+  "description": "Builder service: extra KEY=VALUE pairs passed to Nixpacks when it builds a preview image (empty by default).",
+  "type": "str"
+ },
+ "SQ_NIXPACKS_SCAN_FILE_CAP": {
+  "area": "builder",
+  "category": "internal",
+  "default": "20000",
+  "description": "Builder service: most files the Nixpacks source scan looks at before giving up (default 20000).",
+  "type": "str"
+ },
+ "SQ_NIXPACKS_SCAN_SIZE_CAP": {
+  "area": "builder",
+  "category": "internal",
+  "default": "5242880",
+  "description": "Builder service: largest single file in bytes the Nixpacks source scan reads (default 5 MiB).",
+  "type": "str"
+ },
+ "SQ_NO_PROGRESS_STOP": {
+  "area": "execution",
+  "category": "internal",
+  "default": null,
+  "description": "When on (default off), the executor stops early once it repeats identical tool calls or reads many files without writing any; enable to save build time on thrashing runs.",
+  "type": "str"
+ },
+ "SQ_OPERATOR_EMAIL": {
+  "area": "admin",
+  "category": "operator",
+  "default": null,
+  "description": "E-mail of the first operator account, created on first start if it does not exist (or use squad admin create).",
+  "type": "str",
+  "values": "e-mail address"
+ },
+ "SQ_OPERATOR_NAME": {
+  "area": "admin",
+  "category": "operator",
+  "default": null,
+  "description": "Display name for the operator account created from SQ_OPERATOR_EMAIL.",
+  "type": "str",
+  "values": "string"
+ },
+ "SQ_OPS_NOTIFY_TO": {
+  "area": "channels",
+  "category": "operator",
+  "default": "ops",
+  "description": "Recipient key for operator notifications (finished requests, rejected provider keys, backlog warnings, daily report); they reach the admin UI outbox, the log and any enabled channel.",
+  "type": "str",
+  "values": "recipient key, default ops"
+ },
+ "SQ_OWNER_CHAT_MINIMAL_REPLY_S": {
+  "area": "chat",
+  "category": "internal",
+  "default": 180,
+  "description": "Seconds after an owner's message during which the chat keeps replies minimal (default 180). Raise to keep the quieter mode longer after the owner writes.",
+  "type": "int"
+ },
+ "SQ_OWNER_WORDS_HARD_CAP": {
+  "area": "chat",
+  "category": "internal",
+  "default": 40000,
+  "description": "Minimum characters a message made only of the owner's own words is allowed to keep before any truncation, protecting long pastes (default 40000).",
+  "type": "int"
+ },
+ "SQ_OWNER_WORDS_PROMPT_CAP": {
+  "area": "planning",
+  "category": "internal",
+  "default": 16000,
+  "description": "Maximum characters of the owner's own request text passed into the spec-generation prompt (default 16000); raise if long requests get cut short.",
+  "type": "int"
+ },
+ "SQ_PARALLEL_ADMIT_TIMEOUT_S": {
+  "area": "execution",
+  "category": "internal",
+  "default": 120,
+  "description": "Maximum seconds a parallel work branch waits for free memory before being admitted anyway (default 120); raise on memory-tight hosts to wait longer.",
+  "type": "int"
+ },
+ "SQ_PARALLEL_MAX_BRANCHES": {
+  "area": "execution",
+  "category": "internal",
+  "default": 4,
+  "description": "Hard cap on concurrent heavy parallel branches when the memory-aware parallel governor is enabled (default 4, minimum 1). Raise on hosts with more memory and CPU.",
+  "type": "int"
+ },
+ "SQ_PARALLEL_MEM_FLOOR_MB": {
+  "area": "execution",
+  "category": "internal",
+  "default": 1500,
+  "description": "Free host memory in megabytes (default 1500) below which no further parallel branches start until memory recovers; raise on hosts prone to out-of-memory.",
+  "type": "int"
+ },
+ "SQ_PARALLEL_MEM_HARD_MB": {
+  "area": "execution",
+  "category": "internal",
+  "default": 800,
+  "description": "Free-memory floor in megabytes below which only one parallel branch may run at a time (default 800); raise on hosts prone to running out of memory.",
+  "type": "int"
+ },
+ "SQ_PARALLEL_POLL_MS": {
+  "area": "execution",
+  "category": "internal",
+  "default": 2000,
+  "description": "How often the parallel governor re-checks free memory while holding a branch back (milliseconds, default 2000).",
+  "type": "int"
+ },
+ "SQ_PARTIAL_SUCCESS_GRACE_S": {
+  "area": "execution",
+  "category": "internal",
+  "default": null,
+  "description": "Seconds a spec may stay in partial success before the recovery sweep finalizes it as failed (default 7200 = 2 hours). Raise to allow more time for follow-up work.",
+  "type": "str"
+ },
+ "SQ_PER_TODO_BRANCHES_ENABLED": {
+  "area": "execution",
+  "category": "internal",
+  "default": null,
+  "description": "When true (default false), each todo is executed on its own child branch off the integration branch and merged back, isolating todo edits; enable for canary testing.",
+  "type": "str"
+ },
+ "SQ_PER_TODO_VALIDATE_ENABLED": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "When true, each task's changes get a quick typecheck/compile before merging into the integration branch so syntax and type errors are caught early; set false to skip it.",
+  "type": "str"
+ },
+ "SQ_PER_TODO_VALIDATE_TIMEOUT_S": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "Timeout for the quick per-todo validation command (seconds, default 60); raise on slow hosts or large projects.",
+  "type": "str"
+ },
+ "SQ_PLANNER_MAX_ROUNDS": {
+  "area": "planning",
+  "category": "internal",
+  "default": "14",
+  "description": "Legacy cap on model rounds per planning pass (default 14, minimum 4); used when no ops stage-rounds value is set. Raise for complex plans at higher cost.",
+  "type": "int"
+ },
+ "SQ_PLANNER_STICKY_MODEL": {
+  "area": "models",
+  "category": "internal",
+  "default": null,
+  "description": "Starts each milestone's planner on the model that last succeeded for the session to reuse prompt caching; default on, set false to always start at the first model.",
+  "type": "str"
+ },
+ "SQ_PLANNER_SUBMIT_PLAN_TOOL": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Whether the planner gets a structured submit_plan tool for strict-schema plan output, falling back to text parsing if unused (default on). Set to false to use text parsing only.",
+  "type": "str"
+ },
+ "SQ_PLAN_CONTEXT_CHARS": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Maximum size of the project context block given to the planner per milestone (characters, default 16000); raise if request details get clipped, lower to save tokens.",
+  "type": "str"
+ },
+ "SQ_PLAN_HAIKU_DEPS_DIRECT_PCT": {
+  "area": "models",
+  "category": "internal",
+  "default": 50,
+  "description": "Share of todos with dependencies routed straight to the stronger planner model when that experiment is on (percent, default 50; rest is control).",
+  "type": "int"
+ },
+ "SQ_PLAN_HAIKU_FIRST_PCT": {
+  "area": "models",
+  "category": "internal",
+  "default": 100,
+  "description": "Percent (0–100, default 100) of eligible todos that try the cheaper fast planning model first before the main model; lower to send more todos straight to the main planner.",
+  "type": "int"
+ },
+ "SQ_PLAN_HAIKU_FIRST_TENANTS": {
+  "area": "models",
+  "category": "internal",
+  "default": "",
+  "description": "Comma-separated tenant ids allowed to try the cheap planning model first; empty or '*' (default) means all tenants. Use to restrict the cheap-first planner to a canary set.",
+  "type": "str"
+ },
+ "SQ_PLAN_HAIKU_MAX_FILES": {
+  "area": "models",
+  "category": "internal",
+  "default": 6,
+  "description": "Maximum files a plan from the cheap planner model may touch before it is rejected, while widened cheap planning is on (count, default 6; legacy 3).",
+  "type": "int"
+ },
+ "SQ_PLAN_HAIKU_MODEL": {
+  "area": "models",
+  "category": "internal",
+  "default": "",
+  "description": "Model to use for cheap first-try planning, as 'model|provider' (default empty = the model configured for the metadata stage). Set to pin a specific small model.",
+  "type": "str"
+ },
+ "SQ_PLAN_HAIKU_TIMEOUT_S": {
+  "area": "models",
+  "category": "internal",
+  "default": 900,
+  "description": "Timeout in seconds for the cheaper fast-model planning attempt before falling back to the main planner (default 900).",
+  "type": "float"
+ },
+ "SQ_PLAN_HAIKU_WIDEN_CLASSES": {
+  "area": "models",
+  "category": "internal",
+  "default": "multi_repo,migration_schema,high_risk",
+  "description": "Comma-separated todo classes allowed to try the cheap planner model under widened routing (default multi_repo,migration_schema,high_risk); remove a class to keep it on the stronger model.",
+  "type": "str"
+ },
+ "SQ_PLAN_HAIKU_WIDEN_PCT": {
+  "area": "models",
+  "category": "internal",
+  "default": 50,
+  "description": "Percent (0-100) of higher-risk first-pass todos (multi-repo, schema migration, high risk) that also try the cheap planning model first (default 50). Raise to save cost, lower for safety.",
+  "type": "int"
+ },
+ "SQ_PLAN_LEASE_S": {
+  "area": "projects",
+  "category": "internal",
+  "default": 900,
+  "description": "Seconds a project plan-drafting run holds its lease so duplicate plan runs are not started (default 900); raise if plan drafting takes longer.",
+  "type": "int"
+ },
+ "SQ_PLAN_MAX_PER_HOUR": {
+  "area": "projects",
+  "category": "internal",
+  "default": 4,
+  "description": "Maximum number of times a project plan may be (re)generated per hour (default 4); raise if legitimate replanning is being throttled.",
+  "type": "int"
+ },
+ "SQ_PLAN_MIN_GAP_S": {
+  "area": "projects",
+  "category": "internal",
+  "default": 60,
+  "description": "Minimum time between two project plan drafts (seconds, default 60); raise to throttle plan churn.",
+  "type": "int"
+ },
+ "SQ_PLAN_PREREQ_GATE_ENABLED": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Optional quality gate (default off; set to true to enable): rejects a plan that uses Tailwind classes or CSS var() tokens without creating or already having the files they need (e.g. tailwind.config, the tokens stylesheet). Runs only when SQ_HEX_LITERAL_GATE_ENABLED is also true (the design-system gate group). A rejected plan is re-planned with the reason; a crash in the gate never blocks the run.",
+  "type": "str"
+ },
+ "SQ_PLAN_RETRY_DEEPSEEK_MODEL": {
+  "area": "models",
+  "category": "internal",
+  "default": "",
+  "description": "Model used for the cheap planner retry tier, as 'model|provider' (empty = built-in default); set to switch the retry model.",
+  "type": "str"
+ },
+ "SQ_PLAN_RETRY_DEEPSEEK_PCT": {
+  "area": "models",
+  "category": "internal",
+  "default": 25,
+  "description": "Percent (0-100) of planning retries and re-plans sent to an alternative model before the main planner (default 25; 0 = legacy behaviour).",
+  "type": "int"
+ },
+ "SQ_PLAN_RETRY_DEEPSEEK_TIMEOUT_S": {
+  "area": "models",
+  "category": "internal",
+  "default": 300,
+  "description": "Timeout in seconds for the alternate-model planning retry before falling back to the main planning model chain (default 300, minimum 1).",
+  "type": "float"
+ },
+ "SQ_POST_DEPLOY_SCREENSHOT": {
+  "area": "journey",
+  "category": "internal",
+  "default": null,
+  "description": "Takes a screenshot of the reachable preview URL after a successful deploy for the report; default on, set false to skip screenshots.",
+  "type": "str"
+ },
+ "SQ_PREFLIGHT_DISABLED": {
+  "area": "execution",
+  "category": "internal",
+  "default": null,
+  "description": "When true, skips the pre-run checks (e.g. repos can be cloned) that abort a doomed spec early (default off). Use only in tests or if the check itself misbehaves.",
+  "type": "str"
+ },
+ "SQ_PREVIEW_AUTO_PROVISION": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "When true (default), a preview-deployment config is created automatically on first repo enrichment from the detected tech stack; set to false to add preview configs manually.",
+  "type": "str"
+ },
+ "SQ_PREVIEW_BUILD_TIMEOUT": {
+  "area": "builder",
+  "category": "internal",
+  "default": "1800",
+  "description": "Builder service: seconds a preview image build may take (default 1800).",
+  "type": "str"
+ },
+ "SQ_PREVIEW_ECR_PASSWORD_FILE": {
+  "area": "builder",
+  "category": "internal",
+  "default": "/run/sq-builder-secrets/ecr-password",
+  "description": "Builder service: file holding the registry password used to push preview images (only when previews push to a registry).",
+  "type": "str"
+ },
+ "SQ_PREVIEW_ENABLED": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "When true, front-end changes are built into a preview deployment before pushing, and a failed preview build blocks the push; false (default) skips previews.",
+  "type": "str"
+ },
+ "SQ_PREVIEW_GATE_BEFORE_PR": {
+  "area": "execution",
+  "category": "internal",
+  "default": null,
+  "description": "Waits for the customer to approve the final preview before opening the PR; default off, set true to require preview approval first.",
+  "type": "str"
+ },
+ "SQ_PREVIEW_PUSH_TIMEOUT": {
+  "area": "builder",
+  "category": "internal",
+  "default": "1800",
+  "description": "Builder service: seconds a preview image push may take (default 1800).",
+  "type": "str"
+ },
+ "SQ_PREVIEW_REACHABILITY_CHECK": {
+  "area": "execution",
+  "category": "internal",
+  "default": null,
+  "description": "Whether a deployed preview URL is fetched over HTTP to confirm it is actually reachable before reporting it (default true). Set to false if previews sit behind auth or a firewall.",
+  "type": "str"
+ },
+ "SQ_PREVIEW_REPAIR_MAX_ITERATIONS": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "Maximum attempts (count, default 2, minimum 1) for the agent to fix a preview deployment until its URL serves a successful response; raise for harder-to-boot apps.",
+  "type": "str"
+ },
+ "SQ_PREVIEW_VERIFY": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "When true (default), the preview phase is allowed to run when previews are enabled; set false to skip preview building/verification even if previews are on.",
+  "type": "str"
+ },
+ "SQ_PROCESS_NONDUMPABLE": {
+  "area": "security",
+  "category": "internal",
+  "default": "on",
+  "description": "Marks every platform Python process non-dumpable so build/agent subprocesses cannot read its secrets from /proc; default on, set off only to attach debuggers.",
+  "type": "str"
+ },
+ "SQ_PROJECTS_BUDGET_CENTS": {
+  "area": "cost",
+  "category": "internal",
+  "default": "",
+  "description": "Spending cap per multi-step project in USD cents, covering planning and every spec it runs (default empty: falls back to SQ_EPICS_BUDGET_CENTS, else no cap).",
+  "type": "str"
+ },
+ "SQ_PROJECTS_DISPATCH": {
+  "area": "projects",
+  "category": "internal",
+  "default": "dry_run",
+  "description": "Project step dispatch mode: off, dry_run (default, only records what would run) or on (real dispatch, also needs the tenant enabled); set on to let projects execute.",
+  "type": "str"
+ },
+ "SQ_PROJECTS_ESCALATE_HOURS": {
+  "area": "projects",
+  "category": "internal",
+  "default": "24",
+  "description": "Hours an accountable person's open project question may go unanswered before it is escalated to the next level (default 24). Lower for faster escalation.",
+  "type": "str"
+ },
+ "SQ_PROJECTS_INV_CONCURRENCY": {
+  "area": "projects",
+  "category": "internal",
+  "default": "1",
+  "description": "Maximum number of project inventory sweeps running at once per process (default 1); raise only on hosts with spare CPU and model capacity.",
+  "type": "str"
+ },
+ "SQ_PROJECTS_INV_GIT_SPACING_S": {
+  "area": "projects",
+  "category": "internal",
+  "default": "0.05",
+  "description": "Pause between git-host API calls during project inventory (seconds, default 0.05); raise if hitting API rate limits.",
+  "type": "str"
+ },
+ "SQ_PROJECTS_INV_JEV_THREADS": {
+  "area": "projects",
+  "category": "internal",
+  "default": "8",
+  "description": "Number of parallel threads used to judge file relevance during a project inventory sweep (default 8, minimum 1). Lower on small hosts or under rate limits.",
+  "type": "str"
+ },
+ "SQ_PROJECTS_INV_MAX_JEV_CALLS": {
+  "area": "projects",
+  "category": "internal",
+  "default": "3000",
+  "description": "Maximum number of model calls one project inventory sweep may make (default 3000); raise for very large codebases, lower to cap cost.",
+  "type": "str"
+ },
+ "SQ_PROJECTS_INV_MAX_SECONDS": {
+  "area": "projects",
+  "category": "internal",
+  "default": "900",
+  "description": "Wall-clock budget for one project inventory run (seconds, default 900, minimum 30); raise for very large codebases.",
+  "type": "str"
+ },
+ "SQ_PROJECTS_INV_STALE_DAYS": {
+  "area": "projects",
+  "category": "internal",
+  "default": "365",
+  "description": "Days since the last commit after which a file is considered stale in a project inventory (default 365, minimum 30). Lower to flag more code as inactive.",
+  "type": "str"
+ },
+ "SQ_PROJECTS_MAX_OPEN_PRS": {
+  "area": "projects",
+  "category": "internal",
+  "default": "3",
+  "description": "Maximum number of unmerged PRs a project may have open before new steps stop being dispatched (default 3, range 1-20); raise to let more work queue up for review.",
+  "type": "str"
+ },
+ "SQ_PROJECTS_MAX_PARALLEL": {
+  "area": "projects",
+  "category": "internal",
+  "default": "4",
+  "description": "Maximum project steps running at once (count, default 4), automatically dropped to 1 by the memory valve under pressure; lower on small hosts.",
+  "type": "str"
+ },
+ "SQ_PROJECTS_OPTIN": {
+  "area": "projects",
+  "category": "internal",
+  "default": "",
+  "description": "Per-user flag-store key (value 'on') that lets a user see Projects while the tenant is in shadow mode; set it as a user-scope flag, not an env variable.",
+  "type": "str"
+ },
+ "SQ_PROJECTS_OPTIN_USERS": {
+  "area": "projects",
+  "category": "internal",
+  "default": "",
+  "description": "Comma-separated user ids who see the Projects feature while it runs in shadow mode for their tenant (default empty: nobody).",
+  "type": "str"
+ },
+ "SQ_PROJECTS_PORTAL_URL": {
+  "area": "projects",
+  "category": "internal",
+  "default": null,
+  "description": "Base URL of the web portal used in links sent to the owner (project pages, briefs, screenshots); set it to your own deployment's URL when self-hosting.",
+  "type": "str"
+ },
+ "SQ_PROJECTS_TICK_S": {
+  "area": "projects",
+  "category": "internal",
+  "default": "300",
+  "description": "Interval between project execution ticks that advance milestones and dispatch steps (seconds, default 300, range 30-3600); lower for faster progress.",
+  "type": "str"
+ },
+ "SQ_PROJECTS_TIMELINE_DAYS": {
+  "area": "projects",
+  "category": "internal",
+  "default": "180",
+  "description": "How many days back the project timeline looks (default 180, minimum 7). Raise to show longer project history.",
+  "type": "str"
+ },
+ "SQ_PROJECTS_TIMELINE_MERGE_H": {
+  "area": "projects",
+  "category": "internal",
+  "default": "24",
+  "description": "Hours assumed for each PR merge or human approval when forecasting a project timeline (default 24); adjust to match how fast the team reviews.",
+  "type": "str"
+ },
+ "SQ_PROJECTS_VALVE_HOLD_S": {
+  "area": "projects",
+  "category": "internal",
+  "default": 1800,
+  "description": "How long the memory valve keeps project parallelism at one step after tripping, to avoid flapping (seconds, default 1800, minimum 60).",
+  "type": "int"
+ },
+ "SQ_PROJECTS_VALVE_MIN_MEM_MB": {
+  "area": "projects",
+  "category": "internal",
+  "default": 1229,
+  "description": "Free host memory in MB below which project steps stop running in parallel and drop to one at a time (default 1229 ≈ 1.2 GB). Raise on hosts that thrash, lower on big hosts.",
+  "type": "int"
+ },
+ "SQ_PROJECTS_VALVE_STEP_MB": {
+  "area": "projects",
+  "category": "internal",
+  "default": 1200,
+  "description": "Free memory in megabytes each additional parallel project step needs before it may start (default 1200, minimum 256); raise if workers run out of memory.",
+  "type": "int"
+ },
+ "SQ_PROJECTS_VIBE_TOKENS": {
+  "area": "projects",
+  "category": "internal",
+  "default": 2500,
+  "description": "Token budget for the excerpt of the workspace's architecture/reasoning notes packed into project prompts (default 2500, range 200-20000); raise if important architectural guidance is being cut.",
+  "type": "int"
+ },
+ "SQ_PROJECT_DISCOVERY_TENANTS": {
+  "area": "projects",
+  "category": "internal",
+  "default": "",
+  "description": "Comma-separated extra tenant ids treated as internal for project discovery, on top of the built-in list; empty means built-in internal tenants only.",
+  "type": "str"
+ },
+ "SQ_PROJECT_THREADS_PING": {
+  "area": "chat",
+  "category": "internal",
+  "default": "auto",
+  "description": "When project updates in chat threads also post a top-level ping that the owner's answer is needed: auto (default), always, or off (thread only).",
+  "type": "str"
+ },
+ "SQ_PROMPT_CAPTURE_RETENTION_D": {
+  "area": "storage",
+  "category": "internal",
+  "default": 30,
+  "description": "Days stored model prompt captures are kept before the hourly cleanup deletes them (default 30); lower to save storage.",
+  "type": "int"
+ },
+ "SQ_PROVIDER_DEAD_COOLDOWN_S": {
+  "area": "models",
+  "category": "internal",
+  "default": null,
+  "description": "Seconds a model provider is skipped after returning an out-of-balance or quota error before it is tried again (default 600); lower to retry sooner after topping up an account.",
+  "type": "str"
+ },
+ "SQ_PR_CONTRACT_GATE_TIMEOUT": {
+  "area": "contracts",
+  "category": "internal",
+  "default": 300,
+  "description": "Time limit for the joint cross-PR API contract check before PRs open (seconds, default 300, minimum 5); raise for large multi-repo changes.",
+  "type": "int"
+ },
+ "SQ_PR_NO_BASE_MAX_AGE_S": {
+  "area": "execution",
+  "category": "internal",
+  "default": 604800,
+  "description": "Seconds the system keeps retrying to open a PR for finished work whose repo has no separate base branch before quietly giving up (default 604800, i.e. 7 days).",
+  "type": "int"
+ },
+ "SQ_PR_OPEN_RETRY_BACKOFF_S": {
+  "area": "execution",
+  "category": "internal",
+  "default": 900,
+  "description": "Seconds the recovery sweep waits before retrying a failed or held pull-request open for the same milestone (default 900 = 15 minutes). Raise to reduce retry load on the git host.",
+  "type": "int"
+ },
+ "SQ_PR_OPEN_ZOMBIE_GRACE_S": {
+  "area": "queue",
+  "category": "internal",
+  "default": 180,
+  "description": "Seconds the recovery agent waits before retrying a PR that finalize failed to open, so it does not race finalize's own retry (default 180).",
+  "type": "int"
+ },
+ "SQ_PR_OPEN_ZOMBIE_MAX_ATTEMPTS": {
+  "area": "execution",
+  "category": "internal",
+  "default": 8,
+  "description": "Maximum attempts the background sweep makes to open a PR for a finished milestone whose PR never opened, before retiring it (default 8); raise for more retries.",
+  "type": "int"
+ },
+ "SQ_PUSH_LOCK_RENEW_S": {
+  "area": "execution",
+  "category": "internal",
+  "default": 10,
+  "description": "How often the per-branch git push lock is renewed while a push runs (seconds, default 10, capped at a sixth of the lock lifetime).",
+  "type": "int"
+ },
+ "SQ_PUSH_LOCK_TTL_S": {
+  "area": "execution",
+  "category": "internal",
+  "default": 600,
+  "description": "Seconds a git push lock is held before it expires if not renewed (default 600, minimum 60). Raise if very large pushes outlive the lock.",
+  "type": "int"
+ },
+ "SQ_PUSH_LOCK_WAIT_S": {
+  "area": "execution",
+  "category": "internal",
+  "default": 120,
+  "description": "Seconds a git push waits for the per-repo push lock held by another task before giving up (default 120, minimum 0).",
+  "type": "int"
+ },
+ "SQ_PUSH_TIMEOUT_S": {
+  "area": "execution",
+  "category": "internal",
+  "default": 300,
+  "description": "Timeout in seconds for a git push of finished work (default 300, minimum 30), automatically clamped below the push-lock and session-lock lifetimes; raise for slow remotes or big pushes.",
+  "type": "int"
+ },
+ "SQ_RECONCILE_GRACE_SEC": {
+  "area": "indexing",
+  "category": "internal",
+  "default": null,
+  "description": "Grace period before repo index status is reconciled from stored index data, so live indexing runs aren't overwritten (seconds, default 180).",
+  "type": "str"
+ },
+ "SQ_REINDEX_STUCK_MIN_AGE_SEC": {
+  "area": "indexing",
+  "category": "internal",
+  "default": null,
+  "description": "Minimum project age before a project with no index data is considered stuck and re-indexed automatically (seconds, default 300); raise if slow first clones get re-triggered.",
+  "type": "str"
+ },
+ "SQ_REPEAT_RELEASE_MAX_AGE_H": {
+  "area": "execution",
+  "category": "internal",
+  "default": 6,
+  "description": "Maximum age in hours of a repeat-guard block that may still be auto-released (default 6, minimum 0.5). Raise to release older blocks.",
+  "type": "float"
+ },
+ "SQ_REPEAT_STOP_AFTER": {
+  "area": "execution",
+  "category": "internal",
+  "default": "2",
+  "description": "Number of consecutive unverified or failed attempts on the same request after which a silent runtime diagnosis is forced before trying again (count, default 2, minimum 1).",
+  "type": "str"
+ },
+ "SQ_REPRODUCE_VERIFY_REPAIR_MAX": {
+  "area": "execution",
+  "category": "internal",
+  "default": "2",
+  "description": "Maximum repair attempts when the bug-reproduction check shows the fix did not work (count, default 2, range 1-3).",
+  "type": "int"
+ },
+ "SQ_REQUIREMENT_LEDGER_DAYS": {
+  "area": "planning",
+  "category": "internal",
+  "default": 30,
+  "description": "Days of the owner's earlier stated requirements on a topic that are carried into new spec prompts (default 30, minimum 1); raise to remember constraints longer.",
+  "type": "int"
+ },
+ "SQ_RESEARCH_DEADLINE_SECONDS": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Wall-clock deadline for one external web research run (seconds, default 120); raise if research is cut short.",
+  "type": "str"
+ },
+ "SQ_RESULT_CARD_MAX_WAIT_S": {
+  "area": "chat",
+  "category": "internal",
+  "default": 2700,
+  "description": "Maximum seconds the final result card waits for remaining checks before being sent anyway (default 2700 = 45 minutes, minimum 300). Lower to notify the owner sooner.",
+  "type": "int"
+ },
+ "SQ_RESUMER_EXECUTOR_ALIVE_MIN": {
+  "area": "queue",
+  "category": "internal",
+  "default": 10,
+  "description": "Minutes since the executor's last billed model call within which a milestone counts as alive and is not swept as stalled (default 10); raise if slow model calls get wrongly swept.",
+  "type": "int"
+ },
+ "SQ_RESUMER_LOCK_HELD_CEILING_MIN": {
+  "area": "queue",
+  "category": "internal",
+  "default": 60,
+  "description": "How long a spec lock may be held with no model activity before the resumer treats the run as dead and breaks the lock (minutes, default 60).",
+  "type": "int"
+ },
+ "SQ_RESUMER_STALL_EXEC_MIN": {
+  "area": "execution",
+  "category": "internal",
+  "default": null,
+  "description": "Minutes a spec may sit in execution without progress before the resumer treats it as stalled and re-dispatches it (default 30). Raise if long steps are wrongly flagged.",
+  "type": "str"
+ },
+ "SQ_RESUMER_STALL_PRE_MIN": {
+  "area": "queue",
+  "category": "internal",
+  "default": null,
+  "description": "Minutes a milestone may sit before execution starts without progress before the resumer treats it as stalled (default 20); raise on slow hosts.",
+  "type": "str"
+ },
+ "SQ_RESUMER_STALL_TICK_LIMIT": {
+  "area": "queue",
+  "category": "internal",
+  "default": null,
+  "description": "Maximum number of stalled milestones the resumer sweep picks up and handles in one tick (default 10); raise to clear a backlog of stalls faster, lower to spread the load.",
+  "type": "str"
+ },
+ "SQ_REVISION_CAP": {
+  "area": "chat",
+  "category": "internal",
+  "default": null,
+  "description": "Maximum revisions allowed on one spec before the owner is steered to start a new request (count, default 3).",
+  "type": "str"
+ },
+ "SQ_RLS_SHADOW_LOG_EVERY": {
+  "area": "security",
+  "category": "internal",
+  "default": 1000,
+  "description": "Sampling rate for database row-level-security shadow logs: per call site the first 3 and then every Nth event are logged (default 1000); lower for more detail, raise to reduce log volume.",
+  "type": "int"
+ },
+ "SQ_ROUTE_TRUTH": {
+  "area": "contracts",
+  "category": "internal",
+  "default": "on",
+  "description": "Mode of the check that verifies API calls in a change hit routes that really exist in the target service: on (default), shadow (log only), or off.",
+  "type": "str"
+ },
+ "SQ_ROUTE_TRUTH_CACHE": {
+  "area": "contracts",
+  "category": "internal",
+  "default": "/workspaces/.sq-route-truth",
+  "description": "Directory where extracted API route facts for the route-truth contract check are cached (default /workspaces/.sq-route-truth); change to place the cache on a different volume.",
+  "type": "str"
+ },
+ "SQ_ROUTE_TRUTH_EXTRACT_S": {
+  "area": "contracts",
+  "category": "internal",
+  "default": 180,
+  "description": "Hard time limit for the isolated fetch-and-extract of a repo's API routes in the route-truth contract check (seconds, default 180, minimum 30); raise for huge repos.",
+  "type": "float"
+ },
+ "SQ_ROUTE_TRUTH_FETCH_S": {
+  "area": "contracts",
+  "category": "internal",
+  "default": "240",
+  "description": "Seconds allowed to download and read one repo snapshot when extracting the real API routes for contract checks (default 240, minimum 30). Raise for very large repos.",
+  "type": "str"
+ },
+ "SQ_ROUTE_TRUTH_NEG_TTL_H": {
+  "area": "contracts",
+  "category": "internal",
+  "default": 24,
+  "description": "Hours a repo that exceeded the route-check reading budget is skipped before being read again (default 24); lower to retry sooner.",
+  "type": "float"
+ },
+ "SQ_RUNTIME_DIAG_BUDGET_S": {
+  "area": "execution",
+  "category": "internal",
+  "default": "2400",
+  "description": "Overall time budget in seconds for one runtime diagnosis of a front-end bug, including checkout and test runs (default 2400, i.e. 40 minutes); raise on slow hosts.",
+  "type": "str"
+ },
+ "SQ_RUNTIME_DIAG_CHROMIUM": {
+  "area": "journey",
+  "category": "internal",
+  "default": null,
+  "description": "Path to the Chromium binary for local runtime-diagnosis browser runs (empty = Playwright default); set when Chromium is installed elsewhere.",
+  "type": "str"
+ },
+ "SQ_RUNTIME_DIAG_ROOT": {
+  "area": "storage",
+  "category": "internal",
+  "default": "/workspaces/runtime_diag",
+  "description": "Directory where runtime-diagnosis runs store their files (default /workspaces/runtime_diag). Change if the workspaces volume is mounted elsewhere.",
+  "type": "str"
+ },
+ "SQ_RUN_CONCURRENCY": {
+  "area": "builder",
+  "category": "internal",
+  "default": "8",
+  "description": "Builder service: number of short command runs (tests, scripts) executed at the same time (default 8).",
+  "type": "str"
+ },
+ "SQ_RUN_HARD_CAP_TIMEOUT_S": {
+  "area": "builder",
+  "category": "internal",
+  "default": "7200",
+  "description": "Builder service: hard cap in seconds on any requested command-run timeout (default 7200).",
+  "type": "str"
+ },
+ "SQ_RUN_PIPE_GRACE_S": {
+  "area": "builder",
+  "category": "internal",
+  "default": "5",
+  "description": "Builder service: seconds a finished build command's output pipes may stay open (a background child holding them) before the builder stops waiting.",
+  "type": "str"
+ },
+ "SQ_RUN_PROC_SNAPSHOT_S": {
+  "area": "builder",
+  "category": "internal",
+  "default": "120",
+  "description": "Builder service: seconds into a long run when the builder logs a process snapshot for diagnosis (0 = never; default 120).",
+  "type": "str"
+ },
+ "SQ_RUN_TIMEOUT_S": {
+  "area": "builder",
+  "category": "internal",
+  "default": "1800",
+  "description": "Builder service: default timeout in seconds of one command run (default 1800).",
+  "type": "str"
+ },
+ "SQ_SA_MODELS": {
+  "area": "builder",
+  "category": "internal",
+  "default": null,
+  "description": "Builder service: comma-separated model ids the single-agent model proxy in the builder may forward to (empty = none).",
+  "type": "str"
+ },
+ "SQ_SA_PROXY_MAX_BODY": {
+  "area": "builder",
+  "category": "internal",
+  "default": "20971520",
+  "description": "Builder service: largest request body in bytes the single-agent model proxy accepts (default 20 MiB).",
+  "type": "str"
+ },
+ "SQ_SA_PROXY_MAX_CALLS": {
+  "area": "builder",
+  "category": "internal",
+  "default": "600",
+  "description": "Builder service: maximum model calls one single-agent run may make through the builder's proxy (default 600).",
+  "type": "str"
+ },
+ "SQ_SCOUT_DEADLINE_SECONDS": {
+  "area": "planning",
+  "category": "internal",
+  "default": "60",
+  "description": "Wall-clock deadline for the discovery scout sub-agent (seconds, default 60); raise for large repos.",
+  "type": "float"
+ },
+ "SQ_SELF_BACKLOG_FLOOR": {
+  "area": "observability",
+  "category": "internal",
+  "default": "30",
+  "description": "Minimum number of attributed failures needed before the self-improvement backlog is considered to have enough signal (count, code default 8); lower to act on less data.",
+  "type": "str"
+ },
+ "SQ_SELF_BACKLOG_FLOOR_TARGET": {
+  "area": "observability",
+  "category": "internal",
+  "default": "5",
+  "description": "Minimum number of affected specs a recurring engine-caused failure needs before it becomes a self-improvement target (default 5). Lower to act on rarer issues.",
+  "type": "str"
+ },
+ "SQ_SELF_CLOSE_RECHECK_S": {
+  "area": "observability",
+  "category": "internal",
+  "default": 1800,
+  "description": "Minimum seconds between re-checks of an open alert card to see whether it can close itself as a false alert (default 1800).",
+  "type": "int"
+ },
+ "SQ_SELF_DEV_COOLDOWN_H": {
+  "area": "observability",
+  "category": "internal",
+  "default": "48",
+  "description": "Hours before the same internal failure cause can be surfaced again as a self-diagnosis dossier (default 48, minimum 1); raise to reduce repeat dossiers.",
+  "type": "str"
+ },
+ "SQ_SIEL_CASE_TTL_DAYS": {
+  "area": "observability",
+  "category": "internal",
+  "default": "90",
+  "description": "How long recorded failure/success comparison cases are kept by the observability oracle (days, default 90); lower to save storage.",
+  "type": "str"
+ },
+ "SQ_SPEC_CONFIDENCE_THRESHOLD": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Spec-generator confidence (0-1, default 0.75) needed to proceed without retry; below it the spec is retried once and then a clarification question is asked.",
+  "type": "str"
+ },
+ "SQ_SPEC_GENERATING_TTL_SEC": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Seconds after which a 'spec generating' session state is treated as stale (crashed worker) so new messages are not locked out (default 300). Raise if generation legitimately takes longer.",
+  "type": "str"
+ },
+ "SQ_SPEC_GEN_SUBMIT_TOOL": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "When true (default), the spec generator offers the model a structured submit tool and uses its arguments as the spec; set to false to parse the spec from plain text output.",
+  "type": "str"
+ },
+ "SQ_SPEC_GEN_WALLCLOCK_SEC": {
+  "area": "planning",
+  "category": "internal",
+  "default": 900,
+  "description": "Fallback wall-clock limit in seconds for one spec-generation run (default 900, minimum 120); a live ops flag overrides it. Raise only if legitimate runs are being cut off.",
+  "type": "int"
+ },
+ "SQ_SPEC_REPAIR_MAX_ATTEMPTS": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Maximum automatic repair attempts for a generated spec that fails validation (default 3; 0 disables repair); raise for more retries at higher cost.",
+  "type": "str"
+ },
+ "SQ_SQUAD_BOT_LOGIN": {
+  "area": "projects",
+  "category": "internal",
+  "default": "",
+  "description": "Comma-separated GitHub logins of your Squad GitHub App bot (e.g. \"my-squad[bot]\"); a PR one of them opens outside the pipeline gets the same checks before hand-over. Empty (default) = off.",
+  "type": "str"
+ },
+ "SQ_STALL_GUARD_ENABLED": {
+  "area": "execution",
+  "category": "internal",
+  "default": null,
+  "description": "Cancels model and executor calls that make no progress for too long and routes them to retry/escalation; default on, set false for log-only stall watching.",
+  "type": "str"
+ },
+ "SQ_STATE_DIR": {
+  "area": "other",
+  "category": "internal",
+  "default": "/tmp/sq-local",
+  "description": "Developer CLI (tools/sq.py): directory for its local state (default /tmp/sq-local).",
+  "type": "str"
+ },
+ "SQ_STEP_POST_HOLD_MAX_S": {
+  "area": "chat",
+  "category": "internal",
+  "default": "2700",
+  "description": "Maximum seconds a step update is held back to keep posts in step order before it is sent anyway (default 2700 = 45 minutes). Lower to post out-of-order steps sooner.",
+  "type": "str"
+ },
+ "SQ_STEP_STALL_MIN": {
+  "area": "projects",
+  "category": "internal",
+  "default": 15,
+  "description": "No-progress time after which a project step is treated as stalled and resumed once (minutes, default 15, range 5-240); raise for long-running steps.",
+  "type": "int"
+ },
+ "SQ_STREAM_CURATE": {
+  "area": "chat",
+  "category": "internal",
+  "default": null,
+  "description": "Mode of curating live progress events into the durable customer event log: off (default), shadow (persist and log without changing messages) or apply.",
+  "type": "str"
+ },
+ "SQ_STREAM_SECRET": {
+  "area": "security",
+  "category": "operator",
+  "default": null,
+  "description": "Secret that signs live-progress and screenshot links handed to users; links stop working when it changes. No secret means those links are refused.",
+  "type": "str",
+  "values": "random string (secret)"
+ },
+ "SQ_SUCCESS_GATE_CI_WAIT_S": {
+  "area": "build",
+  "category": "internal",
+  "default": 1800,
+  "description": "Seconds a finished PR's still-running CI is watched before the result is settled (default 1800, minimum 60); raise for repos with slow CI.",
+  "type": "int"
+ },
+ "SQ_SUCCESS_GATE_NO_CI_GRACE_S": {
+  "area": "build",
+  "category": "internal",
+  "default": 600,
+  "description": "Seconds a PR may show no CI checks at all before the success gate concludes the repo has no CI (default 600, minimum 30); raise if CI is slow to register checks.",
+  "type": "int"
+ },
+ "SQ_SUCCESS_GATE_WATCH_AFTER_S": {
+  "area": "execution",
+  "category": "internal",
+  "default": 259200,
+  "description": "How long the success gate keeps watching a PR after a positive verdict (seconds, default 259200 = 3 days); lower to stop watching sooner.",
+  "type": "int"
+ },
+ "SQ_SUPER_ADMIN_EMAILS": {
+  "area": "security",
+  "category": "operator",
+  "default": null,
+  "description": "Comma-separated e-mails allowed to run destructive / infrastructure admin actions (super-admin); empty means no one via login.",
+  "type": "str",
+  "values": "comma list of e-mails"
+ },
+ "SQ_TAILWIND_DEFAULT_GATE_ENABLED": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Optional quality gate (default off; set to true to enable): rejects a plan that uses Tailwind's default colour palette (e.g. bg-blue-500) instead of the project's own token classes; for projects with a strict design system. Runs only when SQ_HEX_LITERAL_GATE_ENABLED is also true (the design-system gate group). A rejected plan is re-planned with the reason; a crash in the gate never blocks the run.",
+  "type": "str"
+ },
+ "SQ_TAIL_BYTES": {
+  "area": "builder",
+  "category": "internal",
+  "default": "4000",
+  "description": "Builder service: bytes of output tail returned with a run result (default 4000).",
+  "type": "str"
+ },
+ "SQ_TELEMETRY": {
+  "area": "observability",
+  "category": "operator",
+  "default": "off",
+  "description": "Anonymous usage telemetry; nothing is sent unless this is on (also switchable in Admin UI → Setup).",
+  "type": "str",
+  "values": "on | off (default off)"
+ },
+ "SQ_TELEMETRY_ENDPOINT": {
+  "area": "observability",
+  "category": "operator",
+  "default": null,
+  "description": "Where telemetry is sent when SQ_TELEMETRY=on.",
+  "type": "str",
+  "values": "https URL"
+ },
+ "SQ_TEST_GATE_MODE": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "Intended mode (off/shadow/apply) for a per-task test gate; no runtime code reads it.",
+  "type": "str"
+ },
+ "SQ_TRANSLATE_RETRY_TASK": {
+  "area": "models",
+  "category": "internal",
+  "default": "analysis",
+  "description": "Model stage used for the single strict retry of a failed translation, chosen to differ from the first attempt's model (default analysis). Change to route retries to another stage's model.",
+  "type": "str"
+ },
+ "SQ_USER_DISPLAY_TZ": {
+  "area": "admin",
+  "category": "operator",
+  "default": "UTC",
+  "description": "Time zone used when the engine writes clock times in messages to users.",
+  "type": "str",
+  "values": "IANA zone, e.g. Europe/Istanbul (default UTC)"
+ },
+ "SQ_VELOCITY_AUTO_KILL": {
+  "area": "cost",
+  "category": "internal",
+  "default": null,
+  "description": "When true, a spec flagged by the cost-velocity monitor as a runaway (too many model calls too fast) is cancelled automatically; off by default, so an operator confirms the kill.",
+  "type": "str"
+ },
+ "SQ_VELOCITY_HARD_CALLS": {
+  "area": "cost",
+  "category": "internal",
+  "default": null,
+  "description": "Model calls within the sliding window that mark a spec as a runaway and recommend killing it (count, default 120); lower to catch runaway loops sooner.",
+  "type": "str"
+ },
+ "SQ_VELOCITY_HARD_TOTAL": {
+  "area": "cost",
+  "category": "internal",
+  "default": null,
+  "description": "Absolute ceiling on model calls one spec may make over its lifetime before it is stopped as runaway (default 400 calls). Raise only for unusually large specs.",
+  "type": "str"
+ },
+ "SQ_VELOCITY_RETRY_RATIO": {
+  "area": "cost",
+  "category": "internal",
+  "default": null,
+  "description": "Fraction (0–1, default 0.5) of a spec's model calls coming from retries or repairs that arms the runaway-spend velocity alarm; lower to alert sooner.",
+  "type": "str"
+ },
+ "SQ_VELOCITY_SOFT_CALLS": {
+  "area": "cost",
+  "category": "internal",
+  "default": null,
+  "description": "Number of model calls within the velocity monitor's sliding window that triggers an alert and arms a spec for possible cancellation (default 60); raise if normal heavy specs trigger alerts.",
+  "type": "str"
+ },
+ "SQ_VELOCITY_WINDOW_S": {
+  "area": "cost",
+  "category": "internal",
+  "default": null,
+  "description": "Width of the sliding window used to count model calls for runaway detection (seconds, default 300).",
+  "type": "str"
+ },
+ "SQ_VERBOSE_LLM": {
+  "area": "observability",
+  "category": "operator",
+  "default": null,
+  "description": "Print one line per failed model call (model, stage) to the service log; turn on while debugging providers.",
+  "type": "str",
+  "values": "true | unset"
+ },
+ "SQ_VISUAL_REVIEW_MODEL": {
+  "area": "models",
+  "category": "operator",
+  "default": null,
+  "description": "Vision model used to review screenshots of changed pages; empty uses the visual_review stage model from Admin UI → Models.",
+  "type": "str",
+  "values": "provider model id"
+ },
+ "SQ_WATCHDOG_S": {
+  "area": "models",
+  "category": "internal",
+  "default": null,
+  "description": "Global timeout in seconds for a single model API call before it is aborted as hung (default 900); per-stage SQ_WATCHDOG_<STAGE>_S overrides it. Raise for very slow models.",
+  "type": "str"
+ },
+ "SQ_WATCHDOG_SAME_SUPERVISOR": {
+  "area": "queue",
+  "category": "internal",
+  "default": null,
+  "description": "Confirms the worker shares a supervisor with the web process, required before the consumer watchdog may auto-restart (SIGHUP) a wedged worker; default off, set true only in single-container setups.",
+  "type": "str"
+ },
+ "SQ_WEB_FETCH_MAX_BYTES": {
+  "area": "other",
+  "category": "internal",
+  "default": null,
+  "description": "Maximum response body size in bytes the web fetch tool downloads per page (default 2097152 = 2 MB). Raise to read larger pages.",
+  "type": "str"
+ },
+ "SQ_WEB_FETCH_MAX_RAW": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Maximum raw HTML bytes returned by the agent's web-fetch tool (default 204800, i.e. 200 KB); raise if needed page markup is cut off.",
+  "type": "str"
+ },
+ "SQ_WEB_FETCH_MAX_TEXT": {
+  "area": "other",
+  "category": "internal",
+  "default": null,
+  "description": "Maximum characters of readable text returned from a fetched web page (default 81920, about 80 KB); raise if fetched pages are truncated, lower to save tokens.",
+  "type": "str"
+ },
+ "SQ_WEB_FETCH_TIMEOUT_S": {
+  "area": "other",
+  "category": "internal",
+  "default": null,
+  "description": "HTTP timeout for the agent's web page fetch tool (seconds, default 20); raise for slow sites.",
+  "type": "str"
+ },
+ "SQ_WEB_OUTBOX_SIZE": {
+  "area": "channels",
+  "category": "operator",
+  "default": "2000",
+  "description": "How many recent messages the web outbox keeps for the admin UI, API and squad CLI; raise it if you want a longer live history.",
+  "type": "str",
+  "values": "integer count, default 2000"
+ },
+ "SQ_WORKER_ALIVE_TTL": {
+  "area": "queue",
+  "category": "internal",
+  "default": 90,
+  "description": "Lifetime in seconds of the queue worker's liveness key, refreshed while the worker runs; if it expires the worker is considered dead (default 90). Raise if busy workers are falsely flagged.",
+  "type": "int"
+ },
+ "SQ_WORKER_DEADMAN_SEC": {
+  "area": "queue",
+  "category": "internal",
+  "default": "240",
+  "description": "Time without worker heartbeat after which the deadman thread force-exits the worker so it restarts (seconds, default 240, minimum 120); raise if slow ticks cause false restarts.",
+  "type": "int"
+ },
+ "SQ_WORKER_DRAIN_TIMEOUT_S": {
+  "area": "queue",
+  "category": "internal",
+  "default": 60,
+  "description": "Seconds a stopping worker waits for running jobs to checkpoint before cancelling them and releasing their leases (default 60, 1-600). Raise if steps need longer to checkpoint.",
+  "type": "int"
+ },
+ "SQ_WORKSPACE_DOCS_MAX_TOKENS": {
+  "area": "indexing",
+  "category": "internal",
+  "default": 12000,
+  "description": "Output token cap for the cheaper model writing workspace docs such as AGENTS.md (tokens, default 12000); missing sections are filled by the main model.",
+  "type": "int"
+ },
+ "SQ_WORKSPACE_DOCS_MODEL": {
+  "area": "models",
+  "category": "internal",
+  "default": "",
+  "description": "Optional override of the model used to write workspace documentation, given as 'model|provider'; empty (default) uses the built-in small fast model.",
+  "type": "str"
+ },
+ "SQ_WRAPPER_REMOVAL_GATE_ENABLED": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Optional quality gate (default off; set to true to enable): rejects a plan that removes a shared base wrapper (layout / base template component) from a page or template. Runs only when SQ_HEX_LITERAL_GATE_ENABLED is also true (the design-system gate group). A rejected plan is re-planned with the reason; a crash in the gate never blocks the run.",
+  "type": "str"
+ },
+ "SQ_XREPO_MAX_REPOS": {
+  "area": "projects",
+  "category": "internal",
+  "default": 3,
+  "description": "Maximum sibling repos read to answer a question from other projects in the same workspace (count, default 3, range 1–8).",
+  "type": "int"
+ }
+}

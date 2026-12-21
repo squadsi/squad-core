@@ -1,0 +1,29 @@
+<RLM>*🏁 الهدف 3 خلص؟*
+<RLM><FSI>Funnels<PDI> · الهدف 3
+
+<RLM>*شو صار:*
+<RLM>• كل خطوات الهدف (2) اندمجت.
+<RLM>• تخطّيت <FSI>1: Old tests<PDI>.
+<RLM>• ✅ جرّبناه فعلياً بمتصفح حقيقي: كل شي اشتغل.
+
+<RLM>*جرّبه:*
+<RLM>✓ <FSI>Steps show in order<PDI>
+<RLM>✓ <FSI>Reordering is saved<PDI>
+
+<RLM>*التجربة الفعلية:*
+<RLM>(<FSI>funnelsfront + funnelsback<PDI>)
+<RLM>❔ <FSI>Steps show in order<PDI>
+
+<RLM>*🧹 النظافة: ما في <FSI>PR<PDI> معلّق ولا عميل مكرر؛ الكود الميت تحت الحد (97 ≤ 150 سطر):*
+<RLM>🪦 كود ميت: 97 سطر بـ1 ملف
+<RLM>• <FSI>back/V1/ACA.API/Clients/OldFunnelClient.cs<PDI> · 97 سطر · <FSI>no references<PDI>
+<RLM> <https://github.com/acme/back/blob/HEAD/V1/ACA.API/Clients/OldFunnelClient.cs>
+
+<RLM>*💡 توصيتي:*
+<RLM>جرّبه، وإذا مزبوط اكبس ✅ خلص.
+
+<RLM>*اختياراتك:*
+<RLM>✅ خلص — الهدف بيتسكّر وبيبلّش اللي بعده
+<RLM>✏️ في شي ناقص — قلّي شو ناقص وبضيف الشغل
+<RLM>🗑️ احذفهم (خطوة تنظيف) — بضيف خطوة تنظيف بتحذفهم
+<RLM>📌 مش ميت، خلّيه — بيضلّوا، وما بينحسبوا ميتين مرة تانية

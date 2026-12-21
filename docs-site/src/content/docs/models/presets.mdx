@@ -1,0 +1,56 @@
+---
+title: Presets
+description: cheapest, best-quality, all-chinese and fully-local — one command to configure every stage.
+---
+
+A **preset** maps the stage tiers to one model each. Presets are data —
+`services/agent/model_presets/presets.json` — not code.
+
+| Preset | reasoning | coding | light | Keys in `.env` |
+|---|---|---|---|---|
+| `cheapest` | DeepSeek V4 Flash | DeepSeek V4 Flash | DeepSeek V4 Flash | `DEEPSEEK_API_KEY` |
+| `best-quality` | Claude Opus 5.5 | Claude Sonnet 5.5 | Claude Haiku 5.5 | `ANTHROPIC_API_KEY` |
+| `all-chinese` | DeepSeek V4 Pro | Kimi K2.7 Code | GLM-4.5-Air | `DEEPSEEK_API_KEY`, `MOONSHOT_API_KEY`, `ZHIPU_API_KEY` |
+| `fully-local` | Qwen3-Coder 30B | Qwen3-Coder 30B | Qwen3 8B | none (`local_openai`: Ollama / vLLM / LM Studio) |
+
+`best-quality` also sets the optional **vision** tier (Claude Sonnet 5.5).
+
+## Apply a preset
+
+**Admin UI:** **Setup → Pick a preset → Apply**. The card lists the providers a preset needs and the
+key variables still missing on the server before you apply.
+
+**Terminal:**
+
+```bash
+docker compose exec agent python -m tools.first_run preset list
+docker compose exec agent python -m tools.first_run preset show cheapest
+docker compose exec agent python -m tools.first_run preset apply cheapest
+docker compose exec agent python -m tools.first_run check     # exit 0 = every required stage usable
+```
+
+**API** (admin token): `GET /api/setup/presets` and `POST /api/setup/presets/{name}/apply` (audited as
+`models.preset_apply`).
+
+Applying writes `stage_model_config` — **one model per stage, no fallback chain**. Setup refuses to
+finish (exit 1, `complete: false`) while any required stage has no usable model, for example when the
+preset's key is missing:
+
+```text
+missing API key env: DEEPSEEK_API_KEY
+30 stage(s) have no usable model: planning, analysis, … atlas_glossary
+setup is NOT finished - pick a preset (…) or set the missing API key(s) in .env
+```
+
+## Fully local
+
+`fully-local` sends nothing off the machine. Run an OpenAI-compatible server on the host — e.g.
+Ollama with `ollama pull qwen3-coder:30b && ollama pull qwen3:8b` — reachable from the containers
+at `http://host.docker.internal:11434/v1` (the `local_openai` provider's default API base; change it in
+Admin UI → Models → Providers). Pair it with `SQ_EMBEDDINGS_PROVIDER=local` for local
+[semantic search](/guides/atlas/).
+
+## Your own preset
+
+Copy an entry in `presets.json`, change the `tiers` (each value is `provider_id/model` from
+`models.json`), list its `keys` and rebuild — or set the stages by hand in Admin UI → Models.

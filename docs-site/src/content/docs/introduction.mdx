@@ -1,0 +1,94 @@
+---
+title: Introduction
+description: What squad-core is, why it exists, and how a plain-language request becomes a verified pull request.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+**squad-core is an AI software team you run yourself.** You describe a change in plain language.
+squad-core explores your real codebase, writes a plan, waits for you to approve it, writes the code on
+a branch, builds and tests it in a sandbox, and opens a pull request that states whether it was
+**verified**.
+
+It is the self-hostable engine of Squad: one install serves one organisation, runs with Docker
+Compose on your own machine, and talks to the model provider **you** choose with **your** key.
+
+<Aside type="caution" title="Pre-release">
+squad-core is pre-1.0: APIs and configuration may still change between releases.
+</Aside>
+
+## Why squad-core
+
+- **Your code stays on your machines.** Repositories, database and keys live in your Docker stack;
+  every port binds to `127.0.0.1`.
+- **Any model, your key.** OpenAI, Anthropic, DeepSeek, GLM, Kimi, xAI, OpenRouter or any
+  OpenAI-compatible server (Ollama, vLLM, LM Studio). See [Models](/models/overview/).
+- **No hidden fallback.** squad-core ships no default model. A stage whose model, key or capability
+  is missing fails with a clear error instead of silently calling something you did not pick.
+- **Verified, not just generated.** Pull requests open as drafts and become *ready for review*
+  only when the build + test gate passes in the [sandboxed builder](/guides/builder-security/).
+- **You stay in control.** Plan approval before any code; pull requests for review; nothing is
+  merged for you.
+
+## How it works
+
+```mermaid
+flowchart LR
+  U([You]) -->|plain-language request| IN[Ingress<br/>CLI · Admin UI · webhook]
+  IN --> AN[Analyze<br/>read-only, Atlas-grounded]
+  AN --> PL[Plan<br/>spec: todos + acceptance criteria]
+  PL --> AP{Approve?}
+  AP -->|✅| EX[Execute<br/>one todo at a time, on a branch]
+  AP -->|📝 tweak| PL
+  AP -->|❌| X([Cancelled])
+  EX --> PR[Draft PR<br/>with evidence]
+  PR --> VE[Verify<br/>build + tests in the builder]
+  VE -->|green| OK([✅ Ready for review])
+  VE -->|red / no proof| DR([Stays draft, says why])
+```
+
+1. **Request** — from the [CLI](/reference/cli/), the Admin UI chat, or a webhook / chat add-on.
+   Every entry point goes through one ingress (`channels.inbound.submit()`).
+2. **Analyze** — read-only exploration over a checkout of your repos, grounded in the
+   [Atlas code index](/concepts/atlas/).
+3. **Plan** — a spec: todos, which projects are edited or only referenced, and acceptance criteria
+   ("Done when …"). Validators and a coverage judge check it before you see it.
+4. **Approve** — a card with ✅ / 📝 / ❌. Nothing is written before you say yes.
+5. **Execute** — a per-todo loop (read / write / run tools, no git); the framework owns git.
+6. **PR** — branch, commits and a **draft** pull request with evidence.
+7. **Verify** — build + tests run in the builder; the PR leaves draft only when they pass.
+
+Details: [The pipeline](/concepts/pipeline/).
+
+## Architecture at a glance
+
+```mermaid
+flowchart TB
+  subgraph Stack["docker compose (127.0.0.1)"]
+    UI[Admin UI<br/>Next.js :3002/ops] --> API
+    CLI[bin/squad] --> API[API<br/>FastAPI :8000]
+    API --> PG[(Postgres + pgvector)]
+    API --> RD[(Redis)]
+    WK[Worker<br/>ARQ] --> PG
+    WK --> RD
+    WK --> BL[Builder<br/>sandboxed /run]
+  end
+  WK --> LLM[[Your model provider<br/>your key]]
+  WK --> GH[[GitHub App<br/>or local git host]]
+```
+
+| Service | Role |
+|---|---|
+| `agent` | FastAPI API (`/api/*`, health on `/health` and `/ready`) |
+| `worker` | ARQ worker: runs the pipeline, sweeps, telemetry cron |
+| `migrate` | `alembic upgrade head` on every start |
+| `postgres` | `pgvector/pgvector:pg16` — all state, Atlas vectors |
+| `redis` | cache, locks, the web outbox shared by API + worker |
+| `admin` | Admin UI at `/ops` |
+| `builder` | sandboxed build/test runner (profile `builder`) |
+
+## What is not included
+
+Billing, a customer portal, hosted chat bridges, cloud build offload and hosted preview deployments
+belong to the hosted Squad product and are not part of squad-core. Chat platforms (Slack, e-mail …)
+connect as [channel add-ons](/concepts/channels/).

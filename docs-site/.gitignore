@@ -1,0 +1,6 @@
+# build output
+dist/
+.astro/
+.build.log
+*.log
+node_modules/

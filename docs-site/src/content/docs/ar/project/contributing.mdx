@@ -1,0 +1,59 @@
+---
+title: المساهمة
+description: إعداد بيئة التطوير، والتشغيل الكامل دون اتصال، والقواعد التي يتبعها كل طلب دمج (PR).
+---
+
+يُطوَّر squad-core علنًا في [squadsi/squad-core](https://github.com/squadsi/squad-core): الأسئلة والأفكار مكانها [Discussions](https://github.com/squadsi/squad-core/discussions)، والأخطاء مكانها [Issues](https://github.com/squadsi/squad-core/issues).
+يرجى قراءة مدونة السلوك (Contributor Covenant 2.1، [`CODE_OF_CONDUCT.md`](https://github.com/squadsi/squad-core/blob/main/CODE_OF_CONDUCT.md)).
+
+## إعداد بيئة التطوير
+
+```bash
+cp .env.example .env                       # secrets + a model key, or use the mock model
+docker compose --profile builder up -d --build
+```
+
+اختبارات الوحدات والفحص (من `services/agent`):
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install --no-deps --require-hashes -r requirements-test.lock
+pytest -q -m "not integration and not e2e"
+ruff check .
+```
+
+التشغيل الكامل، دون اتصال (نموذج وهمي، مستضيف git محلي، builder؛ ينتهي بطلب دمج **تم التحقق منه**):
+
+```bash
+scripts/ci/e2e_mock.sh            # KEEP=1 leaves the stack up
+```
+
+Admin UI (`apps/admin`): `npm ci && npm test && npm run build`. التوثيق (`docs-site`):
+`npm ci && npm run check && npm run build`.
+
+لا حاجة إلى أي استدعاءات نماذج مدفوعة: `scripts/dev/mock_openai.py` نموذج وهمي متوافق مع OpenAI بسيناريوهات
+مُبرمجة في `scripts/dev/scenarios/`.
+
+## قواعد كل طلب دمج
+
+1. **لا بيانات عملاء** — يمنع `scripts/ci/check_denylist.sh` أسماء العملاء ونطاقاتهم ومعرّفات
+   حساباتهم. استخدم `acme` / `example` في بيانات الاختبار.
+2. **لا أسرار** — يعمل gitleaks مع كل push (`.gitleaks.toml`). استخدم قيمًا وهمية واضحة في الاختبارات.
+3. **لا بدائل نماذج خفية** — النموذج أو المفتاح أو القدرة الناقصة تفشل بخطأ واضح.
+4. **الكود الأساسي يبقى قابلًا للاستضافة الذاتية** — يجب ألا يستورد الكود الأساسي الإضافات أو الخدمات الخاصة بالنسخة المستضافة، وألا يسمّي
+   منصات المحادثة، ولا يتواصل مع الناس إلا عبر `channels.ChannelAdapter`.
+5. **السقوف المتدرجة (Ratchets)** — حجم الوحدات الضخمة، وكتل except الصامتة، وسجل الأعلام مقيّدة بسقوف لا تتراجع
+   (`tests/test_code_ratchets.py`): أعلام `SQ_*` الجديدة تذهب إلى `flags/registry.json`؛ والأخطاء المبتلعة
+   تُسجَّل.
+6. **التوثيق يطابق الكود** — يفشل `docs-site/scripts/docs-check.mjs` عندما لا يوجد متغير بيئة أو أمر CLI
+   أو رابط موثّق.
+
+## اتفاقية ترخيص المساهم
+
+يوقّع كل مساهم اتفاقية ترخيص المساهم الخاصة بـ squad-core ([`CLA.md`](https://github.com/squadsi/squad-core/blob/main/CLA.md)) مرة واحدة. في أول طلب دمج لك
+ينشر بوت الـ CLA رابطها؛ وقّع بالرد بالجملة التي يعطيها البوت، فيتحوّل الفحص إلى الأخضر. تساهم نيابةً
+عن جهة عملك؟ توقّع الشركة أيضًا الجزء B (اتفاقية الجهات) من الوثيقة نفسها. السبب والمعنى:
+[الترخيص](/ar/project/license/).
+
+يُرخِّص squad-core **Nurettin Yasin** (squadsi). توقّع الـ CLA معه بصفته المرخِّص؛ ويجوز أن تنتقل
+الحقوق لاحقًا إلى كيان قانوني يخلفه في مشروع squadsi.

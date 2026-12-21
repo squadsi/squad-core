@@ -1,0 +1,28 @@
+{
+ "routes": [
+  [
+   "GET",
+   "/api/posts"
+  ],
+  [
+   "POST",
+   "/api/posts"
+  ],
+  [
+   "GET",
+   "/api/posts/{id}"
+  ],
+  [
+   "DELETE",
+   "/api/posts/{id}"
+  ],
+  [
+   "POST",
+   "/api/newsletter"
+  ],
+  [
+   "PUT",
+   "/api/legacy/{slug}"
+  ]
+ ]
+}

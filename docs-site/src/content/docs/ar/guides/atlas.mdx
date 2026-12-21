@@ -1,0 +1,118 @@
+---
+title: التعمق في Atlas
+description: ما الذي يفهرسه Atlas، وكيف تُكتب الملخصات، ومزوّدو التضمينات (embeddings)، وحجم المتجه، ووضع الكلمات المفتاحية فقط. AWS غير مطلوب.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+[Atlas](/ar/concepts/atlas/) هو خريطة الكود التي يستند إليها التحليل والتخطيط. تشرح هذه الصفحة كيف
+يُبنى وكيف تضبط البحث.
+
+<Aside type="tip" title="AWS غير مطلوب">
+يعمل Atlas بالكامل دون AWS. التضمينات **معطّلة** افتراضيًا؛ وعند تفعيلها، تعمل أي
+نقطة نهاية متوافقة مع OpenAI أو Ollama محلي. Bedrock مجرد مزوّد اختياري واحد.
+</Aside>
+
+## كيف يُفهرس المستودع
+
+```mermaid
+flowchart LR
+  C[نسخة المستودع] --> X[المستخرِجات<br/>Python · TS/JS · C#]
+  X --> N[(project_atlas<br/>nodes)]
+  X --> L[(project_atlas_links)]
+  N --> S[ملخصات · مسرد · عناقيد<br/>نماذج مراحل الفئة الخفيفة]
+  N -. اختياري .-> E[مزوّد التضمينات]
+  E -. متجهات .-> V[(أعمدة pgvector)]
+```
+
+1. يسحب العامل نسخة من كل مستودع في المشروع إلى وحدة التخزين `workspaces`.
+2. تُصدِر **المستخرِجات** (Python، TypeScript / JavaScript، C#) العُقد — `file`، `function`، `class`،
+   `endpoint`، `route`، `caller`، `db_table`، `db_query`، `env_var`، `config` — والروابط:
+   `imports`، `calls`، `extends`، `endpoint_reads_table`، `endpoint_writes_table`، `shares_table`،
+   `frontend_calls_endpoint` (عابر للمستودعات).
+3. **الملخصات** — سرديات الوحدات / المشاريع، و**مسرد** المجال، و**عناقيد الموضوعات** —
+   تكتبها نماذج المراحل `atlas_summary` و`atlas_glossary` و`atlas_clustering` (الفئة
+   **light** من [إعدادك المسبق](/ar/models/presets/)). ويُتتبَّع استهلاكها للرموز مثل أي مرحلة أخرى.
+4. إذا كان مزوّد تضمينات مضبوطًا، تحصل العُقد ومقاطع الكود على متجهات للبحث الدلالي.
+
+الملفات غير المتغيرة تُتخطّى في التمريرات اللاحقة (تجزئات الملفات)، لذا فإعادة فهرسة مستودع كبير بعد
+تغيير صغير رخيصة.
+
+## مزوّدو التضمينات
+
+اضبط `SQ_EMBEDDINGS_PROVIDER` في `.env` (الـ API والعامل يقرآن الملف نفسه):
+
+<Tabs>
+<TabItem label="off (الافتراضي)">
+```ini
+SQ_EMBEDDINGS_PROVIDER=off
+```
+لا تضمينات، ولا خدمة إضافية. يستخدم Atlas والبحث وضع الكلمات المفتاحية.
+</TabItem>
+<TabItem label="openai_compatible">
+```ini
+SQ_EMBEDDINGS_PROVIDER=openai_compatible
+SQ_EMBEDDINGS_BASE_URL=https://api.openai.com/v1
+SQ_EMBEDDINGS_MODEL=text-embedding-3-small
+SQ_EMBEDDINGS_API_KEY=sk-...
+SQ_EMBEDDINGS_DIM=1024
+```
+أي نقطة نهاية `/v1/embeddings`: OpenAI، OpenRouter، vLLM، LM Studio، Ollama … نماذج `text-embedding-3-*`
+يُطلب منها بالضبط `SQ_EMBEDDINGS_DIM` بُعدًا.
+</TabItem>
+<TabItem label="local (Ollama)">
+```ini
+SQ_EMBEDDINGS_PROVIDER=local
+# defaults: SQ_EMBEDDINGS_BASE_URL=http://ollama:11434/v1  SQ_EMBEDDINGS_MODEL=mxbai-embed-large
+SQ_EMBEDDINGS_DIM=1024
+```
+شغّل خدمة Ollama الاختيارية واسحب النموذج مرة واحدة:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml exec ollama ollama pull mxbai-embed-large
+```
+هل Ollama يعمل أصلًا على المضيف؟ استخدم `SQ_EMBEDDINGS_BASE_URL=http://host.docker.internal:11434/v1`.
+</TabItem>
+<TabItem label="bedrock">
+```ini
+SQ_EMBEDDINGS_PROVIDER=bedrock
+AWS_BEDROCK_REGION=us-east-1
+# AWS credentials through the usual AWS_* variables or an instance profile
+```
+Amazon Titan Text Embeddings v2 عبر المرحلة `atlas_embed`. اختياري — فقط إن كنت تستخدم AWS أصلًا.
+</TabItem>
+</Tabs>
+
+## حجم المتجه: `SQ_EMBEDDINGS_DIM`
+
+كل عمود pgvector يُحدَّد حجمه من `SQ_EMBEDDINGS_DIM` (الافتراضي **1024**). يجب أن يساوي ما يُرجعه
+نموذجك — مثلًا 1024 لـ `mxbai-embed-large` / `bge-m3`، و768 لـ `nomic-embed-text`، و1536 لـ
+`text-embedding-3-small` بحجمه الكامل. النموذج الذي يُرجع حجمًا آخر يُرفض مع سطر سجل
+واضح؛ ولا يُخزَّن أبدًا أي شيء بحجم خاطئ.
+
+بعد تغيير النموذج أو الحجم:
+
+```bash
+docker compose exec agent python -m tools.embeddings status    # configured size, column sizes, model's real size, rows embedded
+docker compose exec agent python -m tools.embeddings reindex   # resize columns, re-embed Atlas nodes
+```
+
+يقبل `reindex` الخيارات `--dim N` و`--project P` و`--limit N` و`--dry-run`. وهو (1) يغيّر حجم كل عمود
+متجهات (قيم العمود الذي تغيّر حجمه تُمسح — لا يمكن مقارنة متجهات بأحجام مختلفة)،
+و(2) يعيد تضمين عُقد Atlas بالنموذج الحالي، و(3) يحذف صفوف مقاطع الكود التي لا متجه لها كي
+تعيد فهرسة المستودع التالية تضمين تلك الملفات. ويخرج بالرمز 1 إذا أرجع النموذج المضبوط متجهات
+بحجم آخر. ثبت ذلك على pgvector: ‎1024 → 768 → 1024.
+
+## وضع الكلمات المفتاحية فقط: الموازنات
+
+| | الكلمات المفتاحية (`off`) | الدلالي |
+|---|---|---|
+| الإعداد | لا شيء | مزوّد + `SQ_EMBEDDINGS_DIM` |
+| التكلفة | مجاني | رموز التضمين (محليًا: عتادك) |
+| الأسماء الدقيقة، والمسارات، والـ routes، ونصوص الأخطاء | ✅ ممتاز | ✅ |
+| "Where is the auth handler?" (استعلامات المفاهيم) | ⚠️ يعتمد على التسمية | ✅ أفضل |
+| البيانات تغادر الجهاز | لا | فقط مع مزوّد بعيد |
+
+وضع الكلمات المفتاحية خيار افتراضي جيد لقواعد الكود الصغيرة وحسنة التسمية وللتثبيتات المعزولة عن الشبكة. فعّل
+تضمينات `local` عندما تهمّ استعلامات المفاهيم ويجب أن تبقى البيانات على الجهاز.

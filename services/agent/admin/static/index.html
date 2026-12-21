@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SquadCode Admin</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800&display=swap');
+:root {
+  --bg:        #0f1117;
+  --s1:        #16171f;
+  --s2:        #1c1d28;
+  --card:      #1a1b26;
+  --card-hi:   #20213090;
+  --b0:        rgba(255,255,255,0.06);
+  --b1:        rgba(255,255,255,0.10);
+  --b2:        rgba(255,255,255,0.18);
+  --v:         #7c3aed;
+  --vi:        #6366f1;
+  --vl:        #a78bfa;
+  --vg:        linear-gradient(135deg,#7c3aed,#6366f1);
+  --vglow:     0 0 24px rgba(124,58,237,.35);
+  --green:     #10b981;
+  --green-s:   rgba(16,185,129,.15);
+  --red:       #ef4444;
+  --red-s:     rgba(239,68,68,.15);
+  --yellow:    #f59e0b;
+  --blue:      #3b82f6;
+  --purple:    #a78bfa;
+  --cyan:      #06b6d4;
+  --orange:    #f97316;
+  --t1:        #ffffff;
+  --t2:        #a1a1aa;
+  --t3:        #71717a;
+  --t4:        #3f3f46;
+  --mono:      'JetBrains Mono','Fira Code',monospace;
+}
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+html { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+body { background:var(--bg); color:var(--t1); font-family:'Inter',system-ui,sans-serif; font-size:14px; line-height:1.5; }
+::-webkit-scrollbar { width:4px; height:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--b1); border-radius:4px; }
+::-webkit-scrollbar-thumb:hover { background:var(--b2); }
+
+body { display:flex; min-height:100vh; }
+
+/* ── Sidebar ── */
+.sidebar {
+  width:216px; flex-shrink:0;
+  background:linear-gradient(180deg,#13141e 0%,#0f1019 100%);
+  border-right:1px solid var(--b0);
+  display:flex; flex-direction:column;
+  padding:18px 10px 16px;
+  position:relative; overflow:hidden;
+}
+.sidebar::before {
+  content:''; position:absolute; top:-80px; left:-60px;
+  width:200px; height:200px; border-radius:50%;
+  background:radial-gradient(circle,rgba(124,58,237,.18) 0%,transparent 70%);
+  pointer-events:none;
+}
+.sidebar .logo {
+  font-size:15px; font-weight:800; letter-spacing:-.03em;
+  margin-bottom:28px; padding:8px 12px;
+  background:var(--vg); -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.sidebar .logo span {
+  font-size:11px; font-weight:400; display:block; margin-top:3px;
+  -webkit-text-fill-color:var(--t3); background:none; letter-spacing:0;
+}
+.nav-sep { height:1px; background:var(--b0); margin:8px 4px; }
+.nav-label { font-size:10px; font-weight:600; color:var(--t4); letter-spacing:.08em; text-transform:uppercase; padding:4px 14px 6px; }
+.nav-btn {
+  display:flex; align-items:center; gap:9px; padding:9px 14px;
+  border-radius:10px; border:none; background:transparent; color:var(--t3);
+  cursor:pointer; font-size:13px; font-weight:500; text-align:left;
+  transition:all .18s; width:100%; font-family:'Inter',sans-serif; position:relative;
+}
+.nav-btn:hover  { background:rgba(255,255,255,.06); color:var(--t2); }
+.nav-btn.active {
+  background:rgba(124,58,237,.18);
+  color:var(--vl);
+}
+.nav-btn.active::before {
+  content:''; position:absolute; left:0; top:20%; bottom:20%;
+  width:3px; border-radius:2px; background:var(--vg);
+}
+.nav-btn .icon { width:18px; text-align:center; font-size:15px; flex-shrink:0; }
+
+/* ── Token bar ── */
+.token-bar {
+  background:rgba(22,23,31,.8); border-bottom:1px solid var(--b0);
+  padding:10px 22px; display:flex; align-items:center; gap:10px;
+  backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+}
+.token-bar label { font-size:12px; color:var(--t3); white-space:nowrap; font-weight:500; }
+.token-bar input {
+  flex:1; max-width:300px; background:rgba(255,255,255,.05);
+  border:1px solid var(--b1); color:var(--t1);
+  padding:7px 12px; border-radius:8px; font-size:13px; outline:none;
+  font-family:'Inter',sans-serif; transition:all .2s;
+}
+.token-bar input:focus { border-color:var(--vi); box-shadow:0 0 0 3px rgba(99,102,241,.2); }
+
+/* ── Layout ── */
+.main { flex:1; display:flex; flex-direction:column; overflow:hidden; min-width:0; }
+.content { flex:1; padding:32px; overflow-y:auto; background:var(--bg); }
+.page-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; }
+.page-title { font-size:22px; font-weight:700; letter-spacing:-.03em; }
+
+/* ── Buttons ── */
+.btn {
+  display:inline-flex; align-items:center; gap:7px;
+  padding:9px 18px; border-radius:10px; border:none;
+  font-size:13px; font-weight:600; cursor:pointer;
+  font-family:'Inter',sans-serif; letter-spacing:-.01em; transition:all .18s;
+}
+.btn-primary {
+  background:var(--vg); color:#fff;
+  box-shadow:0 2px 14px rgba(124,58,237,.4);
+}
+.btn-primary:hover { box-shadow:0 4px 22px rgba(124,58,237,.55); transform:translateY(-1px); filter:brightness(1.1); }
+.btn-danger  { background:var(--red-s); color:var(--red); border:1px solid rgba(239,68,68,.25); }
+.btn-danger:hover  { background:rgba(239,68,68,.25); }
+.btn-ghost   { background:rgba(255,255,255,.05); color:var(--t2); border:1px solid var(--b1); }
+.btn-ghost:hover   { background:rgba(255,255,255,.09); color:var(--t1); border-color:var(--b2); }
+.btn-sm { padding:6px 13px; font-size:12px; border-radius:8px; }
+
+/* ── WhatsApp card ── */
+.wa-card {
+  background:var(--card); border:1px solid var(--b0); border-radius:16px; padding:28px; max-width:500px;
+  box-shadow:0 4px 32px rgba(0,0,0,.4);
+}
+.wa-status-row { display:flex; align-items:center; gap:12px; margin-bottom:22px; }
+.dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.dot.connected    { background:var(--green); box-shadow:0 0 10px var(--green); animation:pulse 2s infinite; }
+.dot.disconnected { background:var(--red); }
+.dot.qr_pending   { background:var(--vl); box-shadow:0 0 8px var(--vl); animation:blink .8s infinite; }
+.dot.connecting   { background:var(--yellow); animation:blink .8s infinite; }
+.wa-status-text { font-size:15px; font-weight:700; letter-spacing:-.02em; }
+.wa-phone { color:var(--t3); font-size:13px; margin-top:3px; font-family:var(--mono); }
+.qr-box { text-align:center; padding:24px; border:1px dashed var(--b1); border-radius:12px; margin:16px 0; background:rgba(255,255,255,.02); }
+.qr-box p { font-size:12px; color:var(--t3); margin-bottom:14px; line-height:1.6; }
+.qr-box img { width:200px; height:200px; border-radius:10px; background:#fff; padding:8px; }
+.qr-box .qr-loading { color:var(--t3); font-size:13px; padding:40px 0; }
+.wa-actions { display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
+
+/* ── Card + Table ── */
+.card { background:var(--card); border:1px solid var(--b0); border-radius:14px; overflow:hidden; }
+table { width:100%; border-collapse:collapse; }
+th { padding:12px 18px; text-align:left; font-size:11px; font-weight:600; letter-spacing:.07em; text-transform:uppercase; color:var(--t3); border-bottom:1px solid var(--b0); background:rgba(0,0,0,.18); }
+td { padding:13px 18px; font-size:13px; border-bottom:1px solid var(--b0); vertical-align:middle; }
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:rgba(124,58,237,.05); }
+.empty-row td { text-align:center; color:var(--t3); padding:48px; font-size:13px; }
+
+/* ── Badges ── */
+.badge { display:inline-flex; align-items:center; padding:2px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+.badge-admin     { background:rgba(167,139,250,.15); color:var(--purple); }
+.badge-developer { background:rgba(99,102,241,.15);  color:#a5b4fc; }
+.badge-support   { background:rgba(16,185,129,.15);  color:var(--green); }
+.badge-reviewer  { background:rgba(245,158,11,.15);  color:var(--yellow); }
+.badge-owner     { background:rgba(124,58,237,.2);   color:var(--vl); }
+.badge-viewer    { background:rgba(255,255,255,.07); color:var(--t3); }
+.tag { background:rgba(99,102,241,.12); color:#a5b4fc; padding:2px 8px; border-radius:5px; font-size:11px; margin:2px; display:inline-block; font-family:var(--mono); }
+
+/* ── Modal ── */
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:200; align-items:center; justify-content:center; backdrop-filter:blur(10px); }
+.modal-overlay.open { display:flex; }
+.modal { background:var(--s1); border:1px solid var(--b1); border-radius:18px; padding:28px; width:480px; max-width:95vw; box-shadow:0 32px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04); animation:fadeUp .22s ease; }
+.modal h3 { font-size:17px; font-weight:700; letter-spacing:-.02em; margin-bottom:22px; }
+.form-group { margin-bottom:16px; }
+.form-group label { display:block; font-size:11px; color:var(--t3); font-weight:600; letter-spacing:.07em; text-transform:uppercase; margin-bottom:7px; }
+.form-group input,.form-group select {
+  width:100%; padding:10px 14px; background:rgba(255,255,255,.05);
+  border:1px solid var(--b1); border-radius:9px; color:var(--t1);
+  font-size:13px; font-family:'Inter',sans-serif; outline:none; transition:all .2s; appearance:none;
+}
+.form-group input:focus,.form-group select:focus { border-color:var(--vi); box-shadow:0 0 0 3px rgba(99,102,241,.2); }
+.form-group select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2371717a' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; cursor:pointer; }
+.modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; padding-top:20px; border-top:1px solid var(--b0); }
+.repo-row { display:flex; gap:8px; margin-bottom:8px; }
+.repo-row input { flex:1; }
+
+/* ── Toast ── */
+#toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(0); background:rgba(16,185,129,.12); color:var(--green); border:1px solid rgba(16,185,129,.25); padding:11px 22px; border-radius:12px; font-size:13px; font-weight:600; display:none; z-index:999; backdrop-filter:blur(16px); white-space:nowrap; }
+#toast.error { background:var(--red-s); color:var(--red); border-color:rgba(239,68,68,.25); }
+
+/* ── Tabs ── */
+.tab { display:none; } .tab.active { display:block; }
+.section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+.section-title { font-size:17px; font-weight:700; letter-spacing:-.02em; }
+
+@keyframes blink  { 0%,100%{opacity:1} 50%{opacity:.3} }
+@keyframes pulse  { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.7;transform:scale(.9)} }
+@keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+  <div class="logo">⚡ SquadCode <span>Admin Panel</span></div>
+  <button class="nav-btn" onclick="window.open('/missions','_blank')"><span class="icon">🚀</span>Missions</button>
+  <button class="nav-btn" onclick="window.open('/workspaces-ui','_blank')"><span class="icon">🗂️</span>Workspaces</button>
+  <button class="nav-btn" onclick="window.open('/dashboard','_blank')"><span class="icon">📊</span>ROI Dashboard</button>
+  <button class="nav-btn" id="nav-db" onclick="gotoTab('db',this)" style="display:none"><span class="icon">🗄️</span>DB Console</button>
+  <button class="nav-btn" onclick="window.open('/status','_blank')"><span class="icon">🛡️</span>Health</button>
+  <button class="nav-btn" onclick="window.open('/integrations','_blank')"><span class="icon">🔌</span>Integrations</button>
+  <button class="nav-btn" onclick="window.open('/audit-log','_blank')"><span class="icon">🗒️</span>Audit Log</button>
+  <button class="nav-btn active" onclick="gotoTab('whatsapp',this)"><span class="icon">📱</span>WhatsApp</button>
+  <button class="nav-btn" onclick="gotoTab('projects',this)"><span class="icon">📁</span>Projects</button>
+  <button class="nav-btn" onclick="gotoTab('users',this)"><span class="icon">👥</span>Users</button>
+  <button class="nav-btn" onclick="gotoTab('memberships',this)"><span class="icon">🔑</span>Access</button>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- Token bar -->
+  <div class="token-bar">
+    <label>🔑 Admin Token</label>
+    <input type="password" id="adminToken" placeholder="Enter token..." onkeydown="if(event.key==='Enter')saveToken()">
+    <button class="btn btn-primary btn-sm" onclick="saveToken()">Connect</button>
+    <span id="token-status" style="font-size:12px;color:var(--text3)"></span>
+  </div>
+
+  <div class="content">
+
+    <!-- WhatsApp Tab -->
+    <div class="tab active" id="tab-whatsapp">
+      <div class="page-header">
+        <div class="page-title">📱 WhatsApp Connection</div>
+        <button class="btn btn-ghost btn-sm" onclick="loadWA()">↻ Refresh</button>
+      </div>
+
+      <div class="wa-card">
+        <div class="wa-status-row">
+          <div class="dot" id="wa-dot"></div>
+          <div>
+            <div class="wa-status-text" id="wa-status-text">Loading...</div>
+            <div class="wa-phone" id="wa-phone"></div>
+          </div>
+        </div>
+
+        <!-- QR Section -->
+        <div class="qr-box" id="qr-box" style="display:none">
+          <p>Open WhatsApp → Linked Devices → Link a Device → scan QR</p>
+          <div id="qr-loading" class="qr-loading">⏳ Loading QR...</div>
+          <img id="qr-img" src="" alt="QR" style="display:none">
+          <div style="font-size:11px;color:var(--text3);margin-top:8px">QR expires every 30s — refreshes automatically</div>
+        </div>
+
+        <!-- Connected info -->
+        <div id="connected-box" style="display:none;background:rgba(0,204,102,.05);border:1px solid rgba(0,204,102,.2);border-radius:8px;padding:14px;margin:12px 0">
+          <div style="color:var(--green);font-size:13px;font-weight:600">✅ WhatsApp is connected and ready</div>
+          <div style="color:var(--text3);font-size:12px;margin-top:4px">Messages will be processed automatically</div>
+        </div>
+
+        <!-- Pairing code box -->
+        <div id="pair-box" style="display:none;background:rgba(26,143,255,.06);border:1px solid rgba(26,143,255,.25);border-radius:10px;padding:18px;margin:14px 0;text-align:center">
+          <div style="font-size:12px;color:var(--text3);margin-bottom:10px">
+            Open WhatsApp → Linked Devices → Link with phone number → enter this code:
+          </div>
+          <div id="pair-code" style="font-size:36px;font-weight:700;letter-spacing:8px;color:var(--accent);font-family:monospace">----</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:8px">Code expires in ~60 seconds</div>
+        </div>
+
+        <!-- Phone pairing input -->
+        <div id="pair-input-box" style="display:none;margin:12px 0">
+          <div style="font-size:12px;color:var(--text3);margin-bottom:8px">Enter the phone number of the WhatsApp account to link:</div>
+          <div style="display:flex;gap:8px">
+            <input id="pair-phone" type="tel" placeholder="e.g. 97336168308 (no +)" style="flex:1;padding:9px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px">
+            <button class="btn btn-primary" onclick="submitPair()">Get Code</button>
+            <button class="btn btn-ghost" onclick="cancelPair()">Cancel</button>
+          </div>
+        </div>
+
+        <div class="wa-actions">
+          <button class="btn btn-primary" id="btn-connect" onclick="waConnect()">📷 QR Code</button>
+          <button class="btn btn-ghost" id="btn-pair" onclick="showPairInput()">🔢 Phone Number</button>
+          <button class="btn btn-ghost" id="btn-disconnect" onclick="waDisconnect()" style="display:none">⏸ Disconnect</button>
+          <button class="btn btn-danger btn-sm" onclick="waLogout()">🗑 Clear Session</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Projects Tab -->
+    <div class="tab" id="tab-projects">
+      <div class="section-header">
+        <div class="section-title">📁 Projects</div>
+        <button class="btn btn-primary btn-sm" onclick="openAddProject()">+ New Project</button>
+      </div>
+      <div class="card"><div id="projects-list"></div></div>
+    </div>
+
+    <!-- Users Tab -->
+    <div class="tab" id="tab-users">
+      <div class="section-header">
+        <div class="section-title">👥 Users</div>
+        <button class="btn btn-primary btn-sm" onclick="openAddUser()">+ Add User</button>
+      </div>
+      <div class="card"><div id="users-list"></div></div>
+    </div>
+
+    <!-- Memberships Tab -->
+    <div class="tab" id="tab-memberships">
+      <div class="section-header">
+        <div class="section-title">🔑 Access Control</div>
+        <button class="btn btn-primary btn-sm" onclick="openAssign()">+ Assign Role</button>
+      </div>
+      <div class="card"><div id="memberships-list"></div></div>
+    </div>
+
+    <div class="tab" id="tab-db">
+      <iframe id="db-iframe" src="about:blank" style="width:100%;height:calc(100vh - 80px);border:none;border-radius:12px;background:var(--bg);"></iframe>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- Modals -->
+<div class="modal-overlay" id="modal-project">
+  <div class="modal">
+    <h3>New Project</h3>
+    <div class="form-group"><label>Project ID (no spaces)</label><input id="proj-id" placeholder="e.g. my-backend"></div>
+    <div class="form-group"><label>Project Name</label><input id="proj-name" placeholder="My Backend"></div>
+    <div class="form-group">
+      <label>Repositories <button class="btn btn-ghost btn-sm" style="margin-right:8px" onclick="addRepoRow()">+</button></label>
+      <div id="repo-rows"><div class="repo-row"><input placeholder="alias (e.g. api)" id="rk0"><input placeholder="owner/repo" id="rv0"></div></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-project')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitProject()">Create</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-user">
+  <div class="modal">
+    <h3>Add User</h3>
+    <div class="form-group"><label>Phone (with country code, no +)</label><input id="user-phone" placeholder="9055001234"></div>
+    <div class="form-group"><label>Name</label><input id="user-name" placeholder="Ahmed"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-user')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitUser()">Add</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-assign">
+  <div class="modal">
+    <h3>Assign Role</h3>
+    <div class="form-group"><label>Phone</label><input id="assign-phone" placeholder="9055001234"></div>
+    <div class="form-group"><label>Project</label><select id="assign-project"></select></div>
+    <div class="form-group">
+      <label>Role</label>
+      <select id="assign-role">
+        <option value="owner">👑 owner — full permissions</option>
+        <option value="admin">🔑 admin — approves and manages users</option>
+        <option value="developer" selected>💻 developer — requests fixes and creates PRs</option>
+        <option value="reviewer">✅ reviewer — approves or rejects only</option>
+        <option value="support">🎧 support — read and search only</option>
+        <option value="viewer">👁️ viewer — view only</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-assign')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitAssign()">Assign</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add Repo -->
+<div class="modal-overlay" id="modal-repo">
+  <div class="modal" style="min-width:360px">
+    <h3>➕ Add Repository</h3>
+    <div class="form-group"><label>Project ID</label><input id="repo-pid" readonly style="opacity:.6"></div>
+    <div class="form-group"><label>Repo Alias</label><input id="repo-alias" placeholder="e.g. api, frontend"></div>
+    <div class="form-group"><label>Full Repo (org/name)</label><input id="repo-full" placeholder="your-org/your-repo"></div>
+    <div class="form-group"><label>GitHub Token (optional)</label><input id="repo-token" placeholder="ghp_xxx — uses default if empty"></div>
+    <div id="repo-progress" style="display:none;margin-top:12px;font-size:13px;color:var(--text3);line-height:1.7"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-repo')">Cancel</button>
+      <button class="btn btn-primary" id="repo-submit-btn" onclick="submitAddRepo()">Add & Analyze</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Specs -->
+<div class="modal-overlay" id="modal-specs">
+  <div class="modal" style="min-width:500px;max-height:80vh;overflow-y:auto">
+    <h3>📋 Specs — <span id="specs-project-name"></span></h3>
+    <div id="specs-list" style="margin-top:12px"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-specs')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── Token ──────────────────────────────────────────────────────────────
+let _token = localStorage.getItem('sq_token') || ''
+document.getElementById('adminToken').value = _token
+
+function saveToken() {
+  _token = document.getElementById('adminToken').value.trim()
+  localStorage.setItem('sq_token', _token)
+  document.getElementById('token-status').textContent = '✓ saved'
+  setTimeout(() => document.getElementById('token-status').textContent = '', 2000)
+  loadAll()
+}
+
+// ── API helper ────────────────────────────────────────────────────────
+async function api(method, path, body) {
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Token': _token },
+    body: body ? JSON.stringify(body) : undefined,
+  }
+  const r = await fetch(path, opts)
+  if (r.status === 401) { toast('❌ Wrong token — enter your Admin Token above', true); throw new Error('401') }
+  return r.json()
+}
+
+// ── Tab navigation ────────────────────────────────────────────────────
+let _qrTimer = null
+function gotoTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'))
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'))
+  document.getElementById('tab-' + name).classList.add('active')
+  btn.classList.add('active')
+  clearInterval(_qrTimer)
+  if (name === 'whatsapp') { loadWA(); startQRPolling() }
+  if (name === 'projects') loadProjects()
+  if (name === 'users') loadUsers()
+  if (name === 'memberships') loadMemberships()
+  if (name === 'db') {
+    const f = document.getElementById('db-iframe')
+    if (f.src === 'about:blank' || !f.src.includes('/admin/db')) f.src = '/admin/db'
+  }
+}
+
+function loadAll() {
+  loadWA()
+  startQRPolling()
+  // Owner-only: probe DB console access. If 200 → show nav button. If 403 → stay hidden.
+  api('GET', '/api/admin/db/tables').then(() => {
+    document.getElementById('nav-db').style.display = ''
+  }).catch(() => {})
+}
+
+// ── WhatsApp ──────────────────────────────────────────────────────────
+async function loadWA() {
+  try {
+    const d = await api('GET', '/api/wa/status')
+    const dot  = document.getElementById('wa-dot')
+    const txt  = document.getElementById('wa-status-text')
+    const phone = document.getElementById('wa-phone')
+    const qrBox = document.getElementById('qr-box')
+    const conBox = document.getElementById('connected-box')
+    const btnCon = document.getElementById('btn-connect')
+    const btnDis = document.getElementById('btn-disconnect')
+
+    dot.className = 'dot ' + d.status
+    const labels = { connected:'Connected', disconnected:'Disconnected', qr_pending:'Scan QR Code', connecting:'Connecting...' }
+    txt.textContent = labels[d.status] || d.status
+    phone.textContent = d.connectedPhone ? 'Phone: +' + d.connectedPhone : ''
+
+    const pairBox = document.getElementById('pair-box')
+    const btnPair = document.getElementById('btn-pair')
+    const pairInputBox = document.getElementById('pair-input-box')
+
+    if (d.status === 'connected') {
+      qrBox.style.display = 'none'
+      pairBox.style.display = 'none'
+      pairInputBox.style.display = 'none'
+      conBox.style.display = 'block'
+      btnCon.style.display = 'none'
+      btnPair.style.display = 'none'
+      btnDis.style.display = 'inline-block'
+      clearInterval(_qrTimer)
+    } else {
+      conBox.style.display = 'none'
+      btnCon.style.display = 'inline-block'
+      btnPair.style.display = 'inline-block'
+      btnDis.style.display = 'none'
+      // Don't change pair-box or pair-input-box if they're open
+      if (pairBox.style.display !== 'block' && pairInputBox.style.display !== 'block') {
+        if (d.hasQR) {
+          qrBox.style.display = 'block'
+          await loadQR()
+        } else {
+          qrBox.style.display = 'none'
+        }
+      }
+    }
+  } catch(e) { if(e.message !== '401') console.error(e) }
+}
+
+async function loadQR() {
+  try {
+    const d = await api('GET', '/api/wa/qr')
+    const img = document.getElementById('qr-img')
+    const loading = document.getElementById('qr-loading')
+    if (d.qr) {
+      img.src = d.qr
+      img.style.display = 'block'
+      loading.style.display = 'none'
+    } else {
+      img.style.display = 'none'
+      loading.style.display = 'block'
+      loading.textContent = '⏳ Waiting for QR...'
+    }
+  } catch(e) {}
+}
+
+function startQRPolling() {
+  clearInterval(_qrTimer)
+  _qrTimer = setInterval(loadWA, 4000)
+}
+
+async function waConnect() {
+  try {
+    await api('POST', '/api/wa/connect', { sessionId: 'default' })
+    toast('Connecting... scan the QR when it appears')
+    setTimeout(loadWA, 2000)
+  } catch(e) {}
+}
+
+async function waDisconnect() {
+  try {
+    await api('POST', '/api/wa/disconnect', { sessionId: 'default', deleteSession: false })
+    toast('Disconnected')
+    loadWA()
+  } catch(e) {}
+}
+
+async function waLogout() {
+  if (!confirm('This clears the session. You will need to reconnect.')) return
+  try {
+    await api('POST', '/api/wa/logout', { sessionId: 'default' })
+    toast('Session cleared')
+    setTimeout(loadWA, 1000)
+  } catch(e) {}
+}
+
+function showPairInput() {
+  document.getElementById('pair-input-box').style.display = 'block'
+  document.getElementById('qr-box').style.display = 'none'
+  document.getElementById('pair-box').style.display = 'none'
+  document.getElementById('btn-pair').style.display = 'none'
+  document.getElementById('btn-connect').style.display = 'none'
+  document.getElementById('pair-phone').focus()
+}
+
+function cancelPair() {
+  document.getElementById('pair-input-box').style.display = 'none'
+  document.getElementById('btn-pair').style.display = 'inline-block'
+  document.getElementById('btn-connect').style.display = 'inline-block'
+}
+
+async function submitPair() {
+  const phone = document.getElementById('pair-phone').value.trim().replace(/\D/g,'')
+  if (!phone) { toast('Enter phone number', true); return }
+  try {
+    toast('Requesting pairing code...')
+    document.getElementById('pair-input-box').style.display = 'none'
+    const data = await api('POST', '/api/wa/pair', { phone, sessionId: 'default' })
+    if (data.code) {
+      document.getElementById('pair-code').textContent = data.code
+      document.getElementById('pair-box').style.display = 'block'
+      // poll for connection
+      startQRPolling()
+    } else {
+      toast('Error: ' + (data.error || 'unknown'), true)
+      cancelPair()
+    }
+  } catch(e) { cancelPair() }
+}
+
+// ── Projects ──────────────────────────────────────────────────────────
+async function loadProjects() {
+  const data = await api('GET', '/api/projects')
+  const el = document.getElementById('projects-list')
+  const rows = Object.entries(data)
+  if (!rows.length) { el.innerHTML = '<table><tr class="empty-row"><td>No projects yet</td></tr></table>'; return }
+  el.innerHTML = `<table>
+    <tr><th>ID</th><th>Name</th><th>Repos</th><th>Tools</th><th></th></tr>
+    ${rows.map(([id,p]) => `<tr>
+      <td style="color:var(--text3);font-size:12px">${id}</td>
+      <td style="font-weight:600">${p.name||id}</td>
+      <td>${Object.keys(p.repos||{}).map(r=>`<span class="tag">${r}</span>`).join('')||'—'}</td>
+      <td style="font-size:12px;color:var(--text3)">${(p.allowed_tools||[]).length} tools</td>
+      <td>
+        <button class="btn btn-sm" onclick="openAddRepo('${id}')" style="margin-right:4px">+ Repo</button>
+        <button class="btn btn-sm" onclick="viewSpecs('${id}')" style="margin-right:4px">📋 Specs</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteProject('${id}')">Delete</button>
+      </td>
+    </tr>`).join('')}
+  </table>`
+}
+
+async function deleteProject(id) {
+  if (!confirm(`Delete project "${id}"?`)) return
+  await api('DELETE', '/api/projects/' + id)
+  toast('Project deleted')
+  loadProjects()
+}
+
+let repoCount = 1
+function addRepoRow() {
+  const c = repoCount++
+  const d = document.getElementById('repo-rows')
+  d.insertAdjacentHTML('beforeend', `<div class="repo-row"><input placeholder="alias" id="rk${c}"><input placeholder="owner/repo" id="rv${c}"></div>`)
+}
+
+function openAddProject() {
+  repoCount = 1
+  document.getElementById('proj-id').value = ''
+  document.getElementById('proj-name').value = ''
+  document.getElementById('repo-rows').innerHTML = '<div class="repo-row"><input placeholder="alias (e.g. api)" id="rk0"><input placeholder="owner/repo" id="rv0"></div>'
+  document.getElementById('modal-project').classList.add('open')
+}
+
+async function submitProject() {
+  const id = document.getElementById('proj-id').value.trim()
+  const name = document.getElementById('proj-name').value.trim()
+  if (!id || !name) { toast('Fill in ID and Name', true); return }
+  const repos = {}
+  document.querySelectorAll('.repo-row').forEach((_, i) => {
+    const k = document.getElementById('rk'+i)?.value?.trim()
+    const v = document.getElementById('rv'+i)?.value?.trim()
+    if (k && v) repos[k] = v
+  })
+  await api('POST', '/api/projects', { id, name, repos, allowed_tools: ['read_file','list_branches','search_codebase','create_file','edit_file','create_branch','create_pull_request','request_approval'], requires_approval: ['create_pull_request','edit_file','create_file'] })
+  toast('Project created ✅')
+  closeModal('modal-project')
+  loadProjects()
+}
+
+// ── Users ─────────────────────────────────────────────────────────────
+async function loadUsers() {
+  const data = await api('GET', '/api/users')
+  const el = document.getElementById('users-list')
+  const rows = Object.entries(data)
+  if (!rows.length) { el.innerHTML = '<table><tr class="empty-row"><td>No users yet</td></tr></table>'; return }
+  el.innerHTML = `<table>
+    <tr><th>Phone</th><th>Name</th><th>Role</th><th></th></tr>
+    ${rows.map(([phone,u]) => `<tr>
+      <td style="font-family:monospace;font-size:12px">+${phone}</td>
+      <td style="font-weight:600">${u.name||'—'}</td>
+      <td><span class="badge badge-${u.role||'viewer'}">${u.role||'viewer'}</span></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteUser('${phone}')">Remove</button></td>
+    </tr>`).join('')}
+  </table>`
+}
+
+function openAddUser() {
+  document.getElementById('user-phone').value = ''
+  document.getElementById('user-name').value = ''
+  document.getElementById('modal-user').classList.add('open')
+}
+
+async function submitUser() {
+  const phone = document.getElementById('user-phone').value.trim()
+  const name  = document.getElementById('user-name').value.trim()
+  if (!phone || !name) { toast('Fill in all fields', true); return }
+  await api('POST', '/api/users', { phone, name })
+  toast('User added ✅')
+  closeModal('modal-user')
+  loadUsers()
+}
+
+async function deleteUser(phone) {
+  if (!confirm(`Remove user +${phone}?`)) return
+  await api('DELETE', '/api/users/' + phone)
+  toast('User removed')
+  loadUsers()
+}
+
+// ── Memberships ───────────────────────────────────────────────────────
+async function loadMemberships() {
+  const [members, projects] = await Promise.all([api('GET','/api/memberships'), api('GET','/api/projects')])
+  const el = document.getElementById('memberships-list')
+  const rows = Object.entries(members)
+  if (!rows.length) { el.innerHTML = '<table><tr class="empty-row"><td>No access rules yet</td></tr></table>'; return }
+  const pMap = {}
+  Object.entries(projects).forEach(([id,p]) => pMap[id] = p.name||id)
+  let html = '<table><tr><th>Phone</th><th>Project</th><th>Role</th></tr>'
+  rows.forEach(([phone, m]) => {
+    Object.entries(m.projects||{}).forEach(([pid, role]) => {
+      html += `<tr>
+        <td style="font-family:monospace;font-size:12px">+${phone}</td>
+        <td>${pMap[pid]||pid}</td>
+        <td><span class="badge badge-${role}">${role}</span></td>
+      </tr>`
+    })
+  })
+  el.innerHTML = html + '</table>'
+}
+
+async function openAssign() {
+  const projects = await api('GET', '/api/projects')
+  const sel = document.getElementById('assign-project')
+  sel.innerHTML = Object.entries(projects).map(([id,p])=>`<option value="${id}">${p.name||id}</option>`).join('')
+  document.getElementById('assign-phone').value = ''
+  document.getElementById('modal-assign').classList.add('open')
+}
+
+async function submitAssign() {
+  const phone = document.getElementById('assign-phone').value.trim()
+  const project_id = document.getElementById('assign-project').value
+  const role = document.getElementById('assign-role').value
+  if (!phone) { toast('Enter phone', true); return }
+  await api('POST', '/api/assign', { phone, project_id, role })
+  toast('Role assigned ✅')
+  closeModal('modal-assign')
+  loadMemberships()
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.remove('open') }
+document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', e => { if(e.target===m) m.classList.remove('open') }))
+
+// ── Add Repo ──────────────────────────────────────────────────────────
+function openAddRepo(pid) {
+  document.getElementById('repo-pid').value = pid
+  document.getElementById('repo-alias').value = ''
+  document.getElementById('repo-full').value = ''
+  document.getElementById('repo-token').value = ''
+  document.getElementById('repo-progress').style.display = 'none'
+  document.getElementById('repo-progress').innerHTML = ''
+  document.getElementById('repo-submit-btn').disabled = false
+  document.getElementById('repo-submit-btn').textContent = 'Add & Analyze'
+  document.getElementById('modal-repo').classList.add('open')
+}
+
+async function submitAddRepo() {
+  const pid       = document.getElementById('repo-pid').value.trim()
+  const repoName  = document.getElementById('repo-alias').value.trim()
+  const fullRepo  = document.getElementById('repo-full').value.trim()
+  const token     = document.getElementById('repo-token').value.trim() || null
+
+  if (!repoName || !fullRepo) { toast('Fill in alias and full repo', true); return }
+
+  const btn      = document.getElementById('repo-submit-btn')
+  const progress = document.getElementById('repo-progress')
+  btn.disabled   = true
+  btn.textContent = '⏳ Working...'
+  progress.style.display = 'block'
+  progress.innerHTML = '🔍 Validating access...'
+
+  try {
+    const result = await api('POST', `/api/projects/${pid}/repos`, { repo_name: repoName, full_repo: fullRepo, token })
+    if (result.steps) {
+      progress.innerHTML = result.steps.map(s => `<div>${s}</div>`).join('')
+    }
+    if (result.ok) {
+      toast(`✅ Repo "${repoName}" added successfully!`)
+      setTimeout(() => { closeModal('modal-repo'); loadProjects() }, 2000)
+    } else {
+      toast(result.message || 'Failed', true)
+      btn.disabled = false
+      btn.textContent = 'Add & Analyze'
+    }
+  } catch(e) {
+    toast('Error: ' + e.message, true)
+    btn.disabled = false
+    btn.textContent = 'Add & Analyze'
+  }
+}
+
+// ── Specs ─────────────────────────────────────────────────────────────
+async function viewSpecs(pid) {
+  document.getElementById('specs-project-name').textContent = pid
+  document.getElementById('specs-list').innerHTML = 'Loading...'
+  document.getElementById('modal-specs').classList.add('open')
+
+  const STATUS_EMOJI = { open: '🔵', 'in-progress': '🟡', done: '✅', cancelled: '❌' }
+  try {
+    const specs = await api('GET', `/api/projects/${pid}/specs`)
+    if (!specs.length) {
+      document.getElementById('specs-list').innerHTML = '<p style="color:var(--text3)">No specs yet. Tasks will appear here automatically.</p>'
+      return
+    }
+    document.getElementById('specs-list').innerHTML = `
+      <table>
+        <tr><th>ID</th><th>Title</th><th>Status</th><th>Repo</th></tr>
+        ${specs.map(s => `
+          <tr>
+            <td style="font-size:12px;color:var(--text3)">${s.id}</td>
+            <td>${s.slug.replace(/-/g,' ')}</td>
+            <td>${STATUS_EMOJI[s.status]||'◯'} ${s.status}</td>
+            <td style="font-size:12px;color:var(--text3)">${s.repo||'—'}</td>
+          </tr>
+        `).join('')}
+      </table>
+    `
+  } catch(e) {
+    document.getElementById('specs-list').innerHTML = `<p style="color:var(--accent-red)">Error: ${e.message}</p>`
+  }
+}
+
+function toast(msg, isError=false) {
+  const t = document.getElementById('toast')
+  t.textContent = msg
+  t.className = isError ? 'error' : ''
+  t.style.display = 'block'
+  setTimeout(() => t.style.display = 'none', 3000)
+}
+
+// ── Init ──────────────────────────────────────────────────────────────
+if (_token) loadAll()
+</script>
+</body>
+</html>

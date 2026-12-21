@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SquadCode — ROI Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800&display=swap');
+:root {
+  --bg:        #0f1117;
+  --s1:        #16171f;
+  --s2:        #1c1d28;
+  --card:      #1a1b26;
+  --card-hi:   #20213090;
+  --b0:        rgba(255,255,255,0.06);
+  --b1:        rgba(255,255,255,0.10);
+  --b2:        rgba(255,255,255,0.18);
+  --v:         #7c3aed;
+  --vi:        #6366f1;
+  --vl:        #a78bfa;
+  --vg:        linear-gradient(135deg,#7c3aed,#6366f1);
+  --vglow:     0 0 24px rgba(124,58,237,.35);
+  --green:     #10b981;
+  --green-s:   rgba(16,185,129,.15);
+  --red:       #ef4444;
+  --red-s:     rgba(239,68,68,.15);
+  --yellow:    #f59e0b;
+  --blue:      #3b82f6;
+  --purple:    #a78bfa;
+  --cyan:      #06b6d4;
+  --orange:    #f97316;
+  --t1:        #ffffff;
+  --t2:        #a1a1aa;
+  --t3:        #71717a;
+  --t4:        #3f3f46;
+  --mono:      'JetBrains Mono','Fira Code',monospace;
+}
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+html { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+body { background:var(--bg); color:var(--t1); font-family:'Inter',system-ui,sans-serif; font-size:14px; line-height:1.5; }
+::-webkit-scrollbar { width:4px; height:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--b1); border-radius:4px; }
+::-webkit-scrollbar-thumb:hover { background:var(--b2); }
+
+body { min-height:100vh; }
+#auth-screen { display:flex;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:16px; background:radial-gradient(ellipse 70% 60% at 50% -10%,rgba(124,58,237,.2) 0%,transparent 70%); }
+#auth-screen h2 { font-size:24px;font-weight:800;letter-spacing:-.03em; }
+#auth-screen p  { font-size:13px;color:var(--t2); }
+#auth-form { display:flex;gap:8px; }
+#auth-form input { background:var(--s1);border:1px solid var(--b1);color:var(--t1);padding:11px 16px;border-radius:10px;font-size:14px;width:280px;outline:none;font-family:'Inter',sans-serif;transition:all .2s; }
+#auth-form input:focus { border-color:var(--vi);box-shadow:0 0 0 3px rgba(99,102,241,.2); }
+#auth-form button { background:var(--vg);color:#fff;border:none;padding:11px 24px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:600;font-family:'Inter',sans-serif;box-shadow:0 2px 14px rgba(124,58,237,.4);transition:all .18s; }
+#auth-form button:hover { box-shadow:0 4px 22px rgba(124,58,237,.55);transform:translateY(-1px); }
+#auth-error { color:var(--red);font-size:12px;display:none; }
+#app { display:none; }
+
+.topbar { background:rgba(15,17,23,.85);border-bottom:1px solid var(--b0);padding:0 28px;display:flex;align-items:center;height:54px;gap:14px;position:sticky;top:0;z-index:10;backdrop-filter:blur(20px); }
+.topbar h1 { font-size:15px;font-weight:700;letter-spacing:-.02em;flex:1; background:var(--vg);-webkit-background-clip:text;-webkit-text-fill-color:transparent; }
+.topbar a,.back-btn { font-size:12px;color:var(--t3);text-decoration:none;padding:6px 14px;border:1px solid var(--b1);border-radius:8px;font-weight:500;cursor:pointer;background:transparent;font-family:'Inter',sans-serif;transition:all .15s; }
+.topbar a:hover,.back-btn:hover { color:var(--t1);border-color:var(--b2); }
+
+.content { padding:36px 32px; max-width:1280px; margin:0 auto; }
+
+.stats-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:36px; }
+.stat-card {
+  background:var(--card); border:1px solid var(--b0); border-radius:16px; padding:22px 20px;
+  transition:all .2s; position:relative; overflow:hidden;
+}
+.stat-card::after { content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--vl),transparent);opacity:.4; }
+.stat-card:hover { border-color:var(--b1);transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.4),0 0 0 1px rgba(124,58,237,.1); }
+.stat-val { font-size:32px;font-weight:800;letter-spacing:-.04em;margin-bottom:6px; background:var(--vg);-webkit-background-clip:text;-webkit-text-fill-color:transparent; }
+.stat-val.green { background:linear-gradient(135deg,#10b981,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent; }
+.stat-val.red   { background:linear-gradient(135deg,#ef4444,#f87171);-webkit-background-clip:text;-webkit-text-fill-color:transparent; }
+.stat-val.cyan  { background:linear-gradient(135deg,#06b6d4,#22d3ee);-webkit-background-clip:text;-webkit-text-fill-color:transparent; }
+.stat-lbl { font-size:12px;color:var(--t3);font-weight:500; }
+.stat-sub { font-size:11px;color:var(--t4);margin-top:5px; }
+
+.charts-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;margin-bottom:32px; }
+.chart-card { background:var(--card);border:1px solid var(--b0);border-radius:16px;padding:24px; }
+.chart-card h3 { font-size:13px;font-weight:600;letter-spacing:-.01em;margin-bottom:18px;color:var(--t2); }
+
+.section { margin-bottom:36px; }
+.section-title { font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--t3);text-transform:uppercase;margin-bottom:16px; }
+.table-card { background:var(--card);border:1px solid var(--b0);border-radius:16px;overflow:hidden; }
+table { width:100%;border-collapse:collapse; }
+th { padding:13px 18px;text-align:left;font-size:11px;color:var(--t3);font-weight:600;letter-spacing:.07em;text-transform:uppercase;border-bottom:1px solid var(--b0);background:rgba(0,0,0,.2); }
+td { padding:13px 18px;font-size:13px;border-bottom:1px solid var(--b0);vertical-align:middle; }
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:rgba(124,58,237,.05); }
+.badge { display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600; }
+.badge-green  { background:rgba(16,185,129,.15);color:var(--green); }
+.badge-blue   { background:rgba(99,102,241,.15);color:#a5b4fc; }
+.badge-yellow { background:rgba(245,158,11,.15);color:var(--yellow); }
+.badge-red    { background:rgba(239,68,68,.15);color:var(--red); }
+.loading { text-align:center;padding:80px;color:var(--t3);font-size:13px; }
+</style>
+</head>
+<body>
+
+<!-- ── Auth Screen ── -->
+<div id="auth-screen">
+  <div class="logo">
+    <div class="logo-icon">S</div>
+    <div>
+      <div class="logo-text">SquadCode <span>ROI Dashboard</span></div>
+    </div>
+  </div>
+  <p>Enter your admin token to continue</p>
+  <div id="auth-form">
+    <input type="password" id="token-input" placeholder="Admin token" autocomplete="current-password">
+    <button onclick="tryAuth()">Access</button>
+  </div>
+  <div id="auth-error">❌ Invalid token</div>
+</div>
+
+<!-- ── Main App ── -->
+<div id="app">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">S</div>
+      <div class="logo-text">SquadCode <span>ROI Dashboard</span></div>
+    </div>
+    <div class="header-right">
+      <select id="project-filter" onchange="loadData()">
+        <option value="">All Projects</option>
+      </select>
+      <span class="last-updated" id="last-updated">—</span>
+      <button class="refresh-btn" onclick="loadData()">↻ Refresh</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Metrics -->
+    <div class="section-title">This Month</div>
+    <div class="metrics-grid">
+      <div class="metric-card blue">
+        <div class="metric-icon">🔧</div>
+        <div class="metric-label">Fixes Completed</div>
+        <div class="metric-value" id="m-fixes">—</div>
+        <div class="metric-sub" id="m-fixes-sub">including proactive</div>
+      </div>
+      <div class="metric-card green">
+        <div class="metric-icon">⏱️</div>
+        <div class="metric-label">Developer Hours Saved</div>
+        <div class="metric-value" id="m-hours">—</div>
+        <div class="metric-sub">at 45 min avg per bug</div>
+      </div>
+      <div class="metric-card purple">
+        <div class="metric-icon">💰</div>
+        <div class="metric-label">Cost Saved (Est.)</div>
+        <div class="metric-value" id="m-money">—</div>
+        <div class="metric-sub" id="m-rate">at $50/hr dev rate</div>
+      </div>
+      <div class="metric-card orange">
+        <div class="metric-icon">📋</div>
+        <div class="metric-label">Issues Reported</div>
+        <div class="metric-value" id="m-issues">—</div>
+        <div class="metric-sub" id="m-rejected">via WhatsApp</div>
+      </div>
+    </div>
+
+    <!-- AI Cost Section -->
+    <div class="section-title">AI Cost — This Month</div>
+    <div class="metrics-grid" style="margin-bottom:32px;">
+      <div class="metric-card blue">
+        <div class="metric-icon">🎫</div>
+        <div class="metric-label">Tickets Processed</div>
+        <div class="metric-value" id="u-tickets">—</div>
+        <div class="metric-sub">by AI this month</div>
+      </div>
+      <div class="metric-card orange">
+        <div class="metric-icon">🔢</div>
+        <div class="metric-label">Total Tokens</div>
+        <div class="metric-value" id="u-tokens">—</div>
+        <div class="metric-sub" id="u-tokens-sub">in + out</div>
+      </div>
+      <div class="metric-card purple">
+        <div class="metric-icon">💵</div>
+        <div class="metric-label">AI Cost (USD)</div>
+        <div class="metric-value" id="u-cost">—</div>
+        <div class="metric-sub" id="u-avg">avg per ticket</div>
+      </div>
+      <div class="metric-card green">
+        <div class="metric-icon">📈</div>
+        <div class="metric-label">ROI Ratio</div>
+        <div class="metric-value" id="u-roi">—</div>
+        <div class="metric-sub">$ saved / $ spent</div>
+      </div>
+    </div>
+
+    <!-- All Time Banner -->
+    <div style="background:linear-gradient(135deg,#1e1b4b,#1e3a5f);border:1px solid #2563eb44;border-radius:12px;padding:20px 28px;margin-bottom:32px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;">
+      <div>
+        <div style="font-size:11px;color:#93c5fd;font-weight:600;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">All-Time Impact</div>
+        <div style="font-size:22px;font-weight:700;color:white;" id="at-label">Loading...</div>
+      </div>
+      <div style="display:flex;gap:32px;flex-wrap:wrap;">
+        <div style="text-align:center;">
+          <div style="font-size:28px;font-weight:700;color:#60a5fa;" id="at-fixes">—</div>
+          <div style="font-size:11px;color:#93c5fd;">Total Fixes</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:28px;font-weight:700;color:#34d399;" id="at-hours">—</div>
+          <div style="font-size:11px;color:#6ee7b7;">Hours Saved</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:28px;font-weight:700;color:#fbbf24;" id="at-money">—</div>
+          <div style="font-size:11px;color:#fde68a;">$ Saved</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts + Projects -->
+    <div class="two-col">
+      <div class="chart-card">
+        <h3>Fix Activity — Last 6 Months</h3>
+        <p>Number of approved fixes per month</p>
+        <div class="chart-wrap">
+          <canvas id="trend-chart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Projects Breakdown</h3>
+        <p>This month per project</p>
+        <div class="proj-list" id="proj-list">
+          <div style="color:var(--text3);font-size:13px;">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Fixes Table -->
+    <div class="section-title">Recent Fixes</div>
+    <div class="table-card">
+      <div class="table-header">
+        <h3>Fix History</h3>
+        <span id="fixes-count">—</span>
+      </div>
+      <div id="table-body-wrap">
+        <div class="empty-state"><span class="spinner"></span> Loading...</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+let token = localStorage.getItem('sq_token') || '';
+let trendChart = null;
+let sessionAuth = false;
+
+// ── Check session-based auth first ────────────────────────────────────
+async function checkSession() {
+  try {
+    const res = await fetch('/auth/me', { credentials: 'include' });
+    const data = await res.json();
+    if (data.authenticated) {
+      sessionAuth = true;
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      loadData();
+      return true;
+    }
+  } catch(e) {}
+  return false;
+}
+
+// ── Auth ──────────────────────────────────────────────────────────────
+function tryAuth() {
+  const t = document.getElementById('token-input').value.trim();
+  if (!t) return;
+  token = t;
+  loadData(true);
+}
+document.getElementById('token-input')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter') tryAuth();
+});
+
+async function loadData(fromAuth = false) {
+  if (!token && !sessionAuth) return;
+
+  try {
+    const project = document.getElementById('project-filter')?.value || '';
+    const url = '/api/dashboard' + (project ? `?project_id=${project}` : '');
+    const fetchOpts = sessionAuth
+      ? { credentials: 'include' }
+      : { headers: { 'x-admin-token': token } };
+    const res = await fetch(url, fetchOpts);
+
+    if (res.status === 401) {
+      if (fromAuth) {
+        document.getElementById('auth-error').style.display = 'block';
+        token = '';
+      }
+      return;
+    }
+
+    const data = await res.json();
+    if (token) localStorage.setItem('sq_token', token);
+
+    // Show app, hide auth
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+
+    renderData(data);
+
+    // Load usage separately
+    const uUrl = '/api/usage?period=month' + (project ? `&project_id=${project}` : '');
+    fetch(uUrl, fetchOpts)
+      .then(r => r.json())
+      .then(u => renderUsage(u, data.current_month))
+      .catch(() => {});
+
+    document.getElementById('last-updated').textContent =
+      'Updated ' + new Date().toLocaleTimeString();
+
+  } catch(e) {
+    console.error('Failed to load:', e);
+  }
+}
+
+function renderUsage(u, cm) {
+  if (!u) return;
+  const tickets   = u.tickets       || 0;
+  const tokens    = u.total_tokens  || 0;
+  const cost      = u.total_cost    || 0;
+  const avgCost   = u.avg_cost      || 0;
+  const moneySaved = (cm && cm.money_saved) ? cm.money_saved : 0;
+
+  document.getElementById('u-tickets').textContent = tickets;
+
+  // Format tokens (K or M)
+  const tokStr = tokens >= 1_000_000
+    ? (tokens / 1_000_000).toFixed(2) + 'M'
+    : tokens >= 1000
+      ? Math.round(tokens / 1000) + 'K'
+      : tokens;
+  document.getElementById('u-tokens').textContent = tokStr;
+  document.getElementById('u-tokens-sub').textContent =
+    `in: ${Math.round((u.input_tokens||0)/1000)}K  out: ${Math.round((u.output_tokens||0)/1000)}K`;
+
+  document.getElementById('u-cost').textContent = '$' + cost.toFixed(4);
+  document.getElementById('u-avg').textContent  = `$${avgCost.toFixed(4)} avg/ticket`;
+
+  // ROI ratio = money saved / AI cost
+  const roi = cost > 0 ? Math.round(moneySaved / cost) : '∞';
+  document.getElementById('u-roi').textContent = roi + 'x';
+}
+
+// ── Render ─────────────────────────────────────────────────────────────
+function renderData(data) {
+  const cm = data.current_month || {};
+  const at = data.all_time || {};
+  const rate = data.hourly_rate || 50;
+
+  // This month
+  const monthFixes = (cm.fixes || 0) + (cm.proactive || 0);
+  document.getElementById('m-fixes').textContent   = monthFixes;
+  document.getElementById('m-hours').textContent   = cm.hours_saved || '0';
+  document.getElementById('m-money').textContent   = '$' + (cm.money_saved || 0).toLocaleString();
+  document.getElementById('m-issues').textContent  = cm.issues || 0;
+  document.getElementById('m-rate').textContent    = `at $${rate}/hr dev rate`;
+  if (cm.rejected) {
+    document.getElementById('m-rejected').textContent = `${cm.rejected} rejected`;
+  }
+
+  // All time
+  const atFixes = at.total_fixes || 0;
+  const atHours = at.hours_saved || 0;
+  const atMoney = Math.round(atHours * rate);
+  document.getElementById('at-fixes').textContent  = atFixes;
+  document.getElementById('at-hours').textContent  = atHours + 'h';
+  document.getElementById('at-money').textContent  = '$' + atMoney.toLocaleString();
+  document.getElementById('at-label').textContent  =
+    atFixes === 0 ? 'Start fixing bugs to see your ROI grow 🚀'
+                  : `SquadCode has resolved ${atFixes} issue${atFixes !== 1 ? 's' : ''} for your team`;
+
+  // Trend chart
+  renderTrendChart(data.trend || []);
+
+  // Projects
+  renderProjects(data.projects || [], rate);
+
+  // Recent fixes table
+  renderTable(data.recent_fixes || []);
+
+  // Project filter
+  const sel = document.getElementById('project-filter');
+  const existingVals = Array.from(sel.options).map(o => o.value);
+  (data.projects || []).forEach(p => {
+    if (!existingVals.includes(p.id)) {
+      const opt = document.createElement('option');
+      opt.value = p.id; opt.textContent = p.name;
+      sel.appendChild(opt);
+    }
+  });
+}
+
+function renderTrendChart(trend) {
+  const labels = trend.map(t => {
+    const [y, m] = t.month.split('-');
+    return new Date(y, m-1).toLocaleString('default', {month:'short', year:'2-digit'});
+  });
+  const fixes = trend.map(t => t.fixes);
+  const hours = trend.map(t => t.hours_saved);
+
+  if (trendChart) trendChart.destroy();
+  const ctx = document.getElementById('trend-chart').getContext('2d');
+  trendChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Fixes',
+          data: fixes,
+          backgroundColor: 'rgba(99,102,241,0.7)',
+          borderColor: '#818cf8',
+          borderWidth: 1,
+          borderRadius: 4,
+          order: 1,
+        },
+        {
+          label: 'Hours Saved',
+          data: hours,
+          type: 'line',
+          borderColor: '#34d399',
+          backgroundColor: 'rgba(52,211,153,0.15)',
+          borderWidth: 2,
+          pointBackgroundColor: '#34d399',
+          pointRadius: 4,
+          fill: true,
+          tension: 0.3,
+          order: 0,
+          yAxisID: 'y2',
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#475569', font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: '#475569', font: { size: 11 } }, grid: { color: '#1e1e3f' } },
+        y: { ticks: { color: '#475569', font: { size: 11 } }, grid: { color: '#1e1e3f' }, beginAtZero: true },
+        y2: {
+          position: 'right', ticks: { color: '#475569', font: { size: 11 } },
+          grid: { display: false }, beginAtZero: true,
+        }
+      }
+    }
+  });
+}
+
+const PROJ_COLORS = ['#818cf8','#34d399','#a78bfa','#fbbf24','#f87171','#06b6d4'];
+function renderProjects(projects, rate) {
+  const el = document.getElementById('proj-list');
+  if (!projects.length) {
+    el.innerHTML = '<div style="color:var(--text3);font-size:13px;">No projects yet</div>';
+    return;
+  }
+  el.innerHTML = projects.map((p, i) => `
+    <div class="proj-item">
+      <div class="proj-dot" style="background:${PROJ_COLORS[i % PROJ_COLORS.length]}"></div>
+      <div class="proj-name">${p.name}</div>
+      <div class="proj-stat">
+        ${p.fixes_month} fix${p.fixes_month !== 1 ? 'es' : ''}
+        <strong>$${p.money_saved.toLocaleString()}</strong>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderTable(fixes) {
+  document.getElementById('fixes-count').textContent =
+    fixes.length ? `${fixes.length} records` : 'No records yet';
+
+  const wrap = document.getElementById('table-body-wrap');
+  if (!fixes.length) {
+    wrap.innerHTML = `<div class="empty-state">
+      🤖 No fixes recorded yet.<br>
+      <span style="font-size:11px;margin-top:6px;display:block;">Send a bug report via WhatsApp to get started.</span>
+    </div>`;
+    return;
+  }
+
+  const rows = fixes.map(f => {
+    const date = new Date(f.created_at).toLocaleDateString('en-GB', {
+      day:'2-digit', month:'short', year:'2-digit'
+    });
+    const desc = escHtml(f.description || '—');
+    const proj = f.project_id || '—';
+    const files = (f.files || []).length;
+    const pr = f.pr_url
+      ? `<a class="pr-link" href="${f.pr_url}" target="_blank">↗ PR</a>`
+      : '<span style="color:var(--text3);font-size:12px;">—</span>';
+    const action = f.action === 'code_change' ? 'Fix' : f.action || 'Fix';
+    return `
+      <tr>
+        <td class="td-dim">${date}</td>
+        <td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;">${desc}</td>
+        <td><span class="badge badge-blue">${proj}</span></td>
+        <td><span class="badge badge-green">${action}</span></td>
+        <td class="td-dim">${files > 0 ? files + ' file' + (files !== 1 ? 's' : '') : '—'}</td>
+        <td>${pr}</td>
+      </tr>
+    `;
+  }).join('');
+
+  wrap.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Description</th>
+          <th>Project</th>
+          <th>Type</th>
+          <th>Files</th>
+          <th>PR</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────
+(async () => {
+  // Check session auth first (from Google OAuth)
+  const hasSession = await checkSession();
+  if (!hasSession && token) {
+    loadData();
+  }
+})();
+
+// Auto-refresh every 60s
+setInterval(() => { if (token || sessionAuth) loadData(); }, 60000);
+</script>
+</body>
+</html>

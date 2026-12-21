@@ -1,0 +1,46 @@
+---
+title: プリセット
+description: cheapest、best-quality、all-chinese、fully-local — 1つのコマンドですべてのステージを設定します。
+---
+
+**プリセット**は、ステージのティアをそれぞれ1つのモデルに対応付けます。プリセットはコードではなくデータです —`services/agent/model_presets/presets.json`。
+
+| プリセット | reasoning | coding | light | `.env`のキー |
+|---|---|---|---|---|
+| `cheapest` | DeepSeek V4 Flash | DeepSeek V4 Flash | DeepSeek V4 Flash | `DEEPSEEK_API_KEY` |
+| `best-quality` | Claude Opus 5.5 | Claude Sonnet 5.5 | Claude Haiku 5.5 | `ANTHROPIC_API_KEY` |
+| `all-chinese` | DeepSeek V4 Pro | Kimi K2.7 Code | GLM-4.5-Air | `DEEPSEEK_API_KEY`, `MOONSHOT_API_KEY`, `ZHIPU_API_KEY` |
+| `fully-local` | Qwen3-Coder 30B | Qwen3-Coder 30B | Qwen3 8B | なし（`local_openai`：Ollama / vLLM / LM Studio） |
+
+`best-quality`は、オプションの**vision**ティア（Claude Sonnet 5.5）も設定します。
+
+## プリセットを適用する
+
+**Admin UI：** **Setup → Pick a preset → Apply**。適用する前に、カードにはそのプリセットが必要とするプロバイダーと、サーバー上でまだ不足しているキー変数が一覧表示されます。
+
+**ターミナル：**
+
+```bash
+docker compose exec agent python -m tools.first_run preset list
+docker compose exec agent python -m tools.first_run preset show cheapest
+docker compose exec agent python -m tools.first_run preset apply cheapest
+docker compose exec agent python -m tools.first_run check     # exit 0 = every required stage usable
+```
+
+**API**（管理者トークン）：`GET /api/setup/presets`と`POST /api/setup/presets/{name}/apply`（`models.preset_apply`として監査ログに記録されます）。
+
+適用すると`stage_model_config`に書き込まれます — **ステージごとに1つのモデル、フォールバックチェーンなし**。必須のステージのいずれかに使用可能なモデルがない間は、セットアップは完了を拒否します（終了コード1、`complete: false`）。例えば、プリセットのキーが不足している場合です：
+
+```text
+missing API key env: DEEPSEEK_API_KEY
+30 stage(s) have no usable model: planning, analysis, … atlas_glossary
+setup is NOT finished - pick a preset (…) or set the missing API key(s) in .env
+```
+
+## 完全ローカル
+
+`fully-local`はマシンの外に何も送信しません。ホスト上でOpenAI互換サーバーを実行し（例：`ollama pull qwen3-coder:30b && ollama pull qwen3:8b`を実行したOllama）、コンテナから`http://host.docker.internal:11434/v1`でアクセスできるようにします（これは`local_openai`プロバイダーのデフォルトのAPIベースです。Admin UI → Models → Providersで変更できます）。ローカルの[セマンティック検索](/ja/guides/atlas/)を使うには、`SQ_EMBEDDINGS_PROVIDER=local`と組み合わせてください。
+
+## 独自のプリセット
+
+`presets.json`のエントリーをコピーし、`tiers`を変更し（各値は`models.json`の`provider_id/model`）、その`keys`を列挙してリビルドします — または、Admin UI → Modelsでステージを手動で設定します。

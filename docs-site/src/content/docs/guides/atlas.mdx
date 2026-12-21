@@ -1,0 +1,118 @@
+---
+title: Atlas deep dive
+description: What Atlas indexes, how summaries are written, embeddings providers, vector size and keyword-only mode. AWS is not required.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+[Atlas](/concepts/atlas/) is the code map that grounds analysis and planning. This page covers how it
+is built and how to configure search.
+
+<Aside type="tip" title="AWS is not required">
+Atlas runs fully without AWS. Embeddings are **off** by default; when you turn them on, any
+OpenAI-compatible endpoint or a local Ollama works. Bedrock is just one optional provider.
+</Aside>
+
+## How a repository is indexed
+
+```mermaid
+flowchart LR
+  C[checkout] --> X[extractors<br/>Python · TS/JS · C#]
+  X --> N[(project_atlas<br/>nodes)]
+  X --> L[(project_atlas_links)]
+  N --> S[summaries · glossary · clusters<br/>light-tier stage models]
+  N -. optional .-> E[embeddings provider]
+  E -. vectors .-> V[(pgvector columns)]
+```
+
+1. The worker checks out each repository of a project into the `workspaces` volume.
+2. **Extractors** (Python, TypeScript / JavaScript, C#) emit nodes — `file`, `function`, `class`,
+   `endpoint`, `route`, `caller`, `db_table`, `db_query`, `env_var`, `config` — and links:
+   `imports`, `calls`, `extends`, `endpoint_reads_table`, `endpoint_writes_table`, `shares_table`,
+   `frontend_calls_endpoint` (cross-repo).
+3. **Summaries** — module / project narratives, a domain **glossary** and **topic clusters** — are
+   written by the stage models `atlas_summary`, `atlas_glossary` and `atlas_clustering` (the
+   **light** tier of your [preset](/models/presets/)). Their token use is tracked like any other stage.
+4. If an embeddings provider is configured, nodes and code chunks get vectors for semantic search.
+
+Unchanged files are skipped on later passes (file hashes), so re-indexing a large repository after a
+small change is cheap.
+
+## Embeddings providers
+
+Set `SQ_EMBEDDINGS_PROVIDER` in `.env` (API and worker read the same file):
+
+<Tabs>
+<TabItem label="off (default)">
+```ini
+SQ_EMBEDDINGS_PROVIDER=off
+```
+No embeddings, no extra service. Atlas and search use keyword mode.
+</TabItem>
+<TabItem label="openai_compatible">
+```ini
+SQ_EMBEDDINGS_PROVIDER=openai_compatible
+SQ_EMBEDDINGS_BASE_URL=https://api.openai.com/v1
+SQ_EMBEDDINGS_MODEL=text-embedding-3-small
+SQ_EMBEDDINGS_API_KEY=sk-...
+SQ_EMBEDDINGS_DIM=1024
+```
+Any `/v1/embeddings` endpoint: OpenAI, OpenRouter, vLLM, LM Studio, Ollama … `text-embedding-3-*`
+models are asked for exactly `SQ_EMBEDDINGS_DIM` dimensions.
+</TabItem>
+<TabItem label="local (Ollama)">
+```ini
+SQ_EMBEDDINGS_PROVIDER=local
+# defaults: SQ_EMBEDDINGS_BASE_URL=http://ollama:11434/v1  SQ_EMBEDDINGS_MODEL=mxbai-embed-large
+SQ_EMBEDDINGS_DIM=1024
+```
+Start the optional Ollama service and pull the model once:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml exec ollama ollama pull mxbai-embed-large
+```
+Ollama already running on the host? Use `SQ_EMBEDDINGS_BASE_URL=http://host.docker.internal:11434/v1`.
+</TabItem>
+<TabItem label="bedrock">
+```ini
+SQ_EMBEDDINGS_PROVIDER=bedrock
+AWS_BEDROCK_REGION=us-east-1
+# AWS credentials through the usual AWS_* variables or an instance profile
+```
+Amazon Titan Text Embeddings v2 through the `atlas_embed` stage. Optional — only if you already use AWS.
+</TabItem>
+</Tabs>
+
+## Vector size: `SQ_EMBEDDINGS_DIM`
+
+Every pgvector column is sized from `SQ_EMBEDDINGS_DIM` (default **1024**). It must equal what your
+model returns — e.g. 1024 for `mxbai-embed-large` / `bge-m3`, 768 for `nomic-embed-text`, 1536 for
+`text-embedding-3-small` at full size. A model that returns another size is rejected with a clear log
+line; nothing wrong-sized is ever stored.
+
+After changing the model or the size:
+
+```bash
+docker compose exec agent python -m tools.embeddings status    # configured size, column sizes, model's real size, rows embedded
+docker compose exec agent python -m tools.embeddings reindex   # resize columns, re-embed Atlas nodes
+```
+
+`reindex` accepts `--dim N`, `--project P`, `--limit N` and `--dry-run`. It (1) resizes every vector
+column (values of a resized column are cleared — vectors of different sizes cannot be compared),
+(2) re-embeds Atlas nodes with the current model, and (3) drops code-chunk rows without a vector so
+the next repository index re-embeds those files. It exits 1 if the configured model returns vectors
+of another size. Proven on pgvector: 1024 → 768 → 1024.
+
+## Keyword-only mode: the trade-offs
+
+| | Keyword (`off`) | Semantic |
+|---|---|---|
+| Setup | none | a provider + `SQ_EMBEDDINGS_DIM` |
+| Cost | free | embedding tokens (local: your hardware) |
+| Exact names, paths, routes, error strings | ✅ excellent | ✅ |
+| "Where is the auth handler?" (concept queries) | ⚠️ depends on naming | ✅ better |
+| Data leaves the machine | no | only with a remote provider |
+
+Keyword mode is a good default for small and well-named codebases and for air-gapped installs. Turn
+on `local` embeddings when concept queries matter and data must stay on the machine.

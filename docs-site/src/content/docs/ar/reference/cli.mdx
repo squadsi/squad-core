@@ -1,0 +1,81 @@
+---
+title: مرجع CLI
+description: bin/squad — تحدّث مع squad-core قيد التشغيل من الطرفية — وأدوات الإدارة على الخادم.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`bin/squad` عميل طرفية لـ squad-core قيد التشغيل. يحتاج Python 3 فقط (المكتبة القياسية)
+ويتواصل مع الـ API عبر `/api/chat/*` من خلال القناة المدمجة `web` — المحادثة نفسها التي
+تراها في Admin UI ← **Chat & Outbox**.
+
+## الخيارات العامة
+
+```text
+squad [--no-color] {admin,whoami,chat,run} ...
+```
+
+| الخيار / المتغير | المعنى |
+|---|---|
+| `--no-color` | مخرجات عادية. الألوان تُعطَّل أيضًا عند ضبط `NO_COLOR` أو عندما لا تكون المخرجات طرفية |
+| `SQUAD_URL` | عنوان الـ API الأساسي، الافتراضي `http://127.0.0.1:8000` |
+| `SQUAD_TOKEN` | رمز المدير (`ADMIN_WEB_TOKEN` أو رمز خدمة)؛ ويُقرأ أيضًا من `~/.config/squad/token` |
+| `SQUAD_OPERATOR` | بريد المشغّل عند وجود أكثر من مشغّل (اختياري) |
+| `NO_COLOR` | أي قيمة تعطّل الألوان |
+
+## `squad run`
+
+أرسل مهمة واحدة وتابعها: المراحل، والموافقات، وروابط طلبات الدمج.
+
+```bash
+squad run "<task>" [--repos a,b] [--wait 600] [--yes]
+```
+
+| الخيار | الافتراضي | المعنى |
+|---|---|---|
+| `task` | — | الطلب، بلغة عادية |
+| `--repos` | لا شيء | أسماء مشاريع / مستودعات مفصولة بفواصل لتحديد نطاق الطلب |
+| `--wait` | `600` | عدد الثواني للمتابعة قبل العودة |
+| `--yes` | معطّل | الإجابة عن كل بطاقة بخيارها الأساسي (السكربتات، CI) |
+
+يُجاب عن البطاقات بـ `[Y]` (الخيار الأساسي)، أو `n` (رفض / إلغاء)، أو `e` (تعديل — تكتب التغيير)
+أو رقم خيار. يُطبع كل رابط طلب دمج فور ظهوره (`🔀 PR: …`) ويُلخَّص في
+النهاية.
+
+## `squad chat`
+
+محادثة تفاعلية مع Squad؛ `Ctrl-D` للخروج. إجابات البطاقات نفسها كما في `run`.
+
+## `squad admin create`
+
+```bash
+squad admin create --email you@example.com [--name "You"]
+```
+
+ينشئ أول مشغّل (مالك مساحة العمل). متساوي الأثر (idempotent): المشغّل الموجود يُبلَّغ عنه،
+ولا يُكرَّر. مكافئ لـ `SQ_OPERATOR_EMAIL` في `.env`.
+
+## `squad whoami`
+
+يطبع المشغّل الذي يعمل الرمز باسمه (البريد، ومعرّف المستخدم، والدور، والمحادثة) بصيغة JSON.
+
+## أدوات الخادم
+
+تعمل هذه **داخل** حاوية الوكيل: `docker compose exec agent python -m <tool> …`
+
+| الأمر | ماذا يفعل |
+|---|---|
+| `tools.first_run check` | ما تبقّى للضبط؛ رمز الخروج 0 = كل مرحلة مطلوبة صالحة |
+| `tools.first_run preset list` · `show NAME` · `apply NAME` | [الإعدادات المسبقة للنماذج](/ar/models/presets/) |
+| `tools.first_run use-model --provider P --model M [--stages all]` | توجيه المراحل إلى نموذج واحد |
+| `tools.first_run admin-token [--name N] [--scope read\|super_admin\|webhook] [--expires-days D]` | إنشاء رمز محدود النطاق قابل للإلغاء (يُخزَّن تجزيئه فقط) |
+| `tools.first_run operator --email E [--name N]` | إنشاء مشغّل (مثل `squad admin create`) |
+| `tools.first_run github-install [--installation-id N]` | يسرد تثبيتات GitHub App الخاص بك؛ ومع المعرّف يربط أحدها بمساحة العمل |
+| `tools.embeddings status` | حجم المتجه المضبوط، وأحجام الأعمدة، والحجم الفعلي للنموذج، والصفوف المُضمَّنة |
+| `tools.embeddings reindex [--dim N] [--project P] [--limit N] [--dry-run]` | تغيير حجم أعمدة المتجهات وإعادة التضمين ([Atlas](/ar/guides/atlas/)) |
+| `tools.telemetry status\|preview\|enable\|disable\|send-now` | ضوابط [القياس عن بُعد](/ar/guides/telemetry/) والحمولة الدقيقة |
+
+<Aside type="tip">
+يتحقق `docs-site/scripts/docs-check.mjs` في CI من أن كل أمر وخيار في هذه الصفحة موجود في
+الكود.
+</Aside>

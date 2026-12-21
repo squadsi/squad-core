@@ -1,0 +1,92 @@
+# squad-core M4 — scripted e2e run, act-like (the commands of .github/workflows/e2e-mock.yml, empty volumes)
+# stack: docker-compose.yml + docker-compose.e2e.yml (internal network, mock model, local git host, builder)
+# no GitHub, no model key, no network at run time; the run FAILS unless the PR is VERIFIED
+
+## act-like run of .github/workflows/e2e-mock.yml on the build host 2026-12-21T07:04:35Z commit 1688960
+## volumes before: 0 sqe2e volume(s)
+## step: Build images (agent + builder)
+#42 [migrate] resolving provenance for metadata file
+#42 DONE 0.0s
+ builder  Built
+ migrate  Built
+## step: Scripted run (scripts/ci/e2e_mock.sh) — driver transcript:
+== 1. local git repo demo/api
+bare repo: /app/data/git/demo/api.git  default branch: main
+== 2. mock model as a keyless provider; every stage on it
+31 stages -> mock_local:mock-model
+== 3. operator + project
+operator operator@example.com (usr_b43e331a906c4716, role owner) created
+project: {'id': 'proj_a5260e3267e9'}
+== 4. squad run 'Add a GET /health endpoint that returns {"ok": true} and add a test for it (ref e2e-1797836724)' --repos demo-api --yes
+squad run as operator@example.com: 'Add a GET /health endpoint that returns {"ok": true} and add a test for it (ref e2e-1797836724)' on demo-api
+
+[07:05:26] squad> 📥 Got it — taking a look now...
+
+[07:05:27] squad> ✅ Got it — drafting your plan now. I'll send it here shortly.
+
+[07:05:29] squad> Here's my plan for: Add a GET /health endpoint that returns {"ok": true} and add a test for it
+🎯 Will change: demo-api (demo/api)
+
+I'll do 2 things:
+  1. 🛠️ Add GET /health
+     Done when: GET /health returns 200 {"ok": true}
+  2. 🧪 Test GET /health
+     Done when: python -m pytest -q passes.
+
+Reply ✅ to go, 📝 to tweak, or ❌ to cancel.
+
+---
+
+✅ Looks good — go
+📝 Tweak something
+❌ Cancel
+  answer: [Y] ✅ / [e] 📝 / [n] ❌
+  --yes: answering Y
+
+[07:05:29] squad> *Approve the whole plan?*
+Reply with more detail now — otherwise it auto-confirms in 7s.
+  ✅ Confirm — start the work
+  ❌ Back — keep things as they are
+
+[07:05:29] squad> 📝 Got it — one moment…
+
+[07:05:37] squad> ✅ On it — started
+
+[07:05:38] squad> ✅ Spec approved. Working through 2 todos. I'll send you the PR(s) as each todo completes.
+
+[07:05:38] squad> ⚙️ Step 1 of 2: Add GET /health
+
+GET /health returns 200 {"ok": true}
+
+[07:05:50] squad> ✅ Step 1 of 2
+
+[07:05:50] squad> ⚙️ Step 2 of 2: Test GET /health
+
+[07:06:00] squad> ✅ Step 2 of 2
+
+[07:06:05] squad> ⏳ Squad is still finishing this
+• local://demo/api/pull/1
+Squad is building and checking it and fixes whatever fails by itself; ✅ comes here when the PR is ready.
+  🔀 PR: local://demo/api/pull/1
+
+Pull requests:
+  local://demo/api/pull/1
+squad run exit 0 after 60s
+== 5. assertions
+PR #1 local://demo/api/pull/1 head=squadcode/20261221-070542-mock_short_name_omv5 base=main state=open draft=False sha=28bfc1484b title='Squad · Add GET /health (Demo-api)'
+scenario 'health_endpoint': 12 fixture answers: discovery, root_cause, spec, coverage_judge, plan, exec_write_app, exec_done_app, exec_done, exec_write_test, exec_done_test
+waiting up to 300s for Squad's build/test gate (builder) on PR #1 ...
+Squad's verdict on PR #1 after 55s: VERIFIED (ready for review: build + tests passed in the builder)
+PR header: > **✅ Ready for review — build verified** · opened by SquadCode
+gate evidence sg_build:proj_a5260e3267e9: {"at": "2026-12-21T07:06:07.476210+00:00", "tests": "green", "verdict": "green", "test_command": "python -m pytest -q -x"}
+gate evidence success_gate: {"status": "verified", "positive": true, "prs": [{"ci": "none", "sandbox": "green", "verdict": "green"}]}
+chat> ⏳ Squad is still finishing this | • local://demo/api/pull/1 | Squad is building and checking it and fixes whatever fails by itself; ✅ comes here when the PR is ready.
+diff vs base:
+  .gitignore           | 35 +++++++++++++++++++++++++++++++++++
+   app.py               |  9 +++++++++
+   tests/test_health.py | 18 ++++++++++++++++++
+   3 files changed, 62 insertions(+)
+independent check of the PR head: GET /health -> 200 {"ok": true}
+RESULT pr=yes outcome_line=yes verdict=VERIFIED test_in_pr=yes
+## scripted run exit 0 after 160s
+## volumes after teardown: 0 sqe2e volume(s)

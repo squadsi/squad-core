@@ -1,0 +1,75 @@
+---
+title: パイプライン
+description: 分析 → 計画 → 承認 → 実行 → PR → 検証 — すべてのリクエストが通過するステージです。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+バグ報告、機能追加、リファクタリングなど、すべてのリクエストは同じステージを通過します。各ステージには**ステージモデル**（[モデル](/ja/models/overview/)を参照）があり、状態が変わるたびに、依頼者の[チャネル](/ja/concepts/channels/)を通じてその人にメッセージが届きます。
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> generating: request
+  generating --> pending_approval: spec ready
+  generating --> generation_failed
+  pending_approval --> approved: ✅
+  pending_approval --> revising: 📝 tweak
+  revising --> pending_approval
+  pending_approval --> rejected: ❌
+  approved --> executing
+  executing --> completed: verified
+  executing --> completed_unverified: no proof
+  executing --> partial_success
+  executing --> failed
+  completed --> [*]
+```
+
+## 1. イングレス
+
+CLI、Admin UIのチャット、webhook／チャットアドオンは、すべて1つの関数`channels.inbound.submit()`を通じて送信します。短いリクエストは**light**ステージによって分類され（質問、タスク、フォローアップ）、タスクはセッションを開始します。
+
+## 2. 分析
+
+プロジェクトのリポジトリのチェックアウトと[Atlas](/ja/concepts/atlas/)インデックス（シンボル、ルート、スキーマ、リポジトリ間のリンク）に対して、読み取り専用で根拠に基づいた調査（`v2/agents/discovery/`、`v2/agents/diagnosis/`）を行います。バグの場合は、何かを計画する前に、診断によって根本原因を特定します。
+
+## 3. 計画（仕様）
+
+`v2/agents/spec_generator.py`が**仕様**（spec）を作成します。ToDo、どのプロジェクトを**編集**し、どれを**参照**のみとするか、そしてToDoごとの受け入れ基準（「Done when …」）を含みます。バリデーター（`v2/validators/*`）と**意図カバレッジジャッジ**の結果は1つの判定にまとめられます — 計画をそのまま出すか、修正するか、またはあなたに確認の質問を**1つだけ**行うかのいずれかです。
+
+<Aside>
+テストファイルは**テストToDo**によってのみ書かれます。テストが必要な場合は、そう伝えてください（「… and add a test for it」のように）。すると計画に🧪 ToDoが含まれ、PRにもテストが含まれます。
+</Aside>
+
+## 4. 承認
+
+計画はカードとして届きます：✅ *Looks good — go*（問題なし — 実行）· 📝 *Tweak something*（一部を調整）· ❌ *Cancel*（キャンセル）。人間が承認するまで、ブランチには何も書き込まれません。[承認とカード](/ja/concepts/approvals/)を参照してください。
+
+## 5. 実行
+
+`v2/orchestration/spec_pipeline_v2.py`が各ToDoを進めます。ToDoごとの短い計画、次にツールループ（読み取り／書き込み／実行 — **gitなし**。gitはフレームワークが管理します）、そしてToDoごとのチェックです。リポジトリをまたぐ作業は依存関係グラフによって順序付けられ、リポジトリ間の[コントラクト](/ja/concepts/projects/#コントラクトチェック)が強制されます。
+
+コード以外のステップ（DNS、クラウドコンソール、シークレット）は**manual**（手動）に分類されます。実行されることはなく、正確な手順とともに 🛠 *Manual step*（手動ステップ）として表示されます。
+
+## 6. プルリクエスト
+
+`pr_lifecycle/`と`githost/`が、ブランチ、コミット、そしてエビデンス（何が変わったか、どのチェックが実行されたか）付きの**ドラフト**プルリクエストを作成します。GitHubホストでは実際のPRになり、[ローカルgitホスト](/ja/guides/self-hosting/#オフラインエアギャップ環境)ではローカルの記録（`local://owner/repo/pull/N`）になります。
+
+## 7. 検証
+
+ビルド＋テストゲートは、サンドボックス化された**ビルダー**で実行されます。ゲートに合格した場合にのみ、PRはドラフトを脱します（「✅ Ready for review — build verified」）。合格しなかった場合はドラフトのまま残り、その理由を示します。[検証とビルダー](/ja/concepts/verification/)を参照してください。
+
+## リカバリー
+
+`v2/recovery_agent.py`は、ワーカーの再起動時に処理中だったセッションを再開するか、正直に失敗として扱います。黙って「進行中」のまま放置されるものはありません。
+
+## 最終状態
+
+| 状態 | 意味 |
+|---|---|
+| `completed` | すべてのToDoが完了し、PRが検証済み |
+| `completed_unverified` | 完了したが、修正を証明できなかった（PRに理由を記載） |
+| `partial_success` | 一部のToDoは完了、一部は失敗 — 各失敗は一度だけ列挙 |
+| `no_changes_needed` | コードがすでに要求どおりに動作している |
+| `failed` · `generation_failed` | 完了できなかった／計画を作成できなかった |
+| `cancelled` · `rejected` · `expired` | あなたが停止した、または承認の期限が切れた |

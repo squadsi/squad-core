@@ -1,0 +1,30 @@
+{
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "GET",
+      "path": "/api/report/granted/{certificateId}"
+    },
+    "id": "grey_ts_local_url_replace",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "MATCH",
+  "id": "grey_ts_local_url_replace",
+  "kind": "",
+  "note": "",
+  "partial": {},
+  "stack": "angular-react"
+}

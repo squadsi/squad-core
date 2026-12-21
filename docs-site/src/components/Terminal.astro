@@ -1,0 +1,64 @@
+---
+// A terminal window that replays the real scripted e2e transcript
+// (docs/examples/e2e-mock-transcript.txt) line by line. CSS only.
+interface Props { title?: string }
+const { title = 'squad run — mock model, local git host' } = Astro.props;
+const lines: [string, string][] = [
+	['cmd', '$ bin/squad run "Add a GET /health endpoint that returns {\"ok\": true} and add a test for it" --repos demo-api --yes'],
+	['out', "I'll do 2 things:"],
+	['out', '  1. 🛠️ Add GET /health        Done when: GET /health returns 200 {"ok": true}'],
+	['out', '  2. 🧪 Test GET /health       Done when: python -m pytest -q passes.'],
+	['dim', '  --yes: answering Y'],
+	['ok', '[07:05:38] squad> ✅ Spec approved. Working through 2 todos.'],
+	['ok', '[07:05:50] squad> ✅ Step 1 of 2'],
+	['ok', '[07:06:00] squad> ✅ Step 2 of 2'],
+	['pr', '  🔀 PR: local://demo/api/pull/1'],
+	['ok', "Squad's verdict on PR #1 after 55s: VERIFIED (ready for review: build + tests passed in the builder)"],
+];
+---
+<figure class="sq-term" aria-label={title}>
+	<div class="sq-term-bar" aria-hidden="true"><i></i><i></i><i></i><span>{title}</span></div>
+	<pre dir="ltr">{lines.map(([k, t], i) => <span class={`l l-${k}`} style={`--d:${i}`}>{t + '\n'}</span>)}</pre>
+</figure>
+
+<style>
+	.sq-term {
+		margin: 0;
+		border-radius: 14px;
+		overflow: hidden;
+		border: 1px solid #2e2924;
+		background: #110f0d;
+		box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.6);
+		direction: ltr;
+	}
+	.sq-term-bar {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		padding: 10px 12px;
+		background: #191612;
+		border-bottom: 1px solid #26211c;
+		font: 500 0.72rem/1 'Inter Variable', sans-serif;
+		color: #968c82;
+	}
+	.sq-term-bar i { width: 10px; height: 10px; border-radius: 50%; background: #3a332c; }
+	.sq-term-bar span { margin-inline-start: 8px; }
+	.sq-term pre {
+		margin: 0 !important;
+		padding: 14px 16px !important;
+		background: transparent !important;
+		border: 0 !important;
+		font: 0.76rem/1.65 'JetBrains Mono Variable', ui-monospace, monospace;
+		color: #e6dfd6;
+		white-space: pre-wrap;
+		word-break: break-word;
+		text-align: left;
+	}
+	.l { opacity: 0; animation: sq-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; animation-delay: calc(var(--d) * 0.45s + 0.3s); }
+	.l-cmd { color: #fbf7f2; }
+	.l-dim { color: #857a70; }
+	.l-ok { color: #8fd3a8; }
+	.l-pr { color: #ff8a63; }
+	@keyframes sq-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+	@media (prefers-reduced-motion: reduce) { .l { opacity: 1; animation: none; } }
+</style>

@@ -1,0 +1,6 @@
+{
+ "_comment": "English phrases allowed verbatim inside translated pages: quoted product output and UI labels (the product UI is English). docs-check flags 7-word English sentence runs copied from the English page unless they are part of one of these phrases.",
+ "phrases": [
+  "deepseek_direct/deepseek-v4-flash does not support … Pick a model that has it for this stage"
+ ]
+}

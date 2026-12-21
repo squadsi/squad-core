@@ -1,0 +1,66 @@
+---
+title: 模型与提供商
+description: 为任意提供商自带密钥，每个阶段一个模型，没有隐藏的回退。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+squad-core通过[litellm](https://github.com/BerriAI/litellm)并使用**你的**提供商密钥来执行每一次模型调用。它**不附带默认模型**：在你选定模型之前，每个阶段都会以明确的“pick a preset”（请选择预设）错误失败。
+
+## 阶段与层级
+
+流水线包含约30个**阶段**（planning、spec_generation、execution、classification、atlas_summary……）。每个阶段属于一个**层级**：
+
+| 层级 | 必需 | 需要 | 示例阶段 |
+|---|---|---|---|
+| `reasoning` | 是 | 工具调用 | planning、analysis、spec_generation、discovery、validation |
+| `coding` | 是 | 工具调用 | execution、bug_fix、refactor、ci_setup、exploration |
+| `light` | 是 | — | classification、routing、摘要、clarification、atlas_summary / glossary / clustering |
+| `vision` | 否 | 图像 | visual_review（仅当预设设置了它时） |
+
+[预设](/zh-cn/models/presets/)将每个层级映射到一个模型。之后你可以在Admin UI → **Models**中微调任意单个阶段。唯一的事实来源是`stage_model_config`表：每个阶段一条按优先级排序的链，由`v2/stage_models.py`解析。
+
+## 提供商（自带密钥）
+
+密钥保存在环境变量中；数据库只存储变量的**名称**。
+
+| 提供商id | 类型 | 密钥变量 |
+|---|---|---|
+| `openai_direct` | openai_compatible | `OPENAI_API_KEY` |
+| `anthropic_api` | anthropic_direct | `ANTHROPIC_API_KEY` |
+| `deepseek_direct` | openai_compatible | `DEEPSEEK_API_KEY` |
+| `moonshot_direct`（Kimi） | openai_compatible | `MOONSHOT_API_KEY` |
+| `zhipu_direct`（GLM） | openai_compatible | `ZHIPU_API_KEY` |
+| `xai_direct`（Grok） | openai_compatible | `XAI_API_KEY` |
+| `openrouter` | openai_compatible | `OPENROUTER_API_KEY` |
+| `local_openai`（Ollama / vLLM / LM Studio） | openai_compatible | 无 |
+| `bedrock` / `bedrock_mantle` | AWS Bedrock | AWS凭证——在你启用之前处于**禁用**状态 |
+
+在Admin UI → **Models → Providers → Add**中添加你自己的提供商：类型为`openai_compatible`（任何OpenAI风格的端点）、`anthropic_direct`或`bedrock`；填写API base；以及保存密钥的环境变量名称（无需密钥的本地服务器填`NONE`）。**Test**会发送一个很小的提示词，并报告延迟和token数。
+
+<Aside type="tip" title="AWS是可选的">
+squad-core的任何部分都不需要AWS。Bedrock提供商是为已经在使用Bedrock的团队准备的，在操作员开启之前一直处于禁用状态。
+</Aside>
+
+## 没有隐藏的回退
+
+| 情况 | 结果 |
+|---|---|
+| 阶段没有模型 | `ModelNotConfigured`，并附带提示（“pick a preset …”） |
+| 模型的密钥变量未设置 | 明确的错误，并指出该变量名 |
+| 模型缺少所需的能力 | `ModelCapabilityMissing`（参见[能力](/zh-cn/models/capabilities/)） |
+| 调用失败 | 该步骤如实失败——不会悄悄替换 |
+
+回退需要**主动启用**：
+
+- 在Admin UI → **Models**中向某个阶段的链添加更多模型，并设置`SQ_MODEL_FALLBACK=on`，让解析器在失败或缺少密钥时沿着链继续尝试；
+- `SQ_CROSS_MODEL_RETRY=on`会在链中的下一个模型上重试失败的步骤；
+- `SQ_DEFAULT_MODEL` + `SQ_DEFAULT_MODEL_PROVIDER`为没有配置行的阶段设置一个显式的默认值。
+
+## 一个模型处理所有阶段
+
+如果只是快速试用，可以让每个阶段都指向同一个模型：
+
+```bash
+docker compose exec agent python -m tools.first_run use-model --provider deepseek_direct --model deepseek-v4-flash
+```

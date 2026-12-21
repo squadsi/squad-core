@@ -1,0 +1,32 @@
+---
+title: Atlas 코드 인덱스
+description: 분석과 계획의 근거가 되는 코드베이스 지도입니다.
+---
+
+**Atlas**는 squad-core가 저장소를 색인한 인덱스입니다. 분석과 계획 단계가 이를 읽기 때문에 계획은
+추측이 아니라 실제로 존재하는 코드(실제 심볼, 실제 라우트, 실제 테이블)에 근거합니다.
+
+## 담고 있는 내용
+
+- **노드** — `file`, `function`, `class`, `endpoint`, `route`, `caller`, `db_table`, `db_query`,
+  `env_var`, `config`이며, 각각 파일, 줄 범위, 시그니처를 가집니다. 추출기는
+  Python, TypeScript / JavaScript, C#용이 있습니다.
+- **링크** — `imports`, `calls`, `extends`, `endpoint_reads_table`, `endpoint_writes_table`,
+  `shares_table`, 그리고 저장소 간 링크인 `frontend_calls_endpoint`(웹 클라이언트가 다른 저장소의
+  API 라우트를 호출하는 경우)입니다.
+- **요약** — 모듈과 프로젝트에 대한 짧은 설명, 도메인 용어 **용어집**,
+  **주제 클러스터**이며, light 티어 단계 모델인 `atlas_summary`,
+  `atlas_glossary`, `atlas_clustering`이 작성합니다.
+- **벡터**(선택 사항) — 시맨틱 검색용 임베딩이며, pgvector에 저장됩니다.
+
+## 검색 모드
+
+| 모드 | 필요 조건 | 강점 |
+|---|---|---|
+| **키워드**(기본값) | 없음 | 정확한 이름, 경로, 라우트, 오류 문자열 |
+| **시맨틱** | 임베딩 프로바이더 | "인증 핸들러는 어디에 있나요?" 같은 모호한 개념 |
+
+임베딩은 기본적으로 **꺼져** 있습니다(`SQ_EMBEDDINGS_PROVIDER=off`). Atlas와 검색은 추가 서비스나 클라우드 계정 없이
+키워드 모드로 작동합니다. 시맨틱 검색 켜기, 프로바이더 선택
+(모든 OpenAI 호환 엔드포인트, 로컬 Ollama 또는 Bedrock), 벡터 크기 변경은
+[Atlas 심층 가이드](/ko/guides/atlas/)에서 다룹니다.

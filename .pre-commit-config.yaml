@@ -1,0 +1,64 @@
+# SquadCode — pre-commit hooks
+# Install: pip install pre-commit detect-secrets && pre-commit install
+# Run manually: pre-commit run --all-files
+
+repos:
+  # ── Secret detection — blocks commits with leaked credentials ──────
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        args: [--baseline, .secrets.baseline]
+        exclude: |
+          (?x)^(
+            ecosystem\.json|
+            .*\.env\.example|
+            ecosystem\.example\.json|
+            docs/.*|
+            services/agent/api/github_app\.py|
+            services/agent/projects/.*|
+            # Built/minified/generated frontend artifacts — NOT source, never
+            # hold creds, but their minified code (input type="password") and
+            # hash-filled caches (.tsbuildinfo) trip the keyword + high-entropy
+            # heuristics forever. Exclude all build output.
+            services/agent/admin/static/.*|
+            .*/node_modules/.*|
+            .*\.min\.(js|css)|
+            .*\.tsbuildinfo|
+            apps/.*/dist/.*|
+            apps/.*/build/.*
+          )$
+
+  # ── General hygiene ────────────────────────────────────────────────
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+        exclude: |
+          (?x)^(
+            ecosystem\.json|
+            .*tsconfig.*\.json|
+            services/agent/admin/dashboard/.*tsconfig.*
+          )$
+      - id: check-merge-conflict
+      - id: detect-private-key
+        exclude: |
+          (?x)^(
+            ecosystem\.json|
+            .*\.env\.example|
+            ecosystem\.example\.json|
+            docs/.*|
+            services/agent/api/github_app\.py
+          )$
+
+  # ── Python linting — blocks commits with new lint errors ───────────
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.3.0
+    hooks:
+      - id: ruff
+        args: [--fix]    # auto-fix what it can; fail if unfixable errors remain
+        files: ^services/agent/.*\.py$
+        exclude: ^services/agent/\.venv/

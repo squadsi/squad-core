@@ -1,0 +1,50 @@
+---
+title: コントリビューション
+description: 開発環境のセットアップ、オフラインのエンドツーエンド実行、すべてのプルリクエストが従うルール。
+---
+
+squad-core は [squadsi/squad-core](https://github.com/squadsi/squad-core) で公開開発されています。質問やアイデアは [Discussions](https://github.com/squadsi/squad-core/discussions) へ、バグは [Issues](https://github.com/squadsi/squad-core/issues) へお寄せください。
+行動規範（Contributor Covenant 2.1、[`CODE_OF_CONDUCT.md`](https://github.com/squadsi/squad-core/blob/main/CODE_OF_CONDUCT.md)）をお読みください。
+
+## 開発環境のセットアップ
+
+```bash
+cp .env.example .env                       # secrets + a model key, or use the mock model
+docker compose --profile builder up -d --build
+```
+
+ユニットテストとリント（`services/agent` から実行）：
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install --no-deps --require-hashes -r requirements-test.lock
+pytest -q -m "not integration and not e2e"
+ruff check .
+```
+
+オフラインでのエンドツーエンド実行（モックモデル、ローカル git ホスト、ビルダー。最後に**検証済み**の PR ができます）：
+
+```bash
+scripts/ci/e2e_mock.sh            # KEEP=1 leaves the stack up
+```
+
+Admin UI（`apps/admin`）：`npm ci && npm test && npm run build`。ドキュメント（`docs-site`）：
+`npm ci && npm run check && npm run build`。
+
+有料のモデル呼び出しは不要です。`scripts/dev/mock_openai.py` は OpenAI 互換のモックで、`scripts/dev/scenarios/` にスクリプト化されたシナリオがあります。
+
+## すべてのプルリクエストのルール
+
+1. **顧客データを含めない** — `scripts/ci/check_denylist.sh` が顧客名、ドメイン、アカウント ID をブロックします。フィクスチャには `acme` / `example` を使ってください。
+2. **シークレットを含めない** — すべての push で gitleaks が実行されます（`.gitleaks.toml`）。テストには明らかな偽の値を使ってください。
+3. **隠れたモデルのフォールバックを作らない** — モデル、キー、機能が欠けている場合は、明確なエラーで失敗させます。
+4. **コアはセルフホスト可能に保つ** — コアはアドオンやホスト型専用のサービスをインポートしてはならず、チャットプラットフォームの名前を出してはならず、人とのやり取りは `channels.ChannelAdapter` を通じてのみ行います。
+5. **ラチェット** — god モジュールのサイズ、無言の except、フラグレジストリはラチェットで管理されています
+   （`tests/test_code_ratchets.py`）。新しい `SQ_*` フラグは `flags/registry.json` に追加し、握りつぶしたエラーはログに記録します。
+6. **ドキュメントはコードと一致させる** — ドキュメントに記載された環境変数、CLI コマンド、リンクが存在しない場合、`docs-site/scripts/docs-check.mjs` が失敗します。
+
+## コントリビューターライセンス契約
+
+すべてのコントリビューターは squad-core コントリビューターライセンス契約（[`CLA.md`](https://github.com/squadsi/squad-core/blob/main/CLA.md)）に一度だけ署名します。最初の pull request で CLA ボットが文書へのリンクを投稿するので、ボットが示す文で返信すれば署名となり、チェックが緑になります。雇用主のためにコントリビュートする場合は、会社も同じ文書の Part B（法人 CLA）に署名します。理由と意味：[ライセンス](/ja/project/license/)。
+
+squad-core のライセンサーは **Nurettin Yasin**（squadsi）です。CLA はライセンサーである同氏と結びます。権利は将来、squadsi プロジェクトの後継となる法人に移転されることがあります。

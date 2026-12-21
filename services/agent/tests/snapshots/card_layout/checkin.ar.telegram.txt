@@ -1,0 +1,18 @@
+<RLM><b>🧭 قبل الهدف 4</b>
+<RLM><FSI>Funnels<PDI> · الهدف 4
+
+<RLM><b>شو صار:</b>
+<RLM>• الهدف: <FSI>Publish a funnel<PDI>
+<RLM>• قسمته لـ2 خطوات.
+<RLM>• شو تغيّر عن الخطة: <FSI>the publish step moved before the preview step<PDI>.
+
+<RLM><b>الخطوات:</b>
+<RLM>• <FSI>Publish endpoint in Backend V1<PDI>
+<RLM>• <FSI>Publish button in the builder<PDI>
+
+<RLM><b>💡 توصيتي:</b>
+<RLM>إذا ما تغيّر شي عندك، اكبس ✅ يلا.
+
+<RLM><b>اختياراتك:</b>
+<RLM>✅ يلا — ببلّش الهدف بهالخطوات
+<RLM>✏️ تعديل — قلّي شو تغيّر وبعيد تقسيم الهدف

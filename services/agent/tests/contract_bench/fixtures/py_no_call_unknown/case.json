@@ -1,0 +1,30 @@
+{
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "GET",
+      "path": "/api/short-courses"
+    },
+    "id": "list_short_courses",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "UNKNOWN",
+  "id": "py_no_call_unknown",
+  "kind": "",
+  "note": "consumer changed only a schema; the call (if any) is outside the diff",
+  "partial": {},
+  "stack": "python-consumer"
+}

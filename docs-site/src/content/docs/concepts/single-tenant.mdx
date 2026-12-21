@@ -1,0 +1,19 @@
+---
+title: Single-tenant model
+description: One install, one organisation — what that means for data, people and projects.
+---
+
+One squad-core install serves **one organisation**. All data lives in a single workspace,
+`tenant_default`, created by the migrations.
+
+- **Operators** are the people who run Squad. The first operator (`SQ_OPERATOR_EMAIL` on boot, or
+  `bin/squad admin create --email …`) owns the workspace: they approve plans, answer questions and
+  see every project.
+- **Admin access** is the static `ADMIN_WEB_TOKEN`, a scoped revocable token
+  (`python -m tools.first_run admin-token --name me` — only its hash is stored), or OAuth
+  super-admins listed in `SQ_SUPER_ADMIN_EMAILS` (no default).
+- **Isolation between teams** = separate installs. Each has its own database, keys and builder.
+
+The database keeps its multi-tenant columns (`tenant_id`) and row-level-security policies, so data
+stays compatible with the hosted product — they are simply always `tenant_default`
+(`SQ_DEFAULT_TENANT_ID`).

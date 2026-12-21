@@ -1,0 +1,38 @@
+{
+  "atlas": {
+    "proj_prod": [
+      [
+        "GET",
+        "/v1/courses"
+      ]
+    ]
+  },
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "POST",
+      "path": "/v1/mylecturecards"
+    },
+    "id": "grey_cs_route_preexisting_atlas_gap",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "MATCH",
+  "id": "grey_cs_route_preexisting_atlas_gap",
+  "kind": "",
+  "note": "",
+  "partial": {},
+  "stack": "dotnet"
+}

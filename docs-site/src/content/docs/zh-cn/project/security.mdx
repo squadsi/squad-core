@@ -1,0 +1,35 @@
+---
+title: 安全
+description: 如何报告漏洞、哪些内容在范围内，以及 squad-core 如何保障安全。
+---
+
+## 报告漏洞
+
+**不要为安全问题创建公开的 issue、讨论或拉取请求。** 请私下报告：
+
+1. **GitHub 私密漏洞报告**——在仓库中选择[*Security → Report a vulnerability*](https://github.com/squadsi/squad-core/security/advisories/new)。
+2. **电子邮件**——[`SECURITY.md`](https://github.com/squadsi/squad-core/blob/main/SECURITY.md)中的安全联系人（可按需提供 PGP）。
+
+请说明受影响的内容（组件、版本/commit）、影响和前提条件、复现步骤，以及你建议的修复方案。
+
+| 步骤 | 目标时间 |
+|---|---|
+| 确认收到 | 2 个工作日内 |
+| 初步评估 | 5 个工作日内 |
+| 修复严重/高危问题 | 通常在 30 天内 |
+| 公开通告 | 修复版本发布后，与你协调发布 |
+
+我们欢迎善意的研究：只测试你自己的安装、不访问他人数据，并给予合理的修复时间（默认 90 天）——我们不会采取法律行动，并会致谢报告者，除非你另有要求。
+
+## 范围
+
+范围内：agent API 和 worker（`services/agent`）、builder（`services/builder`）、Admin UI
+（`apps/admin`）、CLI（`cli/`）、compose 文件和迁移。范围外：第三方模型提供商、你自己的基础设施、流量型拒绝服务攻击、需要已被攻破的主机或恶意操作员才能成立的发现。squad-core 尚处于 1.0 之前：只有最新的`main`/发布版本会获得修复。
+
+## squad-core 如何保障安全
+
+- **管理员访问**——`ADMIN_WEB_TOKEN`或有作用域、可撤销的服务令牌（只存储 SHA-256）；管理员会话是用`ADMIN_JWT_SECRET`签名的短期 JWT；没有默认的超级管理员。
+- **端口**——每个 compose 端口都绑定到`127.0.0.1`。
+- **密钥**——模型密钥保存在环境变量中；Squad 只存储它们的名称。每次推送都运行 gitleaks。
+- **Builder 沙箱**——降权 uid、无附加组、环境变量白名单、cwd 限定、超时、默认不挂载 Docker socket（[Builder 与安全](/zh-cn/guides/builder-security/)）。
+- **没有隐藏的模型回退**，**遥测默认关闭**（[遥测](/zh-cn/guides/telemetry/)）。

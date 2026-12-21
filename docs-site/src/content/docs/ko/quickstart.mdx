@@ -1,0 +1,116 @@
+---
+title: 빠른 시작
+description: 새로 클론한 저장소에서 첫 풀 리퀘스트까지, 명령 다섯 개면 충분합니다.
+---
+
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+**요구 사항:** Compose v2가 포함된 Docker, 약 15 GB의 여유 디스크 공간(빌더 이미지가 약 6 GB입니다),
+그리고 모델 API 키 하나 — 또는 로컬 모델 서버가 필요합니다. `bin/squad` 클라이언트는 호스트에 `python3`만 있으면 되고, 시크릿은 `openssl`로 생성합니다.
+
+## 다섯 개의 명령
+
+<Steps>
+
+1. 저장소를 클론합니다.
+
+   ```bash
+   git clone https://github.com/squadsi/squad-core.git && cd squad-core
+   ```
+
+2. `.env`를 만들고 시크릿 네 개, 모델 키 하나, 운영자, git 호스트를 입력합니다.
+
+   ```bash
+   cp .env.example .env && $EDITOR .env
+   ```
+
+   | 변수 | 값 |
+   |---|---|
+   | `ADMIN_WEB_TOKEN` | `openssl rand -hex 32` |
+   | `ADMIN_JWT_SECRET` | `openssl rand -hex 32`(토큰과 다른 값) |
+   | `POSTGRES_PASSWORD` | `openssl rand -hex 32` |
+   | `SQ_BUILDER_TOKEN` | `openssl rand -hex 24` |
+   | 모델 키 하나 | 예: `cheapest` 프리셋의 경우 `DEEPSEEK_API_KEY` |
+   | `SQ_OPERATOR_EMAIL` | `you@example.com` — 부팅 시 생성되는 첫 번째 운영자 |
+   | git 호스트 | GitHub App(`GITHUB_APP_*`), 또는 오프라인 체험용 `SQ_GIT_HOST=local` |
+
+3. 샌드박스 빌더를 포함해 스택을 빌드하고 시작합니다.
+
+   ```bash
+   docker compose --profile builder up -d --build
+   ```
+
+4. 모델 프리셋을 선택합니다(모든 단계에 사용 가능한 모델이 지정될 때까지 설정이 완료되지 않습니다).
+
+   ```bash
+   docker compose exec agent python -m tools.first_run preset apply cheapest
+   ```
+
+   `cheapest`는 모든 단계에 DeepSeek을 사용하므로 `DEEPSEEK_API_KEY` 하나만 있으면 됩니다
+   ([모든 프리셋](/ko/models/presets/)). GitHub App을 쓴다면 설치도 연결하세요. 첫 번째 명령은
+   App의 설치 목록을 보여 주고, 두 번째 명령은 그중 하나를 연결합니다
+   ([자세히](/ko/guides/self-hosting/#github-연결)).
+
+   ```bash
+   docker compose exec agent python -m tools.first_run github-install
+   docker compose exec agent python -m tools.first_run github-install --installation-id N
+   ```
+
+5. 첫 번째 작업을 보냅니다.
+
+   ```bash
+   SQUAD_TOKEN=<ADMIN_WEB_TOKEN> bin/squad run "Add a GET /health endpoint" --repos my-api
+   ```
+
+</Steps>
+
+`bin/squad run`은 계획을 보여 주고, `[Y/n/e]`로 확인을 요청한 뒤, 작업 진행을 따라가며 풀 리퀘스트 링크를 출력합니다.
+
+<Aside type="note" title="먼저 프로젝트를 등록하십시오">
+`my-api`는 **프로젝트**입니다. 5단계 전에 Admin UI(**Projects**) 또는 API로 저장소를 한 번
+등록하십시오.
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/projects \
+  -H "X-Admin-Token: $ADMIN_WEB_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name": "my-api", "repos": {"api": "you/my-api"}, "workspace_id": "default"}'
+```
+</Aside>
+
+## 설치 확인
+
+| 항목 | 위치 |
+|---|---|
+| API 헬스 | [http://localhost:8000/health](http://localhost:8000/health) 및 [http://localhost:8000/ready](http://localhost:8000/ready) |
+| 설정 체크리스트(시크릿 없음) | [http://localhost:8000/api/setup/status](http://localhost:8000/api/setup/status) |
+| Admin UI | [http://localhost:3002/ops](http://localhost:3002/ops) — `ADMIN_WEB_TOKEN`으로 로그인한 뒤 **Setup**에서 시작합니다 |
+| 남은 작업 | `docker compose exec agent python -m tools.first_run check`(종료 코드 0 = 준비 완료) |
+
+## 먼저 오프라인으로 사용해 보기
+
+요청 → 계획 → 승인 → 코드 + 테스트 → **검증된(VERIFIED)** 풀 리퀘스트로 이어지는 전체 루프는 스크립트로 작성된 모의 모델과
+로컬 git 호스트를 사용하므로 네트워크, GitHub, 모델 키 없이도 실행됩니다. CI가 모든 변경마다 실행하는 것도
+바로 이 실행입니다.
+
+<Tabs>
+<TabItem label="sudo 없이 Docker 사용">
+```bash
+scripts/ci/e2e_mock.sh
+```
+</TabItem>
+<TabItem label="sudo로 Docker 사용">
+```bash
+DOCKER="sudo docker" DOCKER_COMPOSE="sudo docker compose" scripts/ci/e2e_mock.sh
+```
+</TabItem>
+</Tabs>
+
+실행은 `RESULT pr=yes … verdict=VERIFIED`로 끝납니다. `KEEP=1`을 지정하면 스택(compose 프로젝트
+`sqe2e`)이 계속 실행되므로 Admin UI를 열어 확인할 수 있습니다.
+
+## 다음 단계
+
+- [적합한 프리셋 선택하기](/ko/models/presets/) — 또는 모든 단계를 하나의 모델로 지정합니다.
+- GitHub App으로 [GitHub 연결하기](/ko/guides/self-hosting/#github-연결).
+- [Admin UI 둘러보기](/ko/guides/admin-ui/).
+- 초록색 PR을 신뢰하기 전에 [검증이 작동하는 방식](/ko/concepts/verification/)을 읽어 보십시오.

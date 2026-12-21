@@ -1,0 +1,22 @@
+---
+title: Atlas代码索引
+description: 为分析和规划提供依据的代码库地图。
+---
+
+**Atlas**是squad-core对你的仓库建立的索引。分析和规划都会读取它，使计划建立在真实存在的代码之上——真实的符号、真实的路由、真实的数据表——而不是靠猜测。
+
+## 包含的内容
+
+- **节点** — `file`、`function`、`class`、`endpoint`、`route`、`caller`、`db_table`、`db_query`、`env_var`和`config`，每个节点都带有所在文件、行范围和签名。目前提供Python、TypeScript / JavaScript和C#的提取器。
+- **链接** — `imports`、`calls`、`extends`、`endpoint_reads_table`、`endpoint_writes_table`、`shares_table`，以及跨仓库的`frontend_calls_endpoint`（Web客户端调用另一个仓库中的API路由）。
+- **摘要** — 模块和项目的简短描述、领域术语**词汇表**以及**主题聚类**，由light层级的阶段模型`atlas_summary`、`atlas_glossary`和`atlas_clustering`编写。
+- **向量**（可选）— 用于语义搜索的向量嵌入，存储在pgvector中。
+
+## 搜索模式
+
+| 模式 | 需要 | 擅长 |
+|---|---|---|
+| **关键词**（默认） | 无 | 精确的名称、路径、路由、错误字符串 |
+| **语义** | 一个向量嵌入提供商 | “认证处理程序在哪里？”、模糊的概念 |
+
+向量嵌入默认**关闭**（`SQ_EMBEDDINGS_PROVIDER=off`）：Atlas和搜索在关键词模式下工作，不需要额外的服务，也不需要云账号。开启语义搜索、选择提供商（任何兼容OpenAI的端点、本地Ollama或Bedrock）以及修改向量维度，请参见[深入了解Atlas](/zh-cn/guides/atlas/)。

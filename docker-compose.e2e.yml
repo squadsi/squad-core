@@ -1,0 +1,78 @@
+# squad-core — scripted end-to-end run with a MOCK model and a LOCAL git host.
+#
+#   scripts/ci/e2e_mock.sh            # builds, boots, runs the scenario, asserts, tears down
+#
+# No network at run time (the stack's network is internal), no GitHub, no paid
+# model: every model call goes to scripts/dev/mock_openai.py with the scenario
+# fixtures in scripts/dev/scenarios/, every repo is a bare git repo in the
+# `gitroot` volume (githost.local) and a pull request is a JSON record next to it.
+# The agent code is mounted from the checkout (no image rebuild per change).
+
+x-e2e-env: &e2e-env
+  SQ_GIT_HOST: "local"
+  SQ_LOCAL_GIT_ROOT: "/app/data/git"   # /app/data is owned by the app user, so the volume is too
+  SQ_CHANNELS: "web,log"
+  WORKSPACES_PATH: "/app/data/workspaces"   # code is mounted read-only at /src; /app/data is the app user's volume
+  WORKSPACES_ROOT: "/app/data/exec"
+  BUILDER_URL: "http://builder:8500"       # build/test gate runs in the sandboxed builder (shared volume below)
+  SQ_BUILDER_TOKEN: "${SQ_BUILDER_TOKEN:?set SQ_BUILDER_TOKEN (scripts/ci/e2e_mock.sh generates one)}"
+  SQUADCODE_ENV: "test-e2e"
+  PYTHONDONTWRITEBYTECODE: "1"
+
+services:
+  mock:
+    image: squad-core/agent:local
+    command: ["python", "/m/mock_openai.py", "--port", "18080", "--log", "/tmp/mock.log",
+              "--scenario", "/m/scenarios/${SQ_E2E_SCENARIO:-health_endpoint}.json", "--dump-dir", "/tmp"]
+    volumes:
+      - ./scripts/dev:/m:ro
+    restart: "no"
+
+  migrate:
+    working_dir: /src
+    volumes:
+      - ./services/agent:/src:ro
+
+  agent:
+    working_dir: /src
+    environment:
+      <<: *e2e-env
+      DISABLE_BACKGROUND_WORKERS: "true"
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+    volumes:
+      - ./services/agent:/src:ro
+      - ./cli:/opt/squad-cli:ro
+      - ./scripts:/opt/squad-scripts:ro
+      - gitroot:/app/data
+    depends_on:
+      mock:
+        condition: service_started
+
+  worker:
+    working_dir: /src
+    environment:
+      <<: *e2e-env
+    volumes:
+      - ./services/agent:/src:ro
+      - gitroot:/app/data
+
+  # The builder sees the same volume at the same path as the worker, so the
+  # worker's workspaces (WORKSPACES_ROOT=/app/data/exec) are the builder's cwd.
+  # /run children are demoted to the owner of that tree (the app user).
+  builder:
+    environment:
+      WORKSPACES_ROOT: "/app/data/exec"
+      SQ_BUILDER_TOKEN: "${SQ_BUILDER_TOKEN:?set SQ_BUILDER_TOKEN}"
+    volumes:
+      - gitroot:/app/data
+    restart: "no"
+
+  admin:
+    profiles: ["ui"]
+
+networks:
+  default:
+    internal: true
+
+volumes:
+  gitroot:

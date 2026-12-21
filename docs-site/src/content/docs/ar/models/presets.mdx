@@ -1,0 +1,56 @@
+---
+title: الإعدادات المسبقة
+description: cheapest وbest-quality وall-chinese وfully-local — أمر واحد لضبط كل المراحل.
+---
+
+**الإعداد المسبق (preset)** يربط كل فئة من فئات المراحل بنموذج واحد. الإعدادات المسبقة بيانات —
+`services/agent/model_presets/presets.json` — لا كود.
+
+| الإعداد المسبق | reasoning | coding | light | المفاتيح في `.env` |
+|---|---|---|---|---|
+| `cheapest` | DeepSeek V4 Flash | DeepSeek V4 Flash | DeepSeek V4 Flash | `DEEPSEEK_API_KEY` |
+| `best-quality` | Claude Opus 5.5 | Claude Sonnet 5.5 | Claude Haiku 5.5 | `ANTHROPIC_API_KEY` |
+| `all-chinese` | DeepSeek V4 Pro | Kimi K2.7 Code | GLM-4.5-Air | `DEEPSEEK_API_KEY`، `MOONSHOT_API_KEY`، `ZHIPU_API_KEY` |
+| `fully-local` | Qwen3-Coder 30B | Qwen3-Coder 30B | Qwen3 8B | لا يوجد (`local_openai`: Ollama / vLLM / LM Studio) |
+
+يضبط `best-quality` أيضًا الفئة الاختيارية **vision** (Claude Sonnet 5.5).
+
+## طبّق إعدادًا مسبقًا
+
+**Admin UI:** **Setup → Pick a preset → Apply**. تعرض البطاقة المزوّدين الذين يحتاجهم الإعداد المسبق
+ومتغيرات المفاتيح التي ما زالت ناقصة على الخادم قبل أن تطبّق.
+
+**الطرفية:**
+
+```bash
+docker compose exec agent python -m tools.first_run preset list
+docker compose exec agent python -m tools.first_run preset show cheapest
+docker compose exec agent python -m tools.first_run preset apply cheapest
+docker compose exec agent python -m tools.first_run check     # exit 0 = every required stage usable
+```
+
+**الـ API** (رمز المدير): `GET /api/setup/presets` و`POST /api/setup/presets/{name}/apply` (يُسجَّل في التدقيق باسم
+`models.preset_apply`).
+
+التطبيق يكتب `stage_model_config` — **نموذج واحد لكل مرحلة، بلا سلسلة بدائل**. يرفض الإعداد
+الإكمال (رمز الخروج 1، `complete: false`) ما دامت أي مرحلة مطلوبة بلا نموذج صالح، مثلًا عندما يكون
+مفتاح الإعداد المسبق ناقصًا:
+
+```text
+missing API key env: DEEPSEEK_API_KEY
+30 stage(s) have no usable model: planning, analysis, … atlas_glossary
+setup is NOT finished - pick a preset (…) or set the missing API key(s) in .env
+```
+
+## محلي بالكامل
+
+لا يرسل `fully-local` أي شيء خارج الجهاز. شغّل خادمًا متوافقًا مع OpenAI على المضيف — مثلًا
+Ollama مع `ollama pull qwen3-coder:30b && ollama pull qwen3:8b` — يمكن الوصول إليه من الحاويات
+على `http://host.docker.internal:11434/v1` (عنوان الـ API الأساسي الافتراضي للمزوّد `local_openai`؛ غيّره في
+Admin UI ← Models ← Providers). اجمعه مع `SQ_EMBEDDINGS_PROVIDER=local` من أجل
+[بحث دلالي](/ar/guides/atlas/) محلي.
+
+## إعدادك المسبق الخاص
+
+انسخ مُدخلًا في `presets.json`، وغيّر `tiers` (كل قيمة بصيغة `provider_id/model` من
+`models.json`)، واذكر `keys` الخاصة به ثم أعد البناء — أو اضبط المراحل يدويًا في Admin UI ← Models.

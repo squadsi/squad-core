@@ -1,0 +1,48 @@
+---
+title: Benchmark
+description: Run the same tasks on every model — success, Squad's verdict, time, tokens and list-price cost.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`scripts/bench/` runs one task set on the models you list and writes JSON + a markdown table, so you
+can pick a preset on evidence instead of reputation.
+
+```bash
+scripts/bench/run_bench.sh                                  # mock model: free, offline — proves the harness
+scripts/bench/run_bench.sh --tasks health_endpoint
+# real models (spends money; needs keys in .env and network):
+SQ_E2E_EXTRA_COMPOSE=docker-compose.bench-online.yml SQ_BENCH_ALLOW_PAID=1 \
+  scripts/bench/run_bench.sh --models deepseek_direct/deepseek-v4-flash,anthropic_api/claude-sonnet-5-5
+```
+
+<Aside type="caution">
+Any provider other than the keyless mock is refused unless `SQ_BENCH_ALLOW_PAID=1`.
+</Aside>
+
+## How it works
+
+- **Stack** — the end-to-end stack (local git host, builder, mock model) booted by
+  `scripts/ci/e2e_mock.sh` with the bench driver. Real models also need network:
+  add `docker-compose.bench-online.yml`.
+- **Tasks** — `scripts/bench/tasks.json`: a tiny repository per task, the request, and an
+  **independent check** run on the PR head by the harness (not by Squad).
+- **Per row** — `status` (pass = PR opened **and** the independent check passed), Squad's `verdict`,
+  `seconds` (request → PR), `verdict_seconds`, input / output tokens, and `cost_usd` (tokens × list
+  price from `prices.json`; empty when unpriced).
+- **Output** — `docs/status/bench/bench-<date>.json` + `.md` (override with `SQ_BENCH_OUT`).
+
+## Sample (mock model — proves the harness, not model quality)
+
+| Model | Task | Status | Verdict | Check | Seconds | In tok | Out tok | Cost |
+|---|---|---|---|---|--:|--:|--:|--:|
+| mock_local/mock-model | health_endpoint | pass | verified | pass | 58 | 160 | 192 | 0.0000 |
+| mock_local/mock-model | fizzbuzz_function | skipped (no mock fixture) | — | not_run | — | 0 | 0 | — |
+| mock_local/mock-model | fix_add_bug | skipped (no mock fixture) | — | not_run | — | 0 | 0 | — |
+
+Tasks without a mock fixture are reported `skipped` on the mock — never faked.
+
+## Adding a task
+
+Append to `tasks.json` (files + request + check). For the mock, add a scenario in
+`scripts/dev/scenarios/` (copy `health_endpoint.json`).

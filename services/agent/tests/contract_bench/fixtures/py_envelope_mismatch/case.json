@@ -1,0 +1,48 @@
+{
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "GET",
+      "path": "/api/short-courses"
+    },
+    "id": "list_short_courses",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "response_body": {
+      "items": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "DRIFT",
+  "id": "py_envelope_mismatch",
+  "kind": "envelope_mismatch",
+  "note": "",
+  "partial": {},
+  "stack": "python-consumer"
+}

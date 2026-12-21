@@ -1,0 +1,12 @@
+<b>❓ I need your answer</b>
+Funnels
+Question 2 of 3
+
+<b>The question:</b>
+• Which payment provider should the funnel checkout use? The brief names Stripe, the old code calls PayTabs.
+
+<b>💡 My recommendation:</b>
+Answer in a few words — I won't guess.
+
+<b>Your options:</b>
+✏️ Answer — send the answer as your next message

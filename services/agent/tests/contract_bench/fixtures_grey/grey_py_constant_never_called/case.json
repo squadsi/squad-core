@@ -1,0 +1,40 @@
+{
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "GET",
+      "path": "/.well-known/oauth-authorization-server"
+    },
+    "id": "grey_py_constant_never_called",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "UNKNOWN",
+  "id": "grey_py_constant_never_called",
+  "kind": "",
+  "note": "",
+  "partial": {},
+  "projects": [
+    {
+      "id": "proj_prod",
+      "name": "sso-server"
+    },
+    {
+      "id": "proj_cons",
+      "name": "learning-api"
+    }
+  ],
+  "stack": "python-consumer"
+}

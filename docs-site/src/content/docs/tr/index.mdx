@@ -1,0 +1,69 @@
+---
+title: squad-core
+description: Kendi çalıştırdığınız bir yapay zekâ yazılım ekibi — sade dilde istek, onaylı plan, bir dalda kod, doğrulanmış çekme isteği.
+template: splash
+hero:
+  tagline: Kendi çalıştırdığınız bir yapay zekâ yazılım ekibi. Bir değişikliği anlatın; squad-core bunu gerçek kodunuz üzerinde planlar, onayınızı bekler, bir dalda yazar, yalıtılmış bir ortamda derleyip test eder ve <b>doğrulanıp doğrulanmadığını</b> söyleyen bir çekme isteği açar.
+  image:
+    file: ../../../assets/mark.svg
+  actions:
+    - text: Hızlı başlangıç
+      link: quickstart/
+      icon: right-arrow
+    - text: Nasıl çalışır
+      link: introduction/
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import HowItWorks from '../../../components/HowItWorks.astro';
+import Terminal from '../../../components/Terminal.astro';
+
+export const b = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+
+<HowItWorks lang="tr" />
+
+## Bir istek, bir doğrulanmış çekme isteği
+
+<Terminal />
+
+Yukarıdaki döküm, CI’ın her değişiklikte çalıştırdığı gerçek, çevrimdışı uçtan uca çalıştırmadır
+(sahte model, yerel git sunucusu, yalıtılmış builder). Kendiniz çalıştırmak için [Hızlı başlangıç](/tr/quickstart/) sayfasına bakın.
+
+## Neden squad-core
+
+<CardGrid>
+	<Card title="Kodunuz kendi makinelerinizde kalır" icon="laptop">
+		Docker Compose ile kendi sunucunuzda: kendi depolarınız, kendi Postgres’iniz, kendi anahtarlarınız. Portlar
+		127.0.0.1’e bağlanır. Hiçbir şey dışarıya veri göndermez — telemetri siz açmadıkça kapalıdır.
+	</Card>
+	<Card title="Her model, sizin anahtarınız" icon="puzzle">
+		OpenAI, Anthropic, DeepSeek, GLM, Kimi, xAI, OpenRouter ya da yerel, OpenAI uyumlu bir sunucu
+		(Ollama, vLLM, LM Studio). Aşama başına bir model, yetenekleri denetlenir.
+	</Card>
+	<Card title="Gizli yedek yok" icon="warning">
+		Eksik bir model, anahtar ya da yetenek açık bir hatadır — seçmediğiniz bir modele asla sessizce
+		geçilmez. Yedek zincirleri isteğe bağlıdır.
+	</Card>
+	<Card title="Yalnızca üretilmiş değil, doğrulanmış" icon="approve-check">
+		Her PR, yalıtılmış bir builder’da derleme + test kapısından geçer. Taslak durumundan yalnızca
+		kapı geçildiğinde çıkar; aksi hâlde PR nedenini söyler.
+	</Card>
+	<Card title="Planı siz onaylarsınız" icon="pencil">
+		Önce analiz ve yazılı bir plan gelir. Siz ✅ demeden bir dala hiçbir şey yazılmaz —
+		ve hiçbir şey sizin yerinize birleştirilmez.
+	</Card>
+	<Card title="Kod tabanınızı tanır" icon="magnifier">
+		Atlas, depolar arasında sembolleri, rotaları, şemaları ve bağlantıları dizinler. Anlamsal arama isteğe
+		bağlıdır — anahtar kelime modu gömme (embedding) ve bulut hesabı olmadan çalışır.
+	</Card>
+</CardGrid>
+
+## Dokümanları keşfedin
+
+<CardGrid>
+	<LinkCard title="Giriş" description="squad-core nedir ve bir istek nasıl çekme isteğine dönüşür." href={b + 'tr/introduction/'} />
+	<LinkCard title="Hızlı başlangıç" description="Depoyu klonlamaktan ilk çekme isteğinize beş komut." href={b + 'tr/quickstart/'} />
+	<LinkCard title="Modeller" description="Sağlayıcılar, ön ayarlar (cheapest / best / all-chinese / fully-local), yetenekler, maliyetler." href={b + 'tr/models/overview/'} />
+	<LinkCard title="Yapılandırma başvurusu" description="Varsayılan değeriyle birlikte her ortam değişkeni." href={b + 'tr/reference/configuration/'} />
+</CardGrid>

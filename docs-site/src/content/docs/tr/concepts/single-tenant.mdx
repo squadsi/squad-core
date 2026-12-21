@@ -1,0 +1,19 @@
+---
+title: Tek kiracılı model
+description: Tek kurulum, tek kuruluş — bunun veriler, kişiler ve projeler için anlamı.
+---
+
+Bir squad-core kurulumu **tek bir kuruluşa** hizmet eder. Tüm veriler, migration'lar tarafından oluşturulan tek bir
+çalışma alanında, `tenant_default` içinde bulunur.
+
+- **Operatörler**, Squad'ı çalıştıran kişilerdir. İlk operatör (açılışta `SQ_OPERATOR_EMAIL` ya da
+  `bin/squad admin create --email …`) çalışma alanının sahibidir: planları onaylar, soruları yanıtlar ve
+  her projeyi görür.
+- **Yönetici erişimi**; statik `ADMIN_WEB_TOKEN`, kapsamı sınırlı ve iptal edilebilir bir token
+  (`python -m tools.first_run admin-token --name me` — yalnızca hash'i saklanır) ya da
+  `SQ_SUPER_ADMIN_EMAILS` içinde listelenen OAuth süper yöneticileri (varsayılan yok) ile sağlanır.
+- **Ekipler arası yalıtım** = ayrı kurulumlar. Her birinin kendi veritabanı, anahtarları ve builder'ı vardır.
+
+Veritabanı çok kiracılı sütunlarını (`tenant_id`) ve satır düzeyinde güvenlik ilkelerini korur; böylece veriler
+barındırılan ürünle uyumlu kalır — bunlar yalnızca her zaman `tenant_default` değerini taşır
+(`SQ_DEFAULT_TENANT_ID`).

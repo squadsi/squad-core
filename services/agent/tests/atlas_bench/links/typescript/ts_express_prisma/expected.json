@@ -1,0 +1,40 @@
+{
+ "links": [
+  [
+   "GET",
+   "/api/users",
+   "users",
+   "read"
+  ],
+  [
+   "POST",
+   "/api/users",
+   "users",
+   "write"
+  ],
+  [
+   "GET",
+   "/api/users/:id/posts",
+   "Post",
+   "read"
+  ],
+  [
+   "DELETE",
+   "/api/users/:id",
+   "Post",
+   "write"
+  ],
+  [
+   "DELETE",
+   "/api/users/:id",
+   "users",
+   "write"
+  ]
+ ],
+ "none": [
+  [
+   "GET",
+   "/health"
+  ]
+ ]
+}

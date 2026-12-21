@@ -1,0 +1,69 @@
+---
+title: squad-core
+description: 직접 운영하는 AI 소프트웨어 팀 — 평범한 말로 한 요청, 승인된 계획, 브랜치 위의 코드, 검증된 풀 리퀘스트.
+template: splash
+hero:
+  tagline: 직접 운영하는 AI 소프트웨어 팀입니다. 변경 사항을 설명하면 squad-core가 실제 코드를 바탕으로 계획을 세우고, 승인을 기다린 뒤, 브랜치에 코드를 작성하고, 샌드박스에서 빌드하고 테스트한 다음, <b>검증</b> 여부를 알려 주는 풀 리퀘스트를 엽니다.
+  image:
+    file: ../../../assets/mark.svg
+  actions:
+    - text: 빠른 시작
+      link: quickstart/
+      icon: right-arrow
+    - text: 작동 방식
+      link: introduction/
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import HowItWorks from '../../../components/HowItWorks.astro';
+import Terminal from '../../../components/Terminal.astro';
+
+export const b = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+
+<HowItWorks lang="ko" />
+
+## 요청 하나, 검증된 풀 리퀘스트 하나
+
+<Terminal />
+
+위의 기록은 CI가 변경 때마다 실행하는 실제 오프라인 엔드투엔드 실행입니다
+(모의 모델, 로컬 git 호스트, 샌드박스 빌더). 직접 실행해 보려면 [빠른 시작](/ko/quickstart/)을 참고하세요.
+
+## 왜 squad-core인가
+
+<CardGrid>
+	<Card title="코드는 여러분의 서버에 머뭅니다" icon="laptop">
+		Docker Compose로 셀프 호스팅합니다. 저장소도, Postgres도, 키도 모두 여러분의 것입니다. 포트는
+		127.0.0.1에 바인딩됩니다. 외부로 아무것도 전송하지 않으며, 텔레메트리는 직접 켜기 전까지 꺼져 있습니다.
+	</Card>
+	<Card title="어떤 모델이든, 여러분의 키로" icon="puzzle">
+		OpenAI, Anthropic, DeepSeek, GLM, Kimi, xAI, OpenRouter 또는 로컬 OpenAI 호환 서버
+		(Ollama, vLLM, LM Studio). 단계마다 모델 하나, 기능(capability)을 확인합니다.
+	</Card>
+	<Card title="숨겨진 폴백 없음" icon="warning">
+		모델, 키 또는 기능이 없으면 명확한 오류가 납니다. 선택하지 않은 모델로 조용히 바뀌는 일은
+		없습니다. 폴백 체인은 명시적으로 켜야 합니다.
+	</Card>
+	<Card title="생성에서 끝나지 않고, 검증까지" icon="approve-check">
+		모든 PR은 샌드박스 빌더에서 빌드 + 테스트 게이트를 거칩니다. 게이트를 통과해야만 초안 상태에서
+		벗어나며, 그렇지 않으면 PR에 이유가 적힙니다.
+	</Card>
+	<Card title="계획은 여러분이 승인합니다" icon="pencil">
+		분석과 서면 계획이 먼저입니다. ✅로 답하기 전에는 브랜치에 아무것도 쓰지 않으며,
+		대신 병합하는 일도 없습니다.
+	</Card>
+	<Card title="코드베이스를 이해합니다" icon="magnifier">
+		Atlas는 여러 저장소에 걸쳐 심볼, 라우트, 스키마, 링크를 인덱싱합니다. 시맨틱 검색은 선택 사항이며,
+		키워드 모드는 임베딩이나 클라우드 계정 없이도 동작합니다.
+	</Card>
+</CardGrid>
+
+## 문서 둘러보기
+
+<CardGrid>
+	<LinkCard title="소개" description="squad-core가 무엇이며, 요청이 어떻게 풀 리퀘스트가 되는지." href={b + 'ko/introduction/'} />
+	<LinkCard title="빠른 시작" description="클론부터 첫 풀 리퀘스트까지 명령 다섯 개." href={b + 'ko/quickstart/'} />
+	<LinkCard title="모델" description="프로바이더, 프리셋(cheapest / best / all-chinese / fully-local), 기능, 비용." href={b + 'ko/models/overview/'} />
+	<LinkCard title="설정 레퍼런스" description="모든 환경 변수와 기본값." href={b + 'ko/reference/configuration/'} />
+</CardGrid>

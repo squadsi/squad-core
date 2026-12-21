@@ -1,0 +1,46 @@
+{
+ "links": [
+  [
+   "GET",
+   "/api/users",
+   "app_users",
+   "read"
+  ],
+  [
+   "POST",
+   "/api/users",
+   "app_users",
+   "write"
+  ],
+  [
+   "POST",
+   "/api/users",
+   "audit_events",
+   "write"
+  ],
+  [
+   "DELETE",
+   "/api/users/:id",
+   "app_users",
+   "write"
+  ],
+  [
+   "GET",
+   "/api/users/:id",
+   "app_users",
+   "read"
+  ],
+  [
+   "GET",
+   "/api/users/:id/photos/count",
+   "user_photo",
+   "read"
+  ]
+ ],
+ "none": [
+  [
+   "GET",
+   "/api/users/version"
+  ]
+ ]
+}

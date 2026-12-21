@@ -1,0 +1,55 @@
+---
+title: 프리셋
+description: cheapest, best-quality, all-chinese, fully-local — 명령 하나로 모든 단계를 구성합니다.
+---
+
+**프리셋**은 단계 티어마다 하나의 모델을 매핑합니다. 프리셋은 코드가 아니라 데이터
+(`services/agent/model_presets/presets.json`)입니다.
+
+| 프리셋 | reasoning | coding | light | `.env`의 키 |
+|---|---|---|---|---|
+| `cheapest` | DeepSeek V4 Flash | DeepSeek V4 Flash | DeepSeek V4 Flash | `DEEPSEEK_API_KEY` |
+| `best-quality` | Claude Opus 5.5 | Claude Sonnet 5.5 | Claude Haiku 5.5 | `ANTHROPIC_API_KEY` |
+| `all-chinese` | DeepSeek V4 Pro | Kimi K2.7 Code | GLM-4.5-Air | `DEEPSEEK_API_KEY`, `MOONSHOT_API_KEY`, `ZHIPU_API_KEY` |
+| `fully-local` | Qwen3-Coder 30B | Qwen3-Coder 30B | Qwen3 8B | 없음(`local_openai`: Ollama / vLLM / LM Studio) |
+
+`best-quality`는 선택 사항인 **vision** 티어(Claude Sonnet 5.5)도 설정합니다.
+
+## 프리셋 적용
+
+**Admin UI:** **Setup → Pick a preset → Apply**. 적용하기 전에 카드에 프리셋이 필요로 하는 프로바이더와
+서버에 아직 없는 키 변수가 표시됩니다.
+
+**터미널:**
+
+```bash
+docker compose exec agent python -m tools.first_run preset list
+docker compose exec agent python -m tools.first_run preset show cheapest
+docker compose exec agent python -m tools.first_run preset apply cheapest
+docker compose exec agent python -m tools.first_run check     # exit 0 = every required stage usable
+```
+
+**API**(관리자 토큰): `GET /api/setup/presets` 및 `POST /api/setup/presets/{name}/apply`(`models.preset_apply`로
+감사 기록됨).
+
+적용하면 `stage_model_config`에 기록됩니다 — **단계마다 모델 하나, 폴백 체인 없음**. 필수 단계 중 하나라도
+사용 가능한 모델이 없으면(예: 프리셋의 키가 없는 경우) 설정이 완료되지 않습니다(종료 코드 1, `complete: false`).
+
+```text
+missing API key env: DEEPSEEK_API_KEY
+30 stage(s) have no usable model: planning, analysis, … atlas_glossary
+setup is NOT finished - pick a preset (…) or set the missing API key(s) in .env
+```
+
+## 완전 로컬
+
+`fully-local`은 머신 밖으로 아무것도 보내지 않습니다. 호스트에서 OpenAI 호환 서버를 실행하십시오. 예를 들어
+`ollama pull qwen3-coder:30b && ollama pull qwen3:8b`를 실행한 Ollama를 컨테이너에서
+`http://host.docker.internal:11434/v1`로 접근할 수 있게 합니다(`local_openai` 프로바이더의 기본 API base이며,
+Admin UI → Models → Providers에서 변경할 수 있습니다). 로컬
+[시맨틱 검색](/ko/guides/atlas/)을 사용하려면 `SQ_EMBEDDINGS_PROVIDER=local`과 함께 사용하십시오.
+
+## 나만의 프리셋
+
+`presets.json`의 항목 하나를 복사하고, `tiers`를 변경하고(각 값은 `models.json`의 `provider_id/model`),
+`keys`를 나열한 뒤 다시 빌드하십시오. 또는 Admin UI → Models에서 단계를 직접 설정할 수도 있습니다.

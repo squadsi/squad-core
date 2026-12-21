@@ -1,0 +1,146 @@
+---
+title: 셀프 호스팅과 운영
+description: squad-core 설치, GitHub 연결, 오프라인 실행, 백업, 업그레이드, 확장, 문제 해결을 다룹니다.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+## 요구 사항
+
+| | 최소 | 권장 |
+|---|---|---|
+| CPU / RAM | 2 vCPU / 8 GB | 4+ vCPU / 16 GB |
+| 디스크 | 15 GB(빌더 이미지 약 6 GB) | 40 GB 이상(workspaces, Postgres, 캐시) |
+| 소프트웨어 | Docker + Compose v2(또는 Podman compose) | — |
+| 네트워크 | 모델 프로바이더와 git 호스트(`fully-local` + 로컬 git 호스트라면 불필요) | — |
+
+## 설치
+
+[빠른 시작](/ko/quickstart/)을 따르십시오. 스택은 `postgres`(pgvector), `redis`, `migrate`(일회성
+`alembic upgrade head`), `agent`(API), `worker`, `admin`, 그리고 선택 사항인 `builder`로 구성됩니다. 모든 포트는
+`127.0.0.1`에 바인딩됩니다(`AGENT_PORT` 기본값 8000, `ADMIN_PORT` 기본값 3002).
+
+## GitHub 연결
+
+<Steps>
+
+1. `github-app-manifest.json`으로 GitHub App을 만듭니다(GitHub → Settings → Developer settings →
+   GitHub Apps → *New*, 또는 매니페스트 플로).
+2. Squad가 변경할 수 있는 저장소에만 설치합니다.
+3. `.env`에 `GITHUB_APP_ID`와 `GITHUB_APP_NAME`(App의 짧은 이름)을 설정합니다. `GITHUB_APP_CLIENT_ID`,
+   `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_WEBHOOK_SECRET`은 선택 사항입니다. 개인 키를
+   `secrets/github-app.pem`으로 저장하고(git이 무시함) `agent`와 `worker`에 마운트한 뒤, 컨테이너 사용자
+   (uid 999)가 읽을 수 있게 하고 `GITHUB_APP_PRIVATE_KEY_FILE=/run/secrets/github-app.pem`을 설정합니다:
+
+   ```yaml
+   # docker-compose.override.yml (next to docker-compose.yml; compose reads it automatically)
+   services:
+     agent:
+       volumes: ["./secrets/github-app.pem:/run/secrets/github-app.pem:ro"]
+     worker:
+       volumes: ["./secrets/github-app.pem:/run/secrets/github-app.pem:ro"]
+   ```
+
+   ```bash
+   sudo chown 999:999 secrets/github-app.pem && sudo chmod 0400 secrets/github-app.pem
+   ```
+4. `docker compose up -d`를 실행하고 Admin UI → **Setup** → *Git host*를 확인합니다.
+5. 설치를 워크스페이스에 연결합니다. 첫 번째 명령은 App의 설치 목록을 보여 주고(App으로서, 개인 키 사용),
+   두 번째 명령은 그중 하나를 연결합니다. squad-core보다 먼저 설치된 App에도 동작합니다:
+
+   ```bash
+   docker compose exec agent python -m tools.first_run github-install
+   docker compose exec agent python -m tools.first_run github-install --installation-id N
+   ```
+
+</Steps>
+
+## 오프라인 / 에어갭
+
+`SQ_GIT_HOST=local`은 GitHub를 디스크의 베어 저장소(`SQ_LOCAL_GIT_ROOT`, 예: `/app/data/git`)로
+대체합니다. 풀 리퀘스트는 로컬 레코드(`local://owner/repo/pull/N` 및 `refs/pull/N/head`)가 되고, 병합은 일반
+git으로 수행됩니다. `fully-local` 프리셋 및 `SQ_EMBEDDINGS_PROVIDER=off` 또는 `local`과 함께 사용하면 데이터가
+머신 밖으로 전혀 나가지 않는 설치가 됩니다. CI의 엔드투엔드 실행도 정확히 이 방식으로 동작합니다.
+
+호스트의 모델 서버(Ollama, vLLM, LM Studio)는 컨테이너에서 `http://host.docker.internal:<port>/v1`로
+접근할 수 있습니다 — agent와 worker가 이 이름을 호스트 게이트웨이에 매핑합니다.
+
+## TLS와 외부 노출
+
+포트는 `127.0.0.1`에 유지하고, Admin UI(`/ops`)와 필요하다면 API(`/api`, `/auth`) 앞에 TLS 리버스
+프록시(Caddy, nginx, Traefik)를 두십시오. `CORS_ORIGINS`를 공개 오리진으로 설정합니다. `nginx/` 폴더에
+출발점으로 쓸 수 있는 설정이 있습니다.
+
+## 백업 및 복원
+
+보관할 항목은 다음과 같습니다.
+
+| 항목 | 방법 |
+|---|---|
+| Postgres(모든 상태, Atlas, 비용) | `pg_dump`(아래 참조) |
+| `.env`와 GitHub App 개인 키 | 시크릿 저장소에 복사 |
+| `workspaces` 볼륨 | 필요 없음 — 체크아웃은 다시 클론됨 |
+| `builder-cache` 볼륨 | 필요 없음 — 캐시일 뿐임 |
+
+```bash
+# backup (compressed SQL dump)
+docker compose exec -T postgres pg_dump -U squad -d squad | gzip > squad-$(date +%F).sql.gz
+
+# restore into a fresh stack (stop the writers first)
+docker compose stop agent worker
+gunzip -c squad-2026-12-21.sql.gz | docker compose exec -T postgres psql -U squad -d squad -v ON_ERROR_STOP=1
+docker compose start agent worker
+```
+
+`POSTGRES_USER` / `POSTGRES_DB`를 변경했다면 해당 값을 사용하십시오. 복원은 **비어 있는** 데이터베이스에
+하십시오. 호스트 외부 백업의 경우 `scripts/backup.sh`가 덤프를 검증(gzip 무결성, 트레일러, 최소 크기)하고
+체크섬과 함께 업로드하며, `scripts/restore.sh`는 대상을 건드리기 전에 덤프를 검증하고 단일 트랜잭션으로
+복원합니다.
+
+## 업그레이드
+
+<Steps>
+
+1. 백업합니다(위 참조).
+2. `git pull`을 실행합니다(또는 릴리스 태그를 체크아웃합니다).
+3. `docker compose --profile builder up -d --build` — `migrate` 서비스가 API와 워커가 시작되기 전에 새
+   마이그레이션을 적용합니다.
+4. `docker compose exec agent python -m tools.first_run check`를 실행하고 Admin UI → **Setup**을 확인합니다.
+
+</Steps>
+
+마이그레이션은 추가만 합니다. 롤백하려면 1단계에서 만든 백업을 복원하고 이전 버전을 체크아웃하십시오.
+
+## 확장
+
+| 설정 | 기본값 | 효과 |
+|---|---|---|
+| `AGENT_WORKERS` | 2 | API용 uvicorn 워커 프로세스 수 |
+| `ARQ_MAX_JOBS` | 5 | 워커 컨테이너당 동시 작업 수 |
+| `docker compose up -d --scale worker=N` | 1 | 워커 컨테이너 추가(Redis를 통해 서로 조정됨) |
+| 빌더 리소스 | Docker 기본값 | `builder`의 `deploy.resources.limits` |
+
+설치 하나는 조직 하나를 기준으로 합니다. 소규모 팀은 기본값으로도 충분히 운영할 수 있습니다. 보통은 모델
+프로바이더의 속도 제한이 가장 먼저 부딪히는 한계입니다.
+
+## 문제 해결
+
+| 증상 | 원인 / 해결 |
+|---|---|
+| `ModelNotConfigured … pick a preset` | 단계에 모델이 없음 — `first_run preset apply <name>` |
+| `missing API key env: DEEPSEEK_API_KEY` | 프리셋의 키가 `.env`에 없음 — 키를 추가하고 `docker compose up -d` |
+| `ModelCapabilityMissing` | 단계에 필요한 도구 / 비전 기능이 모델에 없음 — [기능](/ko/models/capabilities/) 참조 |
+| Admin UI 로그인 실패 | `ADMIN_JWT_SECRET`이 설정되지 않았거나 `ADMIN_WEB_TOKEN`과 같음 |
+| `squad: cannot reach http://127.0.0.1:8000` | 스택이 중지됨 — `docker compose ps`, `docker compose logs agent` |
+| PR이 초안으로 남음 | PR 헤더 확인: 빌드 실패, 테스트 없음 또는 빌드 명령 없음 — [검증](/ko/concepts/verification/) 참조 |
+| 빌더 `401` | agent/worker와 빌더 사이에 `SQ_BUILDER_TOKEN`이 다름(또는 비어 있음) |
+| 로컬 모델에 연결할 수 없음 | 프로바이더의 API 베이스로 `http://host.docker.internal:11434/v1` 사용 |
+| `returned N dims; the schema needs M` | `SQ_EMBEDDINGS_DIM=N`을 설정하고 `python -m tools.embeddings reindex` 실행 |
+
+로그: `docker compose logs -f worker`(파이프라인), `docker compose logs -f agent`(API). Admin UI
+→ **Attention**에는 실패한 작업, 멈춘 요청, 프로바이더 오류가 각각 하나의 조치와 함께 표시됩니다.
+
+<Aside type="tip">
+`docker compose exec agent python -m tools.first_run check`는 아직 구성해야 할 항목을 출력합니다 — 무언가
+이상해 보이면 언제든 여기서부터 시작하십시오.
+</Aside>

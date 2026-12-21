@@ -1,0 +1,76 @@
+---
+title: 验证与builder
+description: 为什么squad-core的拉取请求会显示“已验证”——构建/测试关卡与沙箱化的builder。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+生成的代码只是一种声明。在**关卡**证明它之前，squad-core都只把它当作声明来对待。
+
+## 关卡
+
+拉取请求创建（作为**草稿**）之后，squad-core自己的关卡会在**builder**中运行项目的构建和测试：
+
+1. **构建** — 技术栈的构建命令（例如Python的`compileall`、JS的包构建）。
+2. **测试** — 测试命令（例如`python -m pytest -q -x`）。
+3. **证据** — 结果被记录为关卡证据，并写入PR。
+
+| 结论 | PR | 标题 |
+|---|---|---|
+| **已验证（verified）** | 脱离草稿状态 | ✅ *Ready for review — build verified* |
+| **未验证（unverified）** | 保持草稿状态 | 无法证明的原因（构建失败、没有测试、没有构建命令……） |
+
+**纯 Python 仓库**（只有 `*.py` 文件，没有 `pyproject.toml` / `setup.py` / `requirements.txt`）同样会被验证：每个被跟踪的 `.py` 文件都用 `py_compile` 编译为字节码（构建步骤），所有 `test_*.py` / `*_test.py` 文件用 `python -m pytest -q` 运行——未安装 pytest 时改用标准库的 `unittest`。如果没有运行任何构建且仓库没有 CI，PR 标题显示 ⚠️ *未验证*（绝不会写“无法构建”），并请你人工审查。
+
+**跳过**的构建（没有构建命令）永远不会被记录为通过的证据。如果主机有自己的CI，squad-core也会读取其检查运行结果；如果没有CI（例如本地git主机），则以builder的构建 + 测试作为证据。
+
+## builder沙箱
+
+**builder**（`services/builder`，compose profile `builder`）是唯一会执行仓库代码的地方。agent将工作发送到`POST /run`。
+
+```mermaid
+flowchart LR
+  W[worker] -- "POST /run<br/>Bearer SQ_BUILDER_TOKEN" --> B[builder server<br/>root]
+  B -- demoted uid, no groups,<br/>allow-listed env --> C[child: build / test]
+  C -. only .-> V[(workspaces volume)]
+```
+
+- 独立的容器；只有`workspaces`卷与agent共享；
+- `cwd`必须解析到workspaces根目录之内；
+- 每个子进程都以非特权用户运行，且**没有附加组**（不在`docker`组中）；
+- 子进程获得固定的、白名单内的环境变量——`SQ_BUILDER_TOKEN`和其他服务器密钥永远不会传递给它们；
+- 超时会终止整个进程组；输出有长度上限，形似密钥的字符串会被遮盖；
+- 除`/healthz`以外的每个端点都需要bearer token——没有token时builder会**以拒绝方式失败（fail closed）**。
+
+<Aside type="caution">
+默认**不**阻止网络出站（安装软件包需要网络），默认也**不**挂载宿主机的Docker套接字。修改其中任何一项之前，请先阅读[builder与安全](/zh-cn/guides/builder-security/)。
+</Aside>
+
+## 证明
+
+CI中脚本化的端到端运行以**VERIFIED**结束：builder在PR head上运行了`compileall` + `pytest`，PR脱离了草稿状态，并且对PR head的一次独立检查调用了`GET /health` → `200 {"ok": true}`。`scripts/ci/builder_smoke.sh`用于证明沙箱的各项属性（7项检查）。
+
+## 可选质量关卡
+
+内置六项额外的**计划检查**，但**默认关闭**。它们在写任何代码之前作用于计划；未通过的计划会带着原因退回给
+规划器重新规划。关卡内部崩溃绝不会阻塞运行。它们最适合有设计系统或多语言翻译的前端项目。
+
+| 设置 | 拒绝这样的计划…… |
+|---|---|
+| `SQ_HEX_LITERAL_GATE_ENABLED` | 硬编码了项目设计令牌或品牌来源项目中不存在的 hex 颜色。**开启整组**：其余五项只有在它开启时才运行。 |
+| `SQ_TAILWIND_DEFAULT_GATE_ENABLED` | 使用 Tailwind 默认调色板（如 `bg-blue-500`）而不是项目自己的令牌类。 |
+| `SQ_I18N_STRING_GATE_ENABLED` | 硬编码用户可见的界面文字而不是使用翻译键。 |
+| `SQ_WRAPPER_REMOVAL_GATE_ENABLED` | 从页面或模板中移除共享的基础包装组件（布局 / 基础模板组件）。 |
+| `SQ_PLAN_PREREQ_GATE_ENABLED` | 使用 Tailwind 类或 CSS `var()` 令牌却缺少所需文件（如 `tailwind.config`）。 |
+| `SQ_BRAND_SOURCE_VERIFY_GATE_ENABLED` | 声称取自品牌来源项目的颜色或令牌在那里并不存在。 |
+
+启用方法：在 `.env` 中设为 `true` 并重启：
+
+```bash
+# .env — the hex gate switches the group on; add the others you want
+SQ_HEX_LITERAL_GATE_ENABLED=true
+SQ_TAILWIND_DEFAULT_GATE_ENABLED=true
+SQ_I18N_STRING_GATE_ENABLED=true
+# then restart the agent and worker
+docker compose up -d
+```

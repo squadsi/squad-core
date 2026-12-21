@@ -1,0 +1,19 @@
+# squad-core launch-scan allowlist (scripts/ci/denylist_check.py --launch).
+# "<path glob> <literal>": the exact literal is allowed in files matching the glob, nowhere else.
+# Every entry is an owner decision (2026-12-21); keep this list short and explain each block.
+#
+# 1. Licensor legal name — the copyright holder must be named in the licence, the CLA and where
+#    the licence is summarised (README, contributing guide, docs licence / contributing pages).
+LICENSE Nurettin Yasin
+CLA.md Nurettin Yasin
+README.md Nurettin Yasin
+CONTRIBUTING.md Nurettin Yasin
+docs-site/src/content/docs/project/license.mdx Nurettin Yasin
+docs-site/src/content/docs/project/contributing.mdx Nurettin Yasin
+docs-site/src/content/docs/*/project/license.mdx Nurettin Yasin
+docs-site/src/content/docs/*/project/contributing.mdx Nurettin Yasin
+#
+# 2. Security and Code of Conduct contact address.
+SECURITY.md nour@squadcode.ai
+CODE_OF_CONDUCT.md nour@squadcode.ai
+.github/ISSUE_TEMPLATE/config.yml nour@squadcode.ai

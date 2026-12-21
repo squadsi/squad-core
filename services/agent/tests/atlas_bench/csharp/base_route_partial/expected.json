@@ -1,0 +1,32 @@
+{
+ "routes": [
+  [
+   "GET",
+   "api/invoices/ping"
+  ],
+  [
+   "GET",
+   "api/invoices/{id}"
+  ],
+  [
+   "POST",
+   "api/invoices/{id}/send"
+  ],
+  [
+   "GET",
+   "api/reports/summary"
+  ],
+  [
+   "GET",
+   "api/reports/export/{format}"
+  ],
+  [
+   "POST",
+   "api/reports/export/schedule"
+  ],
+  [
+   "GET",
+   "api/v3/catalog/{sku}"
+  ]
+ ]
+}

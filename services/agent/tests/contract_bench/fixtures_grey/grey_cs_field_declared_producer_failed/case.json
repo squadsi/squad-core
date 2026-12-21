@@ -1,0 +1,63 @@
+{
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "POST",
+      "path": "/api/courses/course"
+    },
+    "id": "grey_cs_field_declared_producer_failed",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "request_body": {
+      "type": "object",
+      "required": [
+        "name",
+        "englishName"
+      ],
+      "properties": {
+        "id": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "englishName": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "MATCH",
+  "id": "grey_cs_field_declared_producer_failed",
+  "kind": "",
+  "note": "MATCH twin: producer todo delivered no diff, the existing CourseDTO already declares EnglishName -> nothing is dropped",
+  "partial": {},
+  "projects": [
+    {
+      "id": "proj_prod",
+      "name": "course-api"
+    },
+    {
+      "id": "proj_cons",
+      "name": "admin-panel"
+    }
+  ],
+  "stack": "dotnet"
+}

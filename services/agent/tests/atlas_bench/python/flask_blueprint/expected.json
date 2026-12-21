@@ -1,0 +1,20 @@
+{
+ "routes": [
+  [
+   "GET",
+   "/"
+  ],
+  [
+   "GET",
+   "/auth/login"
+  ],
+  [
+   "POST",
+   "/auth/login"
+  ],
+  [
+   "POST",
+   "/auth/logout"
+  ]
+ ]
+}

@@ -1,0 +1,32 @@
+---
+title: 渠道与插件
+description: 引擎如何与人沟通——ChannelAdapter接口、内置渠道和插件。
+---
+
+squad-core的引擎从不直接与聊天平台通信。每条消息——进度、计划卡片、问题、最终摘要——都会经过一个**渠道适配器**。
+
+## 内置渠道
+
+| 渠道 | 作用 |
+|---|---|
+| `web` | Admin UI聊天和CLI读取的**发件箱**（由API + worker通过Redis共享） |
+| `log` | 将消息写入服务日志（stdout） |
+| `webhook` | 将每条消息以JSON形式`POST`到`SQ_CHANNEL_WEBHOOK_URL`（可选HMAC：使用`SQ_CHANNEL_WEBHOOK_SECRET`生成`X-Squad-Signature: sha256=…`） |
+
+通过`SQ_CHANNELS`启用渠道（默认`web,log`）。
+
+## 适配器接口
+
+`channels.ChannelAdapter`描述了某个会话所在平台能做什么，因此核心代码从不根据平台名称进行分支：
+
+- **能力** — `threads`、`reply_quotes`、`person_chat`、`inline_buttons`、`multi_select`、`markup`（一个`MarkupDialect`）、`max_message_chars`、状态 / 步骤 / 阶段的表情回应表、`display_name`……
+- **钩子**（可选）— `present_card`、`update_card`、`send_to_person`、`resolve_actor`、`person_handles`、`format_links`。
+
+## 插件
+
+聊天平台以**插件**形式接入：一个暴露`squad_core.channels`入口点的包（或`services/agent/addons/`中的一个模块），将其名称加入`SQ_CHANNELS`即可启用。仓库在`services/agent/addons/slack`中提供了一个Slack适配器和渲染器作为参考。
+
+有两个测试确保这一边界不被破坏：
+
+- `tests/test_core_addon_boundary.py` — 核心代码从不导入插件；
+- `tests/test_core_no_platform_names.py` — 核心代码的字符串、SQL、标识符或模块名中不出现任何平台名称。

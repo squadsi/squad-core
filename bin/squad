@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# squad — terminal client for a running squad-core (python3, no extra packages).
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+exec python3 "$here/cli/squad.py" "$@"

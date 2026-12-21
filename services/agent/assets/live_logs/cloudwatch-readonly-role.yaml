@@ -1,0 +1,60 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  SquadCode — read-only CloudWatch Logs access. Creates a cross-account IAM role
+  that SquadCode assumes (with a per-tenant ExternalId) to READ ONLY the log
+  groups you choose, so it can ground bug diagnosis in what your live system
+  actually logged. No write/delete permissions. You can delete this stack at any
+  time to revoke access instantly.
+
+Parameters:
+  SquadCodeAccountId:
+    Type: String
+    Description: The SquadCode AWS account ID allowed to assume this role (shown in the connect dialog).
+  ExternalId:
+    Type: String
+    Description: The per-tenant ExternalId from the connect dialog (confused-deputy protection). Do not share.
+  LogGroupArns:
+    Type: CommaDelimitedList
+    Description: >
+      The ARNs of the log groups SquadCode may read (e.g.
+      arn:aws:logs:eu-west-1:123456789012:log-group:/aws/eb/Apiv1-env-2:*).
+      Only these groups are readable — nothing else.
+
+Resources:
+  SquadCodeLiveLogsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: SquadCodeLiveLogsReadOnly
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub "arn:aws:iam::${SquadCodeAccountId}:root"
+            Action: "sts:AssumeRole"
+            Condition:
+              StringEquals:
+                "sts:ExternalId": !Ref ExternalId
+      Policies:
+        - PolicyName: ReadOnlyChosenLogGroups
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # Discover only — lets the connect dialog list groups; no data.
+              - Effect: Allow
+                Action:
+                  - "logs:DescribeLogGroups"
+                Resource: "*"
+              # Read events ONLY from the groups you listed.
+              - Effect: Allow
+                Action:
+                  - "logs:FilterLogEvents"
+                  - "logs:GetLogEvents"
+                  - "logs:DescribeLogStreams"
+                Resource: !Ref LogGroupArns
+
+Outputs:
+  RoleArn:
+    Description: Paste this Role ARN back into the SquadCode connect dialog.
+    Value: !GetAtt SquadCodeLiveLogsRole.Arn

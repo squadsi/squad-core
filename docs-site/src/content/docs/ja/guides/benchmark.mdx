@@ -1,0 +1,43 @@
+---
+title: ベンチマーク
+description: 同じタスクをすべてのモデルで実行 — 成功、Squad の判定、時間、トークン、定価ベースのコスト。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`scripts/bench/` は、指定したモデルで 1 つのタスクセットを実行し、JSON とマークダウンの表を書き出します。これにより、評判ではなく根拠に基づいてプリセットを選べます。
+
+```bash
+scripts/bench/run_bench.sh                                  # mock model: free, offline — proves the harness
+scripts/bench/run_bench.sh --tasks health_endpoint
+# real models (spends money; needs keys in .env and network):
+SQ_E2E_EXTRA_COMPOSE=docker-compose.bench-online.yml SQ_BENCH_ALLOW_PAID=1 \
+  scripts/bench/run_bench.sh --models deepseek_direct/deepseek-v4-flash,anthropic_api/claude-sonnet-5-5
+```
+
+<Aside type="caution">
+キー不要のモック以外のプロバイダーは、`SQ_BENCH_ALLOW_PAID=1` でない限り拒否されます。
+</Aside>
+
+## 仕組み
+
+- **スタック** — `scripts/ci/e2e_mock.sh` がベンチドライバーとともに起動するエンドツーエンドスタック（ローカル git ホスト、ビルダー、モックモデル）。実際のモデルにはネットワークも必要です。
+  `docker-compose.bench-online.yml` を追加してください。
+- **タスク** — `scripts/bench/tasks.json`：タスクごとの小さなリポジトリ、リクエスト、そしてハーネスが（Squad ではなく）PR の head 上で実行する**独立したチェック**。
+- **行ごとの項目** — `status`（pass = PR が作成され、**かつ**独立したチェックに合格）、Squad の `verdict`、
+  `seconds`（リクエスト → PR）、`verdict_seconds`、入力／出力トークン、`cost_usd`（トークン数 × `prices.json` の定価。価格未設定の場合は空）。
+- **出力** — `docs/status/bench/bench-<date>.json` ＋ `.md`（`SQ_BENCH_OUT` で上書き可能）。
+
+## サンプル（モックモデル — 証明するのはハーネスであり、モデルの品質ではありません）
+
+| モデル | タスク | ステータス | 判定 | チェック | 秒 | 入力トークン | 出力トークン | コスト |
+|---|---|---|---|---|--:|--:|--:|--:|
+| mock_local/mock-model | health_endpoint | pass | verified | pass | 58 | 160 | 192 | 0.0000 |
+| mock_local/mock-model | fizzbuzz_function | skipped（モックのフィクスチャなし） | — | not_run | — | 0 | 0 | — |
+| mock_local/mock-model | fix_add_bug | skipped（モックのフィクスチャなし） | — | not_run | — | 0 | 0 | — |
+
+モックのフィクスチャがないタスクは、モック上では `skipped` として報告されます。偽装されることはありません。
+
+## タスクの追加
+
+`tasks.json` に追記します（ファイル＋リクエスト＋チェック）。モック用には、`scripts/dev/scenarios/` にシナリオを追加します（`health_endpoint.json` をコピーしてください）。

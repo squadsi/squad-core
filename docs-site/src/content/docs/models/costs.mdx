@@ -1,0 +1,40 @@
+---
+title: Pricing & cost tracking
+description: Token usage and list-price cost per stage, model and project — your provider bills you, squad-core only measures.
+---
+
+squad-core has no billing. Your model provider bills you directly; squad-core **measures** what each
+call used so you can see where the money goes.
+
+## What is recorded
+
+Every model call writes its **input / output / cache tokens**, the **stage**, the **model** and the
+**project** to the `costs` table. Cost = tokens × the model's list price.
+
+## Prices
+
+List prices ship as data in `services/agent/model_presets/prices.json` — USD per 1M tokens (input /
+output / cache read), each with the date it was checked and its source:
+
+| Model | Input | Output | Cache read | As of |
+|---|--:|--:|--:|---|
+| `deepseek_direct/deepseek-v4-flash` | 0.14 | 0.28 | — | 2026-11-11 |
+| `deepseek_direct/deepseek-v4-pro` | 0.66 | 1.98 | 0.022 | 2026-11-11 |
+| `moonshot_direct/kimi-k2.7-code` | 0.95 | 4.00 | — | 2026 |
+| `zhipu_direct/glm-5.1` | 1.00 | 3.00 | — | 2026 |
+| `zhipu_direct/glm-4.5-air` | 0.11 | 0.28 | — | 2026 |
+| `anthropic_api/claude-opus-5-5` | 4.00 | 20.00 | 0.20 | 2026-10 |
+| `anthropic_api/claude-sonnet-5-5` | 2.00 | 10.00 | 0.10 | 2026-10 |
+| `anthropic_api/claude-haiku-5-5` | 0.10 | 0.50 | 0.01 | 2026-10 |
+| `xai_direct/grok-4.5` | 2.00 | 6.00 | 0.30 | 2026-11-11 |
+| `local_openai/*` (your hardware) | 0 | 0 | 0 | — |
+
+Prices change. Edit them in Admin UI → **Costs**; a model with no price shows tokens without a dollar
+amount (never a guess).
+
+## Where to look
+
+- **Admin UI → Costs** — spend per stage, model and project, per day.
+- **Request detail** — the cost of one request, next to its timeline and PRs.
+- **[Benchmark](/guides/benchmark/)** — the same tasks on several models, with tokens and list-price
+  cost per run.

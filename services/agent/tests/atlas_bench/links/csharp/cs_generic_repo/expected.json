@@ -1,0 +1,35 @@
+{
+ "links": [
+  [
+   "GET",
+   "api/customers",
+   "Customers",
+   "read"
+  ],
+  [
+   "POST",
+   "api/customers",
+   "Customers",
+   "write"
+  ],
+  [
+   "GET",
+   "api/customers/invoices/overdue",
+   "Invoices",
+   "read"
+  ],
+  [
+   "GET",
+   "api/customers/invoices/{id}",
+   "Invoices",
+   "read"
+  ],
+  [
+   "GET",
+   "api/customers/notes",
+   "Notes",
+   "read"
+  ]
+ ],
+ "none": []
+}

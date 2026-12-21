@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SquadCode Enterprise — Waitlist</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d0d14;
+      --surface: #16161f;
+      --border: #2a2a3a;
+      --accent: #7c6af7;
+      --accent2: #3ecf8e;
+      --text: #e8e8f0;
+      --muted: #888899;
+      --error: #f87171;
+    }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 48px 16px; }
+    header { text-align: center; margin-bottom: 48px; max-width: 560px; }
+    header .badge { display: inline-block; background: rgba(124,106,247,0.15); color: var(--accent); border: 1px solid var(--accent); border-radius: 20px; padding: 4px 14px; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.05em; margin-bottom: 16px; }
+    header h1 { font-size: 2.4rem; font-weight: 700; }
+    header h1 span { background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    header p { color: var(--muted); margin-top: 12px; font-size: 1.05rem; line-height: 1.6; }
+    .perks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 32px 0; max-width: 560px; width: 100%; }
+    .perk { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; font-size: 0.88rem; color: var(--muted); }
+    .perk strong { color: var(--text); display: block; margin-bottom: 2px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 32px; width: 100%; max-width: 560px; }
+    .field { margin-bottom: 18px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    input, select, textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); font-size: 0.95rem; outline: none; transition: border-color .2s; }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    select option { background: var(--bg); }
+    textarea { resize: vertical; min-height: 80px; }
+    button[type=submit] { width: 100%; padding: 14px; background: var(--accent); color: #fff; font-size: 1rem; font-weight: 600; border: none; border-radius: 10px; cursor: pointer; transition: opacity .2s; margin-top: 8px; }
+    button[type=submit]:hover { opacity: 0.85; }
+    button[type=submit]:disabled { opacity: 0.5; cursor: not-allowed; }
+    .msg { padding: 12px 16px; border-radius: 8px; margin-top: 16px; font-size: 0.9rem; display: none; }
+    .msg.success { background: rgba(62,207,142,0.1); border: 1px solid var(--accent2); color: var(--accent2); }
+    .msg.error   { background: rgba(248,113,113,0.1); border: 1px solid var(--error); color: var(--error); }
+    footer { margin-top: 48px; color: var(--muted); font-size: 0.8rem; text-align: center; }
+    @media (max-width: 480px) { .perks { grid-template-columns: 1fr; } header h1 { font-size: 1.8rem; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="badge">ENTERPRISE</div>
+    <h1>The AI teammate your<br/><span>engineering team deserves</span></h1>
+    <p>Get early access to SquadCode Enterprise — unlimited projects, SSO, on-prem deployment, SLA, and a dedicated success manager.</p>
+  </header>
+
+  <div class="perks">
+    <div class="perk"><strong>Unlimited projects</strong>No project or seat caps</div>
+    <div class="perk"><strong>SSO / SAML</strong>Okta, Azure AD, Google Workspace</div>
+    <div class="perk"><strong>On-prem / VPC</strong>Deploy in your own infrastructure</div>
+    <div class="perk"><strong>99.9% SLA</strong>Dedicated support &amp; success manager</div>
+    <div class="perk"><strong>Audit logs</strong>Full compliance &amp; access controls</div>
+    <div class="perk"><strong>Custom models</strong>Bring your own LLM or API keys</div>
+  </div>
+
+  <div class="card">
+    <form id="waitlistForm">
+      <div class="field">
+        <label for="email">Work email *</label>
+        <input type="email" id="email" name="email" required placeholder="you@company.com" />
+      </div>
+      <div class="field">
+        <label for="company">Company name</label>
+        <input type="text" id="company" name="company" placeholder="Acme Corp" />
+      </div>
+      <div class="field">
+        <label for="team_size">Engineering team size</label>
+        <select id="team_size" name="team_size">
+          <option value="">Select…</option>
+          <option value="1-10">1–10 engineers</option>
+          <option value="11-50">11–50 engineers</option>
+          <option value="51-200">51–200 engineers</option>
+          <option value="200+">200+ engineers</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="use_case">Primary use case</label>
+        <textarea id="use_case" name="use_case" placeholder="e.g. auto-fix production bugs, triage GitHub issues, accelerate sprint velocity…"></textarea>
+      </div>
+      <button type="submit" id="submitBtn">Request early access</button>
+      <div class="msg" id="msg"></div>
+    </form>
+  </div>
+
+  <footer>
+    <p>No spam. We'll only contact you about your enterprise access.</p>
+    <p style="margin-top:8px;">© 2026 SquadCode · <a href="/roi" style="color:var(--accent);text-decoration:none;">ROI Calculator</a></p>
+  </footer>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const refCode = params.get('ref') || '';
+
+    document.getElementById('waitlistForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      const msg = document.getElementById('msg');
+      btn.disabled = true;
+      btn.textContent = 'Submitting…';
+      msg.style.display = 'none';
+
+      const body = {
+        email:     document.getElementById('email').value.trim(),
+        company:   document.getElementById('company').value.trim(),
+        team_size: document.getElementById('team_size').value,
+        use_case:  document.getElementById('use_case').value.trim(),
+        ref_code:  refCode,
+      };
+
+      try {
+        const res = await fetch('/api/waitlist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (res.ok) {
+          msg.textContent = "You're on the list! We'll be in touch soon.";
+          msg.className = 'msg success';
+          msg.style.display = 'block';
+          document.getElementById('waitlistForm').reset();
+          btn.textContent = 'Submitted ✓';
+        } else {
+          const data = await res.json().catch(() => ({}));
+          msg.textContent = data.detail || 'Something went wrong. Please try again.';
+          msg.className = 'msg error';
+          msg.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = 'Request early access';
+        }
+      } catch (err) {
+        msg.textContent = 'Network error. Please try again.';
+        msg.className = 'msg error';
+        msg.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Request early access';
+      }
+    });
+  </script>
+</body>
+</html>

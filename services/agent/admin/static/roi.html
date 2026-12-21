@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SquadCode — ROI Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d0d14;
+      --surface: #16161f;
+      --border: #2a2a3a;
+      --accent: #7c6af7;
+      --accent2: #3ecf8e;
+      --text: #e8e8f0;
+      --muted: #888899;
+    }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 48px 16px; }
+    header { text-align: center; margin-bottom: 48px; }
+    header h1 { font-size: 2.4rem; font-weight: 700; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    header p { color: var(--muted); margin-top: 10px; font-size: 1.05rem; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 32px; width: 100%; max-width: 560px; }
+    .card + .card { margin-top: 24px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    .field { margin-bottom: 20px; }
+    input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .range-row { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .val { font-size: 1.1rem; font-weight: 600; color: var(--accent); }
+    .results { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px; text-align: center; }
+    .metric .num { font-size: 1.8rem; font-weight: 700; color: var(--accent2); }
+    .metric .lbl { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .roi-big { background: linear-gradient(135deg, #1a1640, #0f2a1f); border: 1px solid var(--accent2); border-radius: 16px; padding: 32px; text-align: center; margin-top: 24px; }
+    .roi-big .roi-num { font-size: 4rem; font-weight: 800; color: var(--accent2); }
+    .roi-big .roi-lbl { color: var(--muted); font-size: 1rem; margin-top: 8px; }
+    .cta { display: block; margin: 32px auto 0; padding: 14px 36px; background: var(--accent); color: #fff; font-size: 1rem; font-weight: 600; border: none; border-radius: 10px; cursor: pointer; text-decoration: none; text-align: center; max-width: 320px; transition: opacity .2s; }
+    .cta:hover { opacity: 0.85; }
+    footer { margin-top: 48px; color: var(--muted); font-size: 0.8rem; text-align: center; }
+    @media (max-width: 480px) { .results { grid-template-columns: 1fr; } header h1 { font-size: 1.8rem; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SquadCode ROI Calculator</h1>
+    <p>See how much time and money your team saves with AI-powered code fixes.</p>
+  </header>
+
+  <div class="card">
+    <div class="field">
+      <label>Tickets / bugs per month: <span class="val" id="ticketsVal">20</span></label>
+      <input type="range" id="tickets" min="1" max="200" value="20" step="1" />
+      <div class="range-row"><span>1</span><span>200</span></div>
+    </div>
+    <div class="field">
+      <label>Average developer hourly rate (USD): <span class="val" id="rateVal">$75</span></label>
+      <input type="range" id="rate" min="20" max="250" value="75" step="5" />
+      <div class="range-row"><span>$20</span><span>$250</span></div>
+    </div>
+    <div class="field">
+      <label>Avg hours to fix a bug manually: <span class="val" id="hoursVal">2h</span></label>
+      <input type="range" id="hours" min="0.5" max="8" value="2" step="0.5" />
+      <div class="range-row"><span>0.5h</span><span>8h</span></div>
+    </div>
+    <div class="field">
+      <label>Avg AI cost per ticket (USD): <span class="val" id="aiCostVal">$0.30</span></label>
+      <input type="range" id="aiCost" min="0.05" max="2" value="0.30" step="0.05" />
+      <div class="range-row"><span>$0.05</span><span>$2.00</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="results">
+      <div class="metric">
+        <div class="num" id="hoursSaved">—</div>
+        <div class="lbl">Hours saved / month</div>
+      </div>
+      <div class="metric">
+        <div class="num" id="devCostSaved">—</div>
+        <div class="lbl">Dev cost saved / month</div>
+      </div>
+      <div class="metric">
+        <div class="num" id="aiSpend">—</div>
+        <div class="lbl">AI spend / month</div>
+      </div>
+      <div class="metric">
+        <div class="num" id="netSaving">—</div>
+        <div class="lbl">Net savings / month</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="roi-big">
+    <div class="roi-num" id="roiX">—</div>
+    <div class="roi-lbl">Return on investment (ROI multiplier)</div>
+    <p style="color:var(--muted);font-size:0.85rem;margin-top:12px;">Every $1 spent on SquadCode saves you <span id="roiDollar">—</span> in developer time.</p>
+  </div>
+
+  <a class="cta" href="/auth/google?plan=free">Start free — no credit card required</a>
+
+  <footer>
+    <p>Calculations assume SquadCode resolves tickets autonomously.<br />Actual results depend on your codebase complexity and ticket types.</p>
+    <p style="margin-top:8px;">© 2026 SquadCode</p>
+  </footer>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    function fmt(n) {
+      if (n >= 1000) return '$' + (n / 1000).toFixed(1) + 'k';
+      return '$' + n.toFixed(0);
+    }
+
+    function calc() {
+      const tickets = +$('tickets').value;
+      const rate    = +$('rate').value;
+      const hours   = +$('hours').value;
+      const aiCost  = +$('aiCost').value;
+
+      $('ticketsVal').textContent = tickets;
+      $('rateVal').textContent    = '$' + rate;
+      $('hoursVal').textContent   = hours + 'h';
+      $('aiCostVal').textContent  = '$' + aiCost.toFixed(2);
+
+      const hoursSaved   = tickets * hours;
+      const devSaved     = hoursSaved * rate;
+      const aiSpend      = tickets * aiCost;
+      const netSaving    = devSaved - aiSpend;
+      const roi          = aiSpend > 0 ? devSaved / aiSpend : 0;
+
+      $('hoursSaved').textContent  = hoursSaved.toFixed(0) + 'h';
+      $('devCostSaved').textContent = fmt(devSaved);
+      $('aiSpend').textContent     = fmt(aiSpend);
+      $('netSaving').textContent   = fmt(netSaving);
+      $('roiX').textContent        = roi.toFixed(1) + '×';
+      $('roiDollar').textContent   = '$' + roi.toFixed(1);
+    }
+
+    ['tickets','rate','hours','aiCost'].forEach(id => {
+      $(id).addEventListener('input', calc);
+    });
+    calc();
+
+    // Populate from URL params (from share link)
+    const params = new URLSearchParams(location.search);
+    ['tickets','rate','hours','aiCost'].forEach(id => {
+      if (params.has(id)) { $(id).value = params.get(id); }
+    });
+    calc();
+  </script>
+</body>
+</html>

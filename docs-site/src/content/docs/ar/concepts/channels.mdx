@@ -1,0 +1,40 @@
+---
+title: القنوات والإضافات
+description: كيف يتواصل المحرّك مع الناس — واجهة ChannelAdapter، والقنوات المدمجة، والإضافات.
+---
+
+لا يتحدث محرّك squad-core مع منصة محادثة مباشرةً أبدًا. كل رسالة — التقدّم، وبطاقة خطة،
+وسؤال، والملخص النهائي — تمر عبر **محوّل قناة**.
+
+## القنوات المدمجة
+
+| القناة | ماذا تفعل |
+|---|---|
+| `web` | **صندوق الصادر** الذي تقرؤه محادثة Admin UI وCLI (مشترك بين API والعامل عبر Redis) |
+| `log` | تكتب الرسائل في سجل الخدمة (stdout) |
+| `webhook` | ترسل كل رسالة بـ `POST` بصيغة JSON إلى `SQ_CHANNEL_WEBHOOK_URL` (HMAC اختياري: `X-Squad-Signature: sha256=…` مع `SQ_CHANNEL_WEBHOOK_SECRET`) |
+
+فعّل القنوات عبر `SQ_CHANNELS` (الافتراضي `web,log`).
+
+## واجهة المحوّل
+
+يصف `channels.ChannelAdapter` ما تستطيعه منصة المحادثة، كي لا يتفرّع الكود الأساسي أبدًا حسب
+اسم منصة:
+
+- **القدرات** — `threads` و`reply_quotes` و`person_chat` و`inline_buttons` و`multi_select`
+  و`markup` (من نوع `MarkupDialect`) و`max_message_chars`، وجداول تفاعلات الحالة / الخطوة / المرحلة،
+  و`display_name` …
+- **الخطافات** (اختيارية) — `present_card` و`update_card` و`send_to_person` و`resolve_actor`
+  و`person_handles` و`format_links`.
+
+## الإضافات
+
+منصات المحادثة **إضافات**: حزمة تعرض نقطة الدخول `squad_core.channels` (أو وحدة
+في `services/agent/addons/`)، وتُفعَّل بإضافة اسمها إلى `SQ_CHANNELS`. يتضمن المستودع
+محوّل Slack ومُصيِّرات في `services/agent/addons/slack` كمرجع.
+
+اختباران يحافظان على سلامة الحد الفاصل:
+
+- `tests/test_core_addon_boundary.py` — الكود الأساسي لا يستورد الإضافات أبدًا؛
+- `tests/test_core_no_platform_names.py` — لا اسم منصة في نصوص الكود الأساسي أو SQL أو المعرّفات أو
+  أسماء الوحدات.

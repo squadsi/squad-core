@@ -1,0 +1,738 @@
+{
+  "labels_original": {
+    "angular_const": [
+      "MATCH",
+      ""
+    ],
+    "angular_dynamic_unknown": [
+      "UNKNOWN",
+      ""
+    ],
+    "cs_ok_anon_fields": [
+      "MATCH",
+      ""
+    ],
+    "cs_ok_shorthand": [
+      "MATCH",
+      ""
+    ],
+    "cs_prefix_outside_hunk": [
+      "MATCH",
+      ""
+    ],
+    "cs_response_field_drift": [
+      "DRIFT",
+      "envelope_mismatch"
+    ],
+    "cs_route_const_unknown": [
+      "UNKNOWN",
+      ""
+    ],
+    "cs_route_verb": [
+      "MATCH",
+      ""
+    ],
+    "cs_wrong_method": [
+      "DRIFT",
+      "wrong_method"
+    ],
+    "cs_wrong_path": [
+      "DRIFT",
+      "wrong_path"
+    ],
+    "django_include_cross_file": [
+      "MATCH",
+      ""
+    ],
+    "django_include_namespace_repath": [
+      "MATCH",
+      ""
+    ],
+    "django_include_var": [
+      "MATCH",
+      ""
+    ],
+    "django_include_var_wrong_prefix": [
+      "DRIFT",
+      "wrong_path"
+    ],
+    "django_include_wrong_prefix": [
+      "DRIFT",
+      "wrong_path"
+    ],
+    "drf_api_view_wrong_method": [
+      "DRIFT",
+      "wrong_method"
+    ],
+    "drf_router": [
+      "MATCH",
+      ""
+    ],
+    "express_mount_prefix": [
+      "MATCH",
+      ""
+    ],
+    "express_router": [
+      "MATCH",
+      ""
+    ],
+    "express_wrong_method": [
+      "DRIFT",
+      "wrong_method"
+    ],
+    "fastapi_include_router_prefix": [
+      "MATCH",
+      ""
+    ],
+    "fastapi_missing_endpoint": [
+      "DRIFT",
+      "missing_endpoint"
+    ],
+    "fastapi_router_prefix": [
+      "MATCH",
+      ""
+    ],
+    "fastapi_wrong_method": [
+      "DRIFT",
+      "wrong_method"
+    ],
+    "next_app_route": [
+      "MATCH",
+      ""
+    ],
+    "next_missing_endpoint": [
+      "DRIFT",
+      "missing_endpoint"
+    ],
+    "py_aiohttp_session": [
+      "MATCH",
+      ""
+    ],
+    "py_base_plus_const": [
+      "MATCH",
+      ""
+    ],
+    "py_class_const": [
+      "MATCH",
+      ""
+    ],
+    "py_const_other_module": [
+      "MATCH",
+      ""
+    ],
+    "py_const_repo_module": [
+      "MATCH",
+      ""
+    ],
+    "py_dynamic_unknown": [
+      "UNKNOWN",
+      ""
+    ],
+    "py_envelope_mismatch": [
+      "DRIFT",
+      "envelope_mismatch"
+    ],
+    "py_format_const": [
+      "MATCH",
+      ""
+    ],
+    "py_fstring_base": [
+      "MATCH",
+      ""
+    ],
+    "py_fstring_param": [
+      "MATCH",
+      ""
+    ],
+    "py_literal_requests": [
+      "MATCH",
+      ""
+    ],
+    "py_local_var_url": [
+      "MATCH",
+      ""
+    ],
+    "py_missing_endpoint": [
+      "DRIFT",
+      "missing_endpoint"
+    ],
+    "py_module_const_httpx": [
+      "MATCH",
+      ""
+    ],
+    "py_no_call_unknown": [
+      "UNKNOWN",
+      ""
+    ],
+    "py_request_body_mismatch": [
+      "DRIFT",
+      "request_body_mismatch"
+    ],
+    "py_request_method": [
+      "MATCH",
+      ""
+    ],
+    "py_stale_contract": [
+      "DRIFT",
+      "stale_contract"
+    ],
+    "py_urljoin": [
+      "MATCH",
+      ""
+    ],
+    "py_wrapper_method": [
+      "MATCH",
+      ""
+    ],
+    "py_wrong_method": [
+      "DRIFT",
+      "wrong_method"
+    ],
+    "py_wrong_path_const": [
+      "DRIFT",
+      "wrong_path"
+    ],
+    "py_wrong_service": [
+      "DRIFT",
+      "wrong_service"
+    ],
+    "react_axios_wrong_path": [
+      "DRIFT",
+      "wrong_path"
+    ],
+    "react_fetch_template": [
+      "MATCH",
+      ""
+    ],
+    "react_wrong_method": [
+      "DRIFT",
+      "wrong_method"
+    ],
+    "ts_envelope_mismatch": [
+      "DRIFT",
+      "envelope_mismatch"
+    ],
+    "ts_stale_contract": [
+      "DRIFT",
+      "stale_contract"
+    ]
+  },
+  "phase0": {
+    "confusion": {
+      "DRIFT": {
+        "GREEN": 3,
+        "RED": 18
+      },
+      "MATCH": {
+        "GREEN": 13,
+        "RED": 16
+      },
+      "UNKNOWN": {
+        "RED": 4
+      }
+    },
+    "engine": "origin/main d27ce944 (flags as deployed)",
+    "overall": {
+      "correct": 31,
+      "false_red_on_match": 16,
+      "false_red_on_unknown": 4,
+      "grey_rate": 0.0,
+      "n": 54,
+      "red": 38,
+      "red_precision": 0.474,
+      "red_recall": 0.857,
+      "red_tp": 18
+    },
+    "per_kind": {
+      "envelope_mismatch": {
+        "n": 3,
+        "red": 1
+      },
+      "missing_endpoint": {
+        "n": 3,
+        "red": 3
+      },
+      "request_body_mismatch": {
+        "n": 1,
+        "red": 0
+      },
+      "stale_contract": {
+        "n": 2,
+        "red": 2
+      },
+      "wrong_method": {
+        "n": 6,
+        "red": 6
+      },
+      "wrong_path": {
+        "n": 5,
+        "red": 5
+      },
+      "wrong_service": {
+        "n": 1,
+        "red": 1
+      }
+    },
+    "per_stack": {
+      "angular-react": {
+        "correct": 5,
+        "false_red_on_match": 0,
+        "false_red_on_unknown": 1,
+        "grey_rate": 0.0,
+        "n": 7,
+        "red": 4,
+        "red_precision": 0.75,
+        "red_recall": 0.75,
+        "red_tp": 3
+      },
+      "django": {
+        "correct": 3,
+        "false_red_on_match": 2,
+        "false_red_on_unknown": 0,
+        "grey_rate": 0.0,
+        "n": 5,
+        "red": 4,
+        "red_precision": 0.5,
+        "red_recall": 1.0,
+        "red_tp": 2
+      },
+      "dotnet": {
+        "correct": 5,
+        "false_red_on_match": 1,
+        "false_red_on_unknown": 1,
+        "grey_rate": 0.0,
+        "n": 8,
+        "red": 4,
+        "red_precision": 0.5,
+        "red_recall": 0.667,
+        "red_tp": 2
+      },
+      "drf": {
+        "correct": 2,
+        "false_red_on_match": 0,
+        "false_red_on_unknown": 0,
+        "grey_rate": 0.0,
+        "n": 2,
+        "red": 1,
+        "red_precision": 1.0,
+        "red_recall": 1.0,
+        "red_tp": 1
+      },
+      "express-next": {
+        "correct": 3,
+        "false_red_on_match": 2,
+        "false_red_on_unknown": 0,
+        "grey_rate": 0.0,
+        "n": 5,
+        "red": 4,
+        "red_precision": 0.5,
+        "red_recall": 1.0,
+        "red_tp": 2
+      },
+      "fastapi": {
+        "correct": 4,
+        "false_red_on_match": 0,
+        "false_red_on_unknown": 0,
+        "grey_rate": 0.0,
+        "n": 4,
+        "red": 2,
+        "red_precision": 1.0,
+        "red_recall": 1.0,
+        "red_tp": 2
+      },
+      "python-consumer": {
+        "correct": 9,
+        "false_red_on_match": 11,
+        "false_red_on_unknown": 2,
+        "grey_rate": 0.0,
+        "n": 23,
+        "red": 19,
+        "red_precision": 0.316,
+        "red_recall": 0.857,
+        "red_tp": 6
+      }
+    },
+    "python_route_recall": 0.552,
+    "repair_attempts_on_unknown_or_match": 38,
+    "repair_attempts_total": 74
+  },
+  "phase1": {
+    "confusion": {
+      "DRIFT": {
+        "GREEN": 5,
+        "RED": 16
+      },
+      "MATCH": {
+        "GREEN": 28,
+        "GREY": 1
+      },
+      "UNKNOWN": {
+        "GREY": 4
+      }
+    },
+    "engine": "feat/contract-engine-p01, contract-tristate on contract-py-ast on (defaults)",
+    "overall": {
+      "correct": 48,
+      "false_red_on_match": 0,
+      "false_red_on_unknown": 0,
+      "grey_rate": 0.093,
+      "n": 54,
+      "red": 16,
+      "red_precision": 1.0,
+      "red_recall": 0.762,
+      "red_tp": 16
+    },
+    "per_kind": {
+      "envelope_mismatch": {
+        "n": 3,
+        "red": 1
+      },
+      "missing_endpoint": {
+        "n": 3,
+        "red": 3
+      },
+      "request_body_mismatch": {
+        "n": 1,
+        "red": 0
+      },
+      "stale_contract": {
+        "n": 2,
+        "red": 1
+      },
+      "wrong_method": {
+        "n": 6,
+        "red": 6
+      },
+      "wrong_path": {
+        "n": 5,
+        "red": 5
+      },
+      "wrong_service": {
+        "n": 1,
+        "red": 0
+      }
+    },
+    "per_stack": {
+      "angular-react": {
+        "correct": 6,
+        "false_red_on_match": 0,
+        "false_red_on_unknown": 0,
+        "grey_rate": 0.143,
+        "n": 7,
+        "red": 3,
+        "red_precision": 1.0,
+        "red_recall": 0.75,
+        "red_tp": 3
+      },
+      "django": {
+        "correct": 5,
+        "false_red_on_match": 0,
+        "false_red_on_unknown": 0,
+        "grey_rate": 0.0,
+        "n": 5,
+        "red": 2,
+        "red_precision": 1.0,
+        "red_recall": 1.0,
+        "red_tp": 2
+      },
+      "dotnet": {
+        "correct": 7,
+        "false_red_on_match": 0,
+        "false_red_on_unknown": 0,
+        "grey_rate": 0.25,
+        "n": 8,
+        "red": 3,
+        "red_precision": 1.0,
+        "red_recall": 1.0,
+        "red_tp": 3
+      },
+      "drf": {
+        "correct": 2,
+        "false_red_on_match": 0,
+        "false_red_on_unknown": 0,
+        "grey_rate": 0.0,
+        "n": 2,
+        "red": 1,
+        "red_precision": 1.0,
+        "red_recall": 1.0,
+        "red_tp": 1
+      },
+      "express-next": {
+        "correct": 5,
+        "false_red_on_match": 0,
+        "false_red_on_unknown": 0,
+        "grey_rate": 0.0,
+        "n": 5,
+        "red": 2,
+        "red_precision": 1.0,
+        "red_recall": 1.0,
+        "red_tp": 2
+      },
+      "fastapi": {
+        "correct": 4,
+        "false_red_on_match": 0,
+        "false_red_on_unknown": 0,
+        "grey_rate": 0.0,
+        "n": 4,
+        "red": 2,
+        "red_precision": 1.0,
+        "red_recall": 1.0,
+        "red_tp": 2
+      },
+      "python-consumer": {
+        "correct": 19,
+        "false_red_on_match": 0,
+        "false_red_on_unknown": 0,
+        "grey_rate": 0.087,
+        "n": 23,
+        "red": 3,
+        "red_precision": 1.0,
+        "red_recall": 0.429,
+        "red_tp": 3
+      }
+    },
+    "python_route_recall": 0.966,
+    "repair_attempts_on_unknown_or_match": 0,
+    "repair_attempts_total": 15
+  },
+  "phase1_flags_off": {
+    "confusion": {
+      "DRIFT": {
+        "GREEN": 2,
+        "RED": 19
+      },
+      "MATCH": {
+        "GREEN": 13,
+        "RED": 16
+      },
+      "UNKNOWN": {
+        "RED": 4
+      }
+    },
+    "engine": "feat/contract-engine-p01 with both flags off (legacy path)",
+    "overall": {
+      "correct": 32,
+      "false_red_on_match": 16,
+      "false_red_on_unknown": 4,
+      "grey_rate": 0.0,
+      "n": 54,
+      "red": 39,
+      "red_precision": 0.487,
+      "red_recall": 0.905,
+      "red_tp": 19
+    },
+    "per_kind": {
+      "envelope_mismatch": {
+        "n": 3,
+        "red": 2
+      },
+      "missing_endpoint": {
+        "n": 3,
+        "red": 3
+      },
+      "request_body_mismatch": {
+        "n": 1,
+        "red": 0
+      },
+      "stale_contract": {
+        "n": 2,
+        "red": 2
+      },
+      "wrong_method": {
+        "n": 6,
+        "red": 6
+      },
+      "wrong_path": {
+        "n": 5,
+        "red": 5
+      },
+      "wrong_service": {
+        "n": 1,
+        "red": 1
+      }
+    },
+    "per_stack": {
+      "angular-react": {
+        "correct": 5,
+        "false_red_on_match": 0,
+        "false_red_on_unknown": 1,
+        "grey_rate": 0.0,
+        "n": 7,
+        "red": 4,
+        "red_precision": 0.75,
+        "red_recall": 0.75,
+        "red_tp": 3
+      },
+      "django": {
+        "correct": 3,
+        "false_red_on_match": 2,
+        "false_red_on_unknown": 0,
+        "grey_rate": 0.0,
+        "n": 5,
+        "red": 4,
+        "red_precision": 0.5,
+        "red_recall": 1.0,
+        "red_tp": 2
+      },
+      "dotnet": {
+        "correct": 6,
+        "false_red_on_match": 1,
+        "false_red_on_unknown": 1,
+        "grey_rate": 0.0,
+        "n": 8,
+        "red": 5,
+        "red_precision": 0.6,
+        "red_recall": 1.0,
+        "red_tp": 3
+      },
+      "drf": {
+        "correct": 2,
+        "false_red_on_match": 0,
+        "false_red_on_unknown": 0,
+        "grey_rate": 0.0,
+        "n": 2,
+        "red": 1,
+        "red_precision": 1.0,
+        "red_recall": 1.0,
+        "red_tp": 1
+      },
+      "express-next": {
+        "correct": 3,
+        "false_red_on_match": 2,
+        "false_red_on_unknown": 0,
+        "grey_rate": 0.0,
+        "n": 5,
+        "red": 4,
+        "red_precision": 0.5,
+        "red_recall": 1.0,
+        "red_tp": 2
+      },
+      "fastapi": {
+        "correct": 4,
+        "false_red_on_match": 0,
+        "false_red_on_unknown": 0,
+        "grey_rate": 0.0,
+        "n": 4,
+        "red": 2,
+        "red_precision": 1.0,
+        "red_recall": 1.0,
+        "red_tp": 2
+      },
+      "python-consumer": {
+        "correct": 9,
+        "false_red_on_match": 11,
+        "false_red_on_unknown": 2,
+        "grey_rate": 0.0,
+        "n": 23,
+        "red": 19,
+        "red_precision": 0.316,
+        "red_recall": 0.857,
+        "red_tp": 6
+      }
+    },
+    "python_route_recall": 0.552,
+    "repair_attempts_on_unknown_or_match": 19,
+    "repair_attempts_total": 39
+  },
+  "phase2": {
+    "extended": {
+      "missed": [
+        "ext_ts_wrong_service_unknown_routes"
+      ],
+      "overall": {
+        "correct": 28,
+        "false_red_on_match": 0,
+        "false_red_on_unknown": 0,
+        "grey_rate": 0.034,
+        "n": 29,
+        "red": 16,
+        "red_precision": 1.0,
+        "red_recall": 0.941,
+        "red_tp": 16
+      },
+      "per_kind": {
+        "envelope_mismatch": {
+          "n": 5,
+          "red": 5
+        },
+        "missing_endpoint": {
+          "n": 0,
+          "red": 0
+        },
+        "request_body_mismatch": {
+          "n": 4,
+          "red": 4
+        },
+        "stale_contract": {
+          "n": 3,
+          "red": 3
+        },
+        "wrong_method": {
+          "n": 0,
+          "red": 0
+        },
+        "wrong_path": {
+          "n": 1,
+          "red": 1
+        },
+        "wrong_service": {
+          "n": 4,
+          "red": 3
+        }
+      },
+      "python_route_recall": 1.0
+    },
+    "gate": {
+      "grey_rate_max": 0.1,
+      "red_precision_min": 0.95,
+      "red_recall_min": 0.86
+    },
+    "original": {
+      "missed": [
+        "py_wrong_service"
+      ],
+      "overall": {
+        "correct": 53,
+        "false_red_on_match": 0,
+        "false_red_on_unknown": 0,
+        "grey_rate": 0.074,
+        "n": 54,
+        "red": 20,
+        "red_precision": 1.0,
+        "red_recall": 0.952,
+        "red_tp": 20
+      },
+      "per_kind": {
+        "envelope_mismatch": {
+          "n": 3,
+          "red": 3
+        },
+        "missing_endpoint": {
+          "n": 3,
+          "red": 3
+        },
+        "request_body_mismatch": {
+          "n": 1,
+          "red": 1
+        },
+        "stale_contract": {
+          "n": 2,
+          "red": 2
+        },
+        "wrong_method": {
+          "n": 6,
+          "red": 6
+        },
+        "wrong_path": {
+          "n": 5,
+          "red": 5
+        },
+        "wrong_service": {
+          "n": 1,
+          "red": 0
+        }
+      },
+      "python_route_recall": 1.0
+    }
+  }
+}

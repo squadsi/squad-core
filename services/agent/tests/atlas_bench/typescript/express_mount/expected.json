@@ -1,0 +1,36 @@
+{
+ "routes": [
+  [
+   "GET",
+   "/health"
+  ],
+  [
+   "GET",
+   "/api/users"
+  ],
+  [
+   "GET",
+   "/api/users/:id"
+  ],
+  [
+   "POST",
+   "/api/users"
+  ],
+  [
+   "PUT",
+   "/api/users/:id/avatar"
+  ],
+  [
+   "DELETE",
+   "/api/users/:id/avatar"
+  ],
+  [
+   "GET",
+   "/api/orders"
+  ],
+  [
+   "PATCH",
+   "/api/orders/:orderId"
+  ]
+ ]
+}

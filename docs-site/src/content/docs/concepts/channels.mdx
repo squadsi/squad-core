@@ -1,0 +1,40 @@
+---
+title: Channels & add-ons
+description: How the engine talks to people — the ChannelAdapter interface, built-in channels and add-ons.
+---
+
+squad-core's engine never talks to a chat platform directly. Every message — progress, a plan card,
+a question, the final summary — goes through a **channel adapter**.
+
+## Built-in channels
+
+| Channel | What it does |
+|---|---|
+| `web` | the **outbox** the Admin UI chat and the CLI read (shared by API + worker through Redis) |
+| `log` | writes messages to the service log (stdout) |
+| `webhook` | `POST`s each message as JSON to `SQ_CHANNEL_WEBHOOK_URL` (optional HMAC: `X-Squad-Signature: sha256=…` with `SQ_CHANNEL_WEBHOOK_SECRET`) |
+
+Enable channels with `SQ_CHANNELS` (default `web,log`).
+
+## The adapter interface
+
+`channels.ChannelAdapter` describes what a conversation's platform can do, so core never branches on
+a platform name:
+
+- **capabilities** — `threads`, `reply_quotes`, `person_chat`, `inline_buttons`, `multi_select`,
+  `markup` (a `MarkupDialect`), `max_message_chars`, status / step / stage reaction tables,
+  `display_name` …
+- **hooks** (optional) — `present_card`, `update_card`, `send_to_person`, `resolve_actor`,
+  `person_handles`, `format_links`.
+
+## Add-ons
+
+Chat platforms are **add-ons**: a package exposing the `squad_core.channels` entry point (or a module
+in `services/agent/addons/`), enabled by adding its name to `SQ_CHANNELS`. The repository carries a
+Slack adapter and renderers in `services/agent/addons/slack` as a reference.
+
+Two tests keep the boundary honest:
+
+- `tests/test_core_addon_boundary.py` — core never imports add-ons;
+- `tests/test_core_no_platform_names.py` — no platform name in core strings, SQL, identifiers or
+  module names.

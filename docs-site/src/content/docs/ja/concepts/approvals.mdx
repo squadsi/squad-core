@@ -1,0 +1,43 @@
+---
+title: 承認とカード
+description: squad-coreが判断を求める方法 — 計画の承認、質問、選択肢カード — をすべてのチャネルについて説明します。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+squad-coreが人間の判断をあなたの代わりに下すことはありません。判断が必要なときは、必ず**カード**を送ります。
+
+## 計画カード
+
+```text
+Here's my plan for: Add a GET /health endpoint that returns {"ok": true}
+🎯 Will change: demo-api (demo/api)
+  1. 🛠️ Add GET /health — Done when: GET /health returns 200 {"ok": true}
+✅ Looks good — go / 📝 Tweak something / ❌ Cancel
+```
+
+| 回答 | 効果 |
+|---|---|
+| ✅ *Looks good — go* | 仕様が承認され、実行が始まります |
+| 📝 *Tweak something* ＋ 変更内容 | 計画が修正され、再送されます |
+| ❌ *Cancel* | リクエストは終了します。何も書き込まれていません |
+
+## 質問と選択肢カード
+
+計画を安全に作成できない場合、squad-coreは根拠に基づいた質問を**1つずつ**行います。選択肢のあるカードには`action_id`と`options`のリスト（`key`＋`label`）が含まれます。
+
+## 各サーフェスでのカードの表示
+
+| サーフェス | 回答方法 |
+|---|---|
+| CLI（`bin/squad`） | `[Y]` = 主要な選択肢、`n` = 拒否／キャンセル、`e` = 編集（変更内容を入力）、または選択肢の番号 |
+| Admin UI → Chat & Outbox | ボタン（`POST /api/chat/click`）、またはプレーンな返信 ✅ / 📝 / ❌ |
+| チャットアドオン | プラットフォームにネイティブボタンがある場合は、アダプターの`present_card`フックがそれを描画します |
+
+<Aside type="tip">
+`bin/squad run … --yes`は、すべてのカードに主要な選択肢で回答します — スクリプトによる実行やCIに便利です。
+</Aside>
+
+## 自動承認（デフォルトはオフ）
+
+必要とするチーム向けに、時間枠付きの自動承認機能があります。保留中のゲートに時間枠内で誰も回答しなかった場合、スイープがそれを承認し、**その旨を通知します**（「auto-approved after X min — say 'cancel' to undo」）。この機能はデフォルトで**無効**になっており、オペレーターが明示的に有効にする必要があります。

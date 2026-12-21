@@ -1,0 +1,51 @@
+---
+title: 기능
+description: 각 모델이 무엇을 할 수 있는지는 이름으로 추측하지 않고 목록에서 확인합니다.
+---
+
+리졸버는 모델이 무엇을 할 수 있는지를 `services/agent/model_presets/models.json`에서 읽습니다.
+
+| 모델 | 도구 | JSON 모드 | 비전 | 컨텍스트 | 최대 출력 |
+|---|:-:|:-:|:-:|--:|--:|
+| `deepseek_direct/deepseek-v4-flash` | ✓ | ✓ | — | 1,000,000 | 384,000 |
+| `deepseek_direct/deepseek-v4-pro` | ✓ | ✓ | — | 1,000,000 | 384,000 |
+| `moonshot_direct/kimi-k2.7-code` | ✓ | ✓ | — | 262,144 | 128,000 |
+| `zhipu_direct/glm-5.1` | ✓ | ✓ | — | — | 128,000 |
+| `zhipu_direct/glm-4.5-air` | ✓ | ✓ | — | — | — |
+| `anthropic_api/claude-opus-5-5` | ✓ | — | ✓ | 1,000,000 | 128,000 |
+| `anthropic_api/claude-sonnet-5-5` | ✓ | — | ✓ | 1,000,000 | 128,000 |
+| `anthropic_api/claude-haiku-5-5` | ✓ | — | ✓ | 1,000,000 | 128,000 |
+| `xai_direct/grok-4.5` | ✓ | ✓ | — | 500,000 | — |
+| `local_openai/qwen3-coder:30b` | ✓ | ✓ | — | — | 16,000 |
+| `local_openai/qwen3:8b` | ✓ | ✓ | — | — | 8,000 |
+
+`presets.json`의 각 티어는 해당 단계들이 **필요로 하는 것**을 명시합니다. `reasoning`과 `coding`에는 `tools`가 필요하고,
+`vision`에는 `vision`이 필요합니다(선택적으로 `min_context_tokens`).
+
+## 규칙
+
+- 필요한 기능이 **없는** 것으로 등록된 모델을 지정한 단계는
+  `ModelCapabilityMissing`으로 실패합니다. 예: *stage 'visual_review' (vision tier) needs vision, which model
+  deepseek_direct/deepseek-v4-flash does not support … Pick a model that has it for this stage*(이 단계에 필요한 기능을 갖춘 모델을 선택하라는 메시지).
+- `SQ_MODEL_FALLBACK=on`이면 체인이 기능이 없는 모델을 건너뛰고 진행합니다.
+- 출력 상한은 `max_output_tokens`에서 가져옵니다. 목록에 없는 모델에는 보수적인 기본값이 적용됩니다.
+- **어느** 목록에도 없는 모델은 *알 수 없는(unknown)* 모델입니다. 기본적으로 한 번 경고한 뒤 허용되며,
+  `SQ_MODEL_CAPS_UNKNOWN=refuse`를 설정하면 기능이 필요한 단계에서 거부됩니다.
+
+## 자신의 모델 기술하기
+
+Ollama, vLLM 또는 프록시를 사용하는 경우, 같은 형태의 JSON 파일을 작성하고 `SQ_MODELS_FILE`이 그 파일을 가리키도록 설정하십시오.
+이 파일은 기본 제공 목록 위에 병합됩니다.
+
+```json
+{
+  "models": {
+    "ollama_local/qwen3-coder": {
+      "provider_id": "ollama_local", "model": "qwen3-coder",
+      "tools": true, "json_mode": true, "vision": false,
+      "context_tokens": 131072, "max_output_tokens": 8192,
+      "source": "my notes"
+    }
+  }
+}
+```

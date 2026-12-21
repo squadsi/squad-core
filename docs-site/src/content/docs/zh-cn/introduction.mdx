@@ -1,0 +1,80 @@
+---
+title: 简介
+description: squad-core是什么、为什么存在，以及一句自然语言请求如何变成一个已验证的拉取请求。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+**squad-core是一支由你自己运行的AI软件团队。** 你用自然语言描述一项改动，squad-core会探索你真实的代码库、编写计划、等待你批准，然后在分支上编写代码、在沙箱中构建并测试，最后创建一个拉取请求，并注明它是否已**验证**。
+
+它是Squad的可自托管引擎：一次安装服务一个组织，在你自己的机器上通过Docker Compose运行，并使用**你的**密钥调用**你**选择的模型提供商。
+
+<Aside type="caution" title="预发布版">
+squad-core目前处于 1.0 之前的阶段：API 和配置在各版本之间仍可能变化。
+</Aside>
+
+## 为什么选择squad-core
+
+- **代码留在你的机器上。** 仓库、数据库和密钥都在你的Docker栈中；所有端口都绑定到`127.0.0.1`。
+- **任意模型，你的密钥。** OpenAI、Anthropic、DeepSeek、GLM、Kimi、xAI、OpenRouter，或任何兼容OpenAI的服务器（Ollama、vLLM、LM Studio）。参见[模型](/zh-cn/models/overview/)。
+- **没有隐藏的回退。** squad-core不附带默认模型。某个阶段如果缺少模型、密钥或能力，会以明确的错误失败，而不是悄悄调用你没有选择的模型。
+- **经过验证，而不只是生成。** 拉取请求以草稿形式创建，只有在[沙箱化的builder](/zh-cn/guides/builder-security/)中通过构建 + 测试关卡后，才会变为*ready for review*（可供审查）。
+- **始终由你掌控。** 写任何代码之前先审批计划；拉取请求交由你审查；不会替你合并任何内容。
+
+## 工作原理
+
+```mermaid
+flowchart LR
+  U([You]) -->|plain-language request| IN[Ingress<br/>CLI · Admin UI · webhook]
+  IN --> AN[Analyze<br/>read-only, Atlas-grounded]
+  AN --> PL[Plan<br/>spec: todos + acceptance criteria]
+  PL --> AP{Approve?}
+  AP -->|✅| EX[Execute<br/>one todo at a time, on a branch]
+  AP -->|📝 tweak| PL
+  AP -->|❌| X([Cancelled])
+  EX --> PR[Draft PR<br/>with evidence]
+  PR --> VE[Verify<br/>build + tests in the builder]
+  VE -->|green| OK([✅ Ready for review])
+  VE -->|red / no proof| DR([Stays draft, says why])
+```
+
+1. **请求** — 来自[CLI](/zh-cn/reference/cli/)、Admin UI聊天，或webhook / 聊天插件。所有入口都经过同一个入口函数（`channels.inbound.submit()`）。
+2. **分析** — 在你的仓库检出副本上进行只读探索，以[Atlas代码索引](/zh-cn/concepts/atlas/)为依据。
+3. **计划** — 一份规格（spec）：待办项（todo）、哪些项目会被编辑或仅被引用，以及验收标准（“完成条件：……”）。在你看到之前，校验器和覆盖度评审会先检查它。
+4. **审批** — 一张带有✅ / 📝 / ❌的卡片。在你同意之前，不会写入任何内容。
+5. **执行** — 逐个待办项循环（读 / 写 / 运行工具，不使用git）；git由框架负责。
+6. **PR** — 分支、提交，以及附带证据的**草稿**拉取请求。
+7. **验证** — 在builder中运行构建 + 测试；只有通过后，PR才会脱离草稿状态。
+
+详情：[流水线](/zh-cn/concepts/pipeline/)。
+
+## 架构概览
+
+```mermaid
+flowchart TB
+  subgraph Stack["docker compose (127.0.0.1)"]
+    UI[Admin UI<br/>Next.js :3002/ops] --> API
+    CLI[bin/squad] --> API[API<br/>FastAPI :8000]
+    API --> PG[(Postgres + pgvector)]
+    API --> RD[(Redis)]
+    WK[Worker<br/>ARQ] --> PG
+    WK --> RD
+    WK --> BL[Builder<br/>sandboxed /run]
+  end
+  WK --> LLM[[Your model provider<br/>your key]]
+  WK --> GH[[GitHub App<br/>or local git host]]
+```
+
+| 服务 | 作用 |
+|---|---|
+| `agent` | FastAPI API（`/api/*`，健康检查位于`/health`和`/ready`） |
+| `worker` | ARQ worker：运行流水线、清理任务、遥测定时任务 |
+| `migrate` | 每次启动时执行`alembic upgrade head` |
+| `postgres` | `pgvector/pgvector:pg16` — 全部状态、Atlas向量 |
+| `redis` | 缓存、锁，以及API + worker共享的web发件箱 |
+| `admin` | 位于`/ops`的Admin UI |
+| `builder` | 沙箱化的构建/测试运行器（profile `builder`） |
+
+## 不包含的内容
+
+计费、客户门户、托管的聊天桥接、云端构建卸载以及托管的预览部署属于托管版Squad产品，不属于squad-core。聊天平台（Slack、电子邮件……）以[渠道插件](/zh-cn/concepts/channels/)的形式接入。

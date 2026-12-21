@@ -1,0 +1,18 @@
+# OPT-IN: give the builder the HOST Docker socket (preview image builds).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.builder-docker.yml --profile builder up -d
+#
+# SECURITY: /var/run/docker.sock is root-equivalent on the host. Any code that
+# can talk to it (a compromised builder, a malicious repo's build step reaching
+# the server process) can start a privileged container and own the machine.
+# The builder's /run children are demoted to a non-root uid without the docker
+# group, so customer commands cannot reach the socket — only the server's own
+# /build-preview path uses it. Prefer docker-compose.builder-dind.yml (a
+# rootless Docker daemon in a sidecar) unless you need the host's image cache.
+# See docs/builder-sandbox.md.
+services:
+  builder:
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      DOCKER_HOST: "unix:///var/run/docker.sock"

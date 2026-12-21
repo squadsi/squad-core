@@ -1,0 +1,37 @@
+{
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "GET",
+      "path": "/api/courses/{id}/summary"
+    },
+    "id": "course_summary",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "MATCH",
+  "id": "cs_prefix_outside_hunk",
+  "kind": "",
+  "note": "class-level [Route] sits outside the changed hunk",
+  "partial": {
+    "producer": {
+      "Api/Controllers/SummaryController.cs": [
+        10,
+        16
+      ]
+    }
+  },
+  "stack": "dotnet"
+}

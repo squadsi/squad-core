@@ -1,0 +1,46 @@
+---
+title: Onaylar ve kartlar
+description: squad-core'un her kanalda kararları nasıl sorduğu — plan onayı, sorular ve seçenek kartları.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+squad-core, insan kararını asla sizin yerinize vermez. Bir karara ihtiyaç duyduğunda bir **kart** gönderir.
+
+## Plan kartı
+
+```text
+Here's my plan for: Add a GET /health endpoint that returns {"ok": true}
+🎯 Will change: demo-api (demo/api)
+  1. 🛠️ Add GET /health — Done when: GET /health returns 200 {"ok": true}
+✅ Looks good — go / 📝 Tweak something / ❌ Cancel
+```
+
+| Yanıt | Etkisi |
+|---|---|
+| ✅ *Looks good — go* | şartname onaylanır; yürütme başlar |
+| 📝 *Tweak something* + değişikliğiniz | plan revize edilir ve yeniden gönderilir |
+| ❌ *Cancel* | istek sona erer; hiçbir şey yazılmamıştır |
+
+## Sorular ve seçenek kartları
+
+Bir plan güvenli şekilde yazılamadığında squad-core, kanıta dayalı **tek bir** soruyu bir seferde sorar. Seçenek
+içeren kartlar bir `action_id` ve bir `options` listesi (`key` + `label`) taşır.
+
+## Her yüzey bir kartı nasıl gösterir
+
+| Yüzey | Nasıl yanıt verirsiniz |
+|---|---|
+| CLI (`bin/squad`) | `[Y]` = birincil seçenek, `n` = reddet / iptal et, `e` = düzenle (bir değişiklik yazın) ya da seçenek numarası |
+| Admin UI → Chat & Outbox | düğmeler (`POST /api/chat/click`) ya da düz yanıtlar ✅ / 📝 / ❌ |
+| Sohbet eklentileri | bağdaştırıcının `present_card` kancası, platform destekliyorsa yerel düğmeleri oluşturur |
+
+<Aside type="tip">
+`bin/squad run … --yes` her karta birincil seçeneğiyle yanıt verir — senaryolu çalıştırmalar ve CI için kullanışlıdır.
+</Aside>
+
+## Otomatik onay (varsayılan olarak kapalı)
+
+İsteyen ekipler için süre sınırlı bir otomatik onay mevcuttur: bekletilen bir kapıya süre içinde kimse yanıt
+vermezse tarama onu onaylar **ve bunu bildirir** ("X dk sonra otomatik onaylandı — geri almak için 'cancel'
+yazın"). Varsayılan olarak **devre dışıdır** ve bir operatör tarafından açıkça etkinleştirilmesi gerekir.

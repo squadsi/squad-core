@@ -1,0 +1,49 @@
+---
+// Footer override: Starlight's footer (edit link, pagination) + the brand sign-off
+// "Made with ❤️ in Istanbul" on every page and locale. The English phrase is always shown;
+// other locales add their own wording underneath.
+import Default from '@astrojs/starlight/components/Footer.astro';
+
+const local: Record<string, string> = {
+	tr: 'İstanbul’da ❤️ ile yapıldı',
+	ar: 'صُنع بـ ❤️ في إسطنبول',
+	'zh-CN': '在伊斯坦布尔用 ❤️ 打造',
+	ko: '이스탄불에서 ❤️을 담아 만들었습니다',
+	ja: 'イスタンブールで ❤️ を込めて',
+};
+const lang = Astro.locals.starlightRoute?.lang ?? Astro.currentLocale ?? 'en';
+const translated = local[lang];
+---
+<Default />
+<div class="sq-madein" lang="en" dir="ltr">
+	<p class="sq-madein-en">Made with <span class="sq-heart" role="img" aria-label="love">❤️</span> in Istanbul</p>
+	{translated && <p class="sq-madein-local" lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>{translated}</p>}
+</div>
+
+<style>
+	.sq-madein {
+		margin-top: 2.5rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--sl-color-hairline);
+		text-align: center;
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
+		line-height: 1.6;
+	}
+	.sq-madein p { margin: 0; }
+	.sq-madein-en {
+		font-family: var(--sq-display);
+		font-weight: 500;
+		letter-spacing: 0.01em;
+		color: var(--sl-color-gray-2);
+	}
+	.sq-madein-local { font-family: var(--sl-font); font-size: 0.8rem; margin-top: 0.15rem !important; }
+	.sq-heart {
+		display: inline-block;
+		font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+		animation: sq-beat 2.4s var(--sq-ease) infinite;
+		transform-origin: center;
+	}
+	@keyframes sq-beat { 0%, 70%, 100% { transform: scale(1); } 78% { transform: scale(1.18); } 86% { transform: scale(1); } 92% { transform: scale(1.1); } }
+	@media (prefers-reduced-motion: reduce) { .sq-heart { animation: none; } }
+</style>

@@ -1,0 +1,116 @@
+---
+title: البدء السريع
+description: خمسة أوامر من استنساخ جديد إلى أول طلب دمج (PR).
+---
+
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+**المتطلبات:** Docker مع Compose v2، ونحو 15 GB من المساحة الحرة (صورة الـ builder نحو 6 GB)،
+ومفتاح API واحد لنموذج — أو خادم نماذج محلي. لا يحتاج العميل `bin/squad` إلا إلى `python3` على الخادم، وتُولَّد الأسرار بـ `openssl`.
+
+## خمسة أوامر
+
+<Steps>
+
+1. استنسخ المستودع.
+
+   ```bash
+   git clone https://github.com/squadsi/squad-core.git && cd squad-core
+   ```
+
+2. أنشئ `.env` واملأ أربعة أسرار، ومفتاح نموذج واحد، والمشغّل، ومستضيف git.
+
+   ```bash
+   cp .env.example .env && $EDITOR .env
+   ```
+
+   | المتغير | القيمة |
+   |---|---|
+   | `ADMIN_WEB_TOKEN` | `openssl rand -hex 32` |
+   | `ADMIN_JWT_SECRET` | `openssl rand -hex 32` (مختلف عن الرمز) |
+   | `POSTGRES_PASSWORD` | `openssl rand -hex 32` |
+   | `SQ_BUILDER_TOKEN` | `openssl rand -hex 24` |
+   | مفتاح نموذج واحد | مثلًا `DEEPSEEK_API_KEY` للإعداد المسبق `cheapest` |
+   | `SQ_OPERATOR_EMAIL` | `you@example.com` — أول مشغّل، يُنشأ عند الإقلاع |
+   | مستضيف git | تطبيق GitHub App (`GITHUB_APP_*`)، أو `SQ_GIT_HOST=local` لتجربة دون اتصال |
+
+3. ابنِ الحزمة وشغّلها، بما فيها الـ builder المعزول.
+
+   ```bash
+   docker compose --profile builder up -d --build
+   ```
+
+4. اختر إعدادًا مسبقًا (preset) للنماذج (يرفض الإعداد الإكمال حتى يكون لكل مرحلة نموذج صالح).
+
+   ```bash
+   docker compose exec agent python -m tools.first_run preset apply cheapest
+   ```
+
+   يستخدم `cheapest` نموذج DeepSeek في كل المراحل، لذا يكفيه `DEEPSEEK_API_KEY` وحده
+   ([كل الإعدادات المسبقة](/ar/models/presets/)). إن كنت تستخدم GitHub App فاربط تثبيته أيضًا: الأمر الأول
+   يعرض تثبيتات تطبيقك، والثاني يربط واحدًا منها
+   ([التفاصيل](/ar/guides/self-hosting/)).
+
+   ```bash
+   docker compose exec agent python -m tools.first_run github-install
+   docker compose exec agent python -m tools.first_run github-install --installation-id N
+   ```
+
+5. أرسل مهمتك الأولى.
+
+   ```bash
+   SQUAD_TOKEN=<ADMIN_WEB_TOKEN> bin/squad run "Add a GET /health endpoint" --repos my-api
+   ```
+
+</Steps>
+
+يعرض `bin/squad run` الخطة، ويسأل `[Y/n/e]`، ويتابع العمل، ويطبع رابط طلب الدمج.
+
+<Aside type="note" title="سجّل المشروع أولًا">
+`my-api` هو **مشروع** — سجّل مستودعك مرة واحدة قبل الخطوة 5، في Admin UI
+(**Projects**) أو عبر الـ API:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/projects \
+  -H "X-Admin-Token: $ADMIN_WEB_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name": "my-api", "repos": {"api": "you/my-api"}, "workspace_id": "default"}'
+```
+</Aside>
+
+## افحص التثبيت
+
+| ماذا | أين |
+|---|---|
+| صحة الـ API | [http://localhost:8000/health](http://localhost:8000/health) و[http://localhost:8000/ready](http://localhost:8000/ready) |
+| قائمة فحص الإعداد (بلا أسرار) | [http://localhost:8000/api/setup/status](http://localhost:8000/api/setup/status) |
+| Admin UI | [http://localhost:3002/ops](http://localhost:3002/ops) — سجّل الدخول بـ `ADMIN_WEB_TOKEN`، وابدأ من **Setup** |
+| ما المتبقي | `docker compose exec agent python -m tools.first_run check` (رمز الخروج 0 = جاهز) |
+
+## جرّبه دون اتصال أولًا
+
+الحلقة كاملة — طلب ← خطة ← موافقة ← كود + اختبار ← طلب دمج **تم التحقق منه** — تعمل دون
+شبكة ودون GitHub ودون مفتاح نموذج، باستخدام نموذج وهمي مُبرمج مسبقًا ومستضيف git المحلي. هذا هو
+التشغيل الذي ينفّذه CI مع كل تغيير:
+
+<Tabs>
+<TabItem label="Docker دون sudo">
+```bash
+scripts/ci/e2e_mock.sh
+```
+</TabItem>
+<TabItem label="Docker مع sudo">
+```bash
+DOCKER="sudo docker" DOCKER_COMPOSE="sudo docker compose" scripts/ci/e2e_mock.sh
+```
+</TabItem>
+</Tabs>
+
+ينتهي بـ `RESULT pr=yes … verdict=VERIFIED`. يُبقي `KEEP=1` الحزمة تعمل (مشروع compose
+`sqe2e`) لتتمكن من فتح Admin UI عليها.
+
+## الخطوات التالية
+
+- [اختر الإعداد المسبق المناسب](/ar/models/presets/) — أو وجّه كل المراحل إلى نموذج واحد.
+- [اربط GitHub](/ar/guides/self-hosting/) عبر GitHub App.
+- [جولة في Admin UI](/ar/guides/admin-ui/).
+- اقرأ [كيف يعمل التحقق](/ar/concepts/verification/) قبل أن تثق بطلب دمج أخضر.

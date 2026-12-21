@@ -1,0 +1,15 @@
+{
+  "name": "squad-core",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "Self-hosted AI software team: plain-language request -> approved plan -> code on a branch -> verified pull request.",
+  "license": "FSL-1.1-ALv2",
+  "scripts": {
+    "docs:dev": "npm --prefix docs-site run dev",
+    "docs:build": "npm --prefix docs-site run build",
+    "docs:check": "npm --prefix docs-site run check"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

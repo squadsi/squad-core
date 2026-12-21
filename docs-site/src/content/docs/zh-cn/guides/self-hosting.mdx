@@ -1,0 +1,131 @@
+---
+title: 自托管与运维
+description: 安装、连接 GitHub、离线运行、备份、升级、扩展以及排查 squad-core 安装的问题。
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+## 系统要求
+
+| | 最低 | 宽裕 |
+|---|---|---|
+| CPU / 内存 | 2 vCPU / 8 GB | 4+ vCPU / 16 GB |
+| 磁盘 | 15 GB（builder 镜像约 6 GB） | 40 GB+（工作区、Postgres、缓存） |
+| 软件 | Docker + Compose v2（或 Podman compose） | — |
+| 网络 | 你的模型提供商和 git 主机（使用`fully-local`+ 本地 git 主机时无需网络） | — |
+
+## 安装
+
+按照[快速开始](/zh-cn/quickstart/)操作。整个栈包括`postgres`（pgvector）、`redis`、`migrate`（一次性执行`alembic upgrade head`）、`agent`（API）、`worker`、`admin`以及可选的`builder`。所有端口都绑定到`127.0.0.1`（`AGENT_PORT`默认 8000，`ADMIN_PORT`默认 3002）。
+
+## 连接 GitHub
+
+<Steps>
+
+1. 用`github-app-manifest.json`创建一个 GitHub App（GitHub → Settings → Developer settings →
+   GitHub Apps → *New*，或使用 manifest 流程）。
+2. 将它安装到 Squad 可以修改的仓库上——仅限这些仓库。
+3. 在`.env`中设置`GITHUB_APP_ID`和`GITHUB_APP_NAME`（App 的短名称）；`GITHUB_APP_CLIENT_ID`、
+   `GITHUB_APP_CLIENT_SECRET`和`GITHUB_APP_WEBHOOK_SECRET`为可选项。将私钥保存为`secrets/github-app.pem`
+   （已被 git 忽略），挂载到`agent`和`worker`，让容器用户（uid 999）可以读取，并设置
+   `GITHUB_APP_PRIVATE_KEY_FILE=/run/secrets/github-app.pem`：
+
+   ```yaml
+   # docker-compose.override.yml (next to docker-compose.yml; compose reads it automatically)
+   services:
+     agent:
+       volumes: ["./secrets/github-app.pem:/run/secrets/github-app.pem:ro"]
+     worker:
+       volumes: ["./secrets/github-app.pem:/run/secrets/github-app.pem:ro"]
+   ```
+
+   ```bash
+   sudo chown 999:999 secrets/github-app.pem && sudo chmod 0400 secrets/github-app.pem
+   ```
+4. 执行`docker compose up -d`，然后检查 Admin UI → **Setup** → *Git host*。
+5. 将安装绑定到你的工作区。第一条命令列出你的 App 的所有安装（以 App 身份，使用其私钥）；第二条绑定其中一个——
+   对于在 squad-core 之前就已安装的 App 同样适用：
+
+   ```bash
+   docker compose exec agent python -m tools.first_run github-install
+   docker compose exec agent python -m tools.first_run github-install --installation-id N
+   ```
+
+</Steps>
+
+## 离线/物理隔离环境
+
+`SQ_GIT_HOST=local`会用磁盘上的裸仓库（`SQ_LOCAL_GIT_ROOT`，例如`/app/data/git`）取代 GitHub。拉取请求变为本地记录（`local://owner/repo/pull/N`加上`refs/pull/N/head`），合并使用普通的 git。结合`fully-local`预设以及`SQ_EMBEDDINGS_PROVIDER=off`或`local`，即可得到一个数据从不离开本机的安装。CI 的端到端运行正是这样工作的。
+
+主机上的模型服务器（Ollama、vLLM、LM Studio）可以从容器内通过`http://host.docker.internal:<port>/v1`访问——agent 和 worker 会将该名称映射到主机网关。
+
+## TLS 与对外暴露
+
+让端口保持在`127.0.0.1`，并在 Admin UI（`/ops`）以及必要时在 API（`/api`、`/auth`）前面放置 TLS 反向代理（Caddy、nginx、Traefik）。将`CORS_ORIGINS`设置为公开的源。`nginx/`目录提供了一个起点。
+
+## 备份与恢复
+
+需要保留的内容：
+
+| 项目 | 方法 |
+|---|---|
+| Postgres（全部状态、Atlas、成本） | `pg_dump`（见下文） |
+| `.env`和 GitHub App 私钥 | 复制到你的密钥存储中 |
+| `workspaces`卷 | 不需要——检出内容会被重新克隆 |
+| `builder-cache`卷 | 不需要——只是缓存 |
+
+```bash
+# backup (compressed SQL dump)
+docker compose exec -T postgres pg_dump -U squad -d squad | gzip > squad-$(date +%F).sql.gz
+
+# restore into a fresh stack (stop the writers first)
+docker compose stop agent worker
+gunzip -c squad-2026-12-21.sql.gz | docker compose exec -T postgres psql -U squad -d squad -v ON_ERROR_STOP=1
+docker compose start agent worker
+```
+
+如果你修改过`POSTGRES_USER`/`POSTGRES_DB`，请使用你自己的值。恢复到一个**空**数据库中。对于异地备份，`scripts/backup.sh`会校验转储文件（gzip 完整性、结尾标记、最小大小）并附带校验和上传；`scripts/restore.sh`在操作目标之前先验证转储文件，并在单个事务中完成恢复。
+
+## 升级
+
+<Steps>
+
+1. 备份（见上文）。
+2. `git pull`（或检出发布标签）。
+3. `docker compose --profile builder up -d --build`——`migrate`服务会在 API 和 worker 启动之前应用新的迁移。
+4. 执行`docker compose exec agent python -m tools.first_run check`，并查看 Admin UI → **Setup**。
+
+</Steps>
+
+迁移是增量式的；如需回滚，请恢复第 1 步中的备份并检出之前的版本。
+
+## 扩展
+
+| 调节项 | 默认值 | 效果 |
+|---|---|---|
+| `AGENT_WORKERS` | 2 | API 的 uvicorn worker 进程数 |
+| `ARQ_MAX_JOBS` | 5 | 每个 worker 容器的并发任务数 |
+| `docker compose up -d --scale worker=N` | 1 | 更多 worker 容器（它们通过 Redis 协调） |
+| builder 资源 | Docker 默认值 | 在`builder`上设置`deploy.resources.limits` |
+
+一个安装面向一个组织；小团队使用默认配置即可流畅运行。通常最先遇到的瓶颈是模型提供商的速率限制。
+
+## 故障排查
+
+| 症状 | 原因/解决方法 |
+|---|---|
+| `ModelNotConfigured … pick a preset` | 某个阶段没有模型——`first_run preset apply <name>` |
+| `missing API key env: DEEPSEEK_API_KEY` | 预设所需的密钥不在`.env`中——添加后执行`docker compose up -d` |
+| `ModelCapabilityMissing` | 该阶段需要模型不具备的工具/视觉能力——参见[能力](/zh-cn/models/capabilities/) |
+| Admin UI 登录失败 | `ADMIN_JWT_SECRET`未设置或与`ADMIN_WEB_TOKEN`相同 |
+| `squad: cannot reach http://127.0.0.1:8000` | 栈未运行——`docker compose ps`、`docker compose logs agent` |
+| PR 一直是草稿 | 查看 PR 头部说明：构建失败、没有测试或没有构建命令——参见[验证](/zh-cn/concepts/verification/) |
+| builder 返回`401` | agent/worker 与 builder 的`SQ_BUILDER_TOKEN`不一致（或为空） |
+| 无法访问本地模型 | 使用`http://host.docker.internal:11434/v1`作为提供商的 API 基址 |
+| `returned N dims; the schema needs M` | 设置`SQ_EMBEDDINGS_DIM=N`并运行`python -m tools.embeddings reindex` |
+
+日志：`docker compose logs -f worker`（流水线）、`docker compose logs -f agent`（API）。Admin UI → **Attention**列出失败的任务、卡住的请求和提供商错误，每项都附带一个操作。
+
+<Aside type="tip">
+`docker compose exec agent python -m tools.first_run check`会列出尚待配置的内容——任何时候看起来不对劲，都可以从这里开始。
+</Aside>

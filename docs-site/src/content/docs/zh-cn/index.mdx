@@ -1,0 +1,69 @@
+---
+title: squad-core
+description: 一支由你自己运行的 AI 软件团队——自然语言请求、经批准的计划、分支上的代码、经过验证的拉取请求。
+template: splash
+hero:
+  tagline: 一支由你自己运行的 AI 软件团队。描述一项改动；squad-core 会基于你真实的代码制定计划，等待你的批准，在分支上编写代码，在沙箱中构建和测试，然后打开一个拉取请求，并说明它是否已<b>验证</b>。
+  image:
+    file: ../../../assets/mark.svg
+  actions:
+    - text: 快速开始
+      link: quickstart/
+      icon: right-arrow
+    - text: 工作原理
+      link: introduction/
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import HowItWorks from '../../../components/HowItWorks.astro';
+import Terminal from '../../../components/Terminal.astro';
+
+export const b = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+
+<HowItWorks lang="zh-cn" />
+
+## 一个请求，一个经过验证的拉取请求
+
+<Terminal />
+
+上面的记录就是 CI 在每次变更时执行的真实离线端到端运行
+（模拟模型、本地 git 主机、沙箱 builder）。参见[快速开始](/zh-cn/quickstart/)，亲自运行一遍。
+
+## 为什么选择 squad-core
+
+<CardGrid>
+	<Card title="代码留在你自己的机器上" icon="laptop">
+		使用 Docker Compose 自托管：你的仓库、你的 Postgres、你的密钥。端口仅绑定到
+		127.0.0.1。不会向外回传任何数据——除非你主动开启，否则遥测处于关闭状态。
+	</Card>
+	<Card title="任意模型，你自己的密钥" icon="puzzle">
+		OpenAI、Anthropic、DeepSeek、GLM、Kimi、xAI、OpenRouter，或本地的 OpenAI 兼容服务器
+		（Ollama、vLLM、LM Studio）。每个阶段一个模型，并检查其能力。
+	</Card>
+	<Card title="没有隐藏的回退" icon="warning">
+		缺少模型、密钥或能力时会明确报错——绝不会悄悄换成你没有选择的模型。
+		回退链需要显式开启。
+	</Card>
+	<Card title="不只是生成，而是经过验证" icon="approve-check">
+		每个 PR 都要在沙箱 builder 中通过构建 + 测试关卡。只有关卡通过后才会脱离草稿状态；
+		否则 PR 会说明原因。
+	</Card>
+	<Card title="由你批准计划" icon="pencil">
+		先进行分析并给出书面计划。在你回复 ✅ 之前，不会向任何分支写入内容——
+		也不会替你合并任何东西。
+	</Card>
+	<Card title="了解你的代码库" icon="magnifier">
+		Atlas 跨仓库索引符号、路由、模式和链接。语义搜索是可选的——
+		关键词模式无需向量嵌入，也无需云账号。
+	</Card>
+</CardGrid>
+
+## 浏览文档
+
+<CardGrid>
+	<LinkCard title="简介" description="squad-core 是什么，以及一个请求如何变成拉取请求。" href={b + 'zh-cn/introduction/'} />
+	<LinkCard title="快速开始" description="从克隆仓库到第一个拉取请求，只需五条命令。" href={b + 'zh-cn/quickstart/'} />
+	<LinkCard title="模型" description="提供商、预设（cheapest / best / all-chinese / fully-local）、能力、成本。" href={b + 'zh-cn/models/overview/'} />
+	<LinkCard title="配置参考" description="每个环境变量及其默认值。" href={b + 'zh-cn/reference/configuration/'} />
+</CardGrid>

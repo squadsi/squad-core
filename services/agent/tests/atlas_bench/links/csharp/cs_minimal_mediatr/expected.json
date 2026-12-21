@@ -1,0 +1,36 @@
+{
+ "links": [
+  [
+   "GET",
+   "todos",
+   "Todos",
+   "read"
+  ],
+  [
+   "POST",
+   "todos",
+   "Todos",
+   "write"
+  ],
+  [
+   "GET",
+   "api/tags",
+   "Tags",
+   "read"
+  ]
+ ],
+ "none": [
+  [
+   "GET",
+   "health"
+  ],
+  [
+   "GET",
+   "api/tags/remote"
+  ],
+  [
+   "GET",
+   "api/tags/cached"
+  ]
+ ]
+}

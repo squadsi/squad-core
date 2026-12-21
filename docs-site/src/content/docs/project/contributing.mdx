@@ -1,0 +1,59 @@
+---
+title: Contributing
+description: Development setup, the offline end-to-end run, and the rules every pull request follows.
+---
+
+squad-core is developed in the open at [squadsi/squad-core](https://github.com/squadsi/squad-core): questions and ideas go to [Discussions](https://github.com/squadsi/squad-core/discussions), bugs to [Issues](https://github.com/squadsi/squad-core/issues).
+Please read the Code of Conduct (Contributor Covenant 2.1, [`CODE_OF_CONDUCT.md`](https://github.com/squadsi/squad-core/blob/main/CODE_OF_CONDUCT.md)).
+
+## Development setup
+
+```bash
+cp .env.example .env                       # secrets + a model key, or use the mock model
+docker compose --profile builder up -d --build
+```
+
+Unit tests and lint (from `services/agent`):
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install --no-deps --require-hashes -r requirements-test.lock
+pytest -q -m "not integration and not e2e"
+ruff check .
+```
+
+End to end, offline (mock model, local git host, builder; ends with a **verified** PR):
+
+```bash
+scripts/ci/e2e_mock.sh            # KEEP=1 leaves the stack up
+```
+
+Admin UI (`apps/admin`): `npm ci && npm test && npm run build`. Docs (`docs-site`):
+`npm ci && npm run check && npm run build`.
+
+No paid model calls are needed: `scripts/dev/mock_openai.py` is an OpenAI-compatible mock with scripted
+scenarios in `scripts/dev/scenarios/`.
+
+## Rules for every pull request
+
+1. **No customer data** — `scripts/ci/check_denylist.sh` blocks customer names, domains and account
+   ids. Use `acme` / `example` in fixtures.
+2. **No secrets** — gitleaks runs on every push (`.gitleaks.toml`). Use obvious fakes in tests.
+3. **No hidden model fallbacks** — a missing model, key or capability fails with a clear error.
+4. **Core stays self-hostable** — core must not import add-ons or hosted-only services, must not name
+   chat platforms, and talks to people only through `channels.ChannelAdapter`.
+5. **Ratchets** — god-module size, silent excepts and the flag registry are ratcheted
+   (`tests/test_code_ratchets.py`): new `SQ_*` flags go into `flags/registry.json`; swallowed errors get
+   logged.
+6. **Docs match code** — `docs-site/scripts/docs-check.mjs` fails when a documented env var, CLI
+   command or link does not exist.
+
+## Contributor Licence Agreement
+
+Every contributor signs the squad-core Contributor License Agreement ([`CLA.md`](https://github.com/squadsi/squad-core/blob/main/CLA.md)) once. On your first
+pull request a CLA bot posts a link to it; sign by replying with the sentence the bot gives, and the
+check turns green. Contributing for your employer? The company also signs Part B (entity CLA) of the
+same document. Why and what it means: [Licence](/project/license/).
+
+squad-core is licensed by **Nurettin Yasin** (squadsi). You sign the CLA with him as licensor; the
+rights may later pass to a successor legal entity of the squadsi project.

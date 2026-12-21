@@ -1,0 +1,18 @@
+<b>🧭 Before goal 4</b>
+Funnels · goal 4
+
+<b>What happened:</b>
+• Goal: Publish a funnel
+• I split it into 2 steps.
+• Changed vs the plan: the publish step moved before the preview step.
+
+<b>The steps:</b>
+• Publish endpoint in Backend V1
+• Publish button in the builder
+
+<b>💡 My recommendation:</b>
+If nothing changed on your side, press ✅ Go.
+
+<b>Your options:</b>
+✅ Go — I start the goal with these steps
+✏️ Change — tell me what changed; I re-split the goal

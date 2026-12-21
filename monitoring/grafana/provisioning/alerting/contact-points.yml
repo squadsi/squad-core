@@ -1,0 +1,23 @@
+# Grafana unified-alerting contact point -> SquadCode agent.
+#
+# POST /webhook/grafana/{project_id} rejects any request without the shared
+# token (401). Grafana sends it as "Authorization: Bearer <token>"; the value
+# is read from the Grafana container's environment at provisioning time, so
+# the token never lives in this file. Required env on the grafana service:
+#   SQ_GRAFANA_WEBHOOK_TOKEN   same value as the agent's SQ_GRAFANA_WEBHOOK_TOKEN
+#   SQ_GRAFANA_PROJECT_ID      SquadCode project the alerts belong to
+# (Grafana interpolates $VAR / ${VAR} in provisioning files.)
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: squadcode-agent
+    receivers:
+      - uid: squadcode-agent-webhook
+        type: webhook
+        disableResolveMessage: true
+        settings:
+          url: http://agent:8000/webhook/grafana/${SQ_GRAFANA_PROJECT_ID}
+          httpMethod: POST
+          authorization_scheme: Bearer
+          authorization_credentials: ${SQ_GRAFANA_WEBHOOK_TOKEN}

@@ -1,0 +1,56 @@
+{
+  "atlas": {
+    "proj_b2b": [
+      [
+        "GET",
+        "/api/short-courses"
+      ],
+      [
+        "GET",
+        "/api/b2b/companies"
+      ]
+    ]
+  },
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "POST",
+      "path": "/api/courses/{courseId}/generated-content"
+    },
+    "id": "ext_py_wrong_service_settings",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "DRIFT",
+  "id": "ext_py_wrong_service_settings",
+  "kind": "wrong_service",
+  "note": "",
+  "partial": {},
+  "projects": [
+    {
+      "id": "proj_prod",
+      "name": "v1API"
+    },
+    {
+      "id": "proj_cons",
+      "name": "superagent"
+    },
+    {
+      "id": "proj_b2b",
+      "name": "b2bService"
+    }
+  ],
+  "stack": "python-consumer"
+}

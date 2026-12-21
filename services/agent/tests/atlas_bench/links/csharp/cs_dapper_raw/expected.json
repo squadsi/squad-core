@@ -1,0 +1,47 @@
+{
+ "links": [
+  [
+   "GET",
+   "api/reports/{year}",
+   "Reports",
+   "read"
+  ],
+  [
+   "GET",
+   "api/reports/{year}",
+   "Users",
+   "read"
+  ],
+  [
+   "POST",
+   "api/reports/{id}/archive",
+   "Reports",
+   "write"
+  ],
+  [
+   "POST",
+   "api/reports/{id}/archive",
+   "report_audit",
+   "write"
+  ],
+  [
+   "DELETE",
+   "api/reports/cache",
+   "report_cache",
+   "write"
+  ],
+  [
+   "GET",
+   "api/reports/top",
+   "kpi_snapshots",
+   "read"
+  ],
+  [
+   "GET",
+   "api/reports/top",
+   "kpi_views",
+   "write"
+  ]
+ ],
+ "none": []
+}

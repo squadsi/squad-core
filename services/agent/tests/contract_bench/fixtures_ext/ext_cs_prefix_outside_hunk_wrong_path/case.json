@@ -1,0 +1,37 @@
+{
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "GET",
+      "path": "/api/courses/{id}/outline"
+    },
+    "id": "ext_cs_prefix_outside_hunk_wrong_path",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "DRIFT",
+  "id": "ext_cs_prefix_outside_hunk_wrong_path",
+  "kind": "wrong_path",
+  "note": "",
+  "partial": {
+    "producer": {
+      "Api/Controllers/OutlineController.cs": [
+        9,
+        14
+      ]
+    }
+  },
+  "stack": "dotnet"
+}

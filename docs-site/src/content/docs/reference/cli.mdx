@@ -1,0 +1,81 @@
+---
+title: CLI reference
+description: bin/squad — talk to a running squad-core from the terminal — and the server-side admin tools.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`bin/squad` is a terminal client for a running squad-core. It needs only Python 3 (standard library)
+and talks to the API over `/api/chat/*` through the built-in `web` channel — the same conversation you
+see in Admin UI → **Chat & Outbox**.
+
+## Global
+
+```text
+squad [--no-color] {admin,whoami,chat,run} ...
+```
+
+| Option / variable | Meaning |
+|---|---|
+| `--no-color` | plain output. Colours are also off when `NO_COLOR` is set or output is not a terminal |
+| `SQUAD_URL` | API base, default `http://127.0.0.1:8000` |
+| `SQUAD_TOKEN` | admin token (`ADMIN_WEB_TOKEN` or a service token); also read from `~/.config/squad/token` |
+| `SQUAD_OPERATOR` | operator e-mail when several exist (optional) |
+| `NO_COLOR` | any value turns colours off |
+
+## `squad run`
+
+Send one task and follow it: stages, approvals, PR links.
+
+```bash
+squad run "<task>" [--repos a,b] [--wait 600] [--yes]
+```
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `task` | — | the request, in plain language |
+| `--repos` | none | comma-separated project / repo names to scope the request |
+| `--wait` | `600` | seconds to follow before returning |
+| `--yes` | off | answer every card with its primary option (scripts, CI) |
+
+Cards are answered with `[Y]` (primary option), `n` (reject / cancel), `e` (edit — you type a change)
+or an option number. Every pull request link is printed as it appears (`🔀 PR: …`) and summarised at
+the end.
+
+## `squad chat`
+
+Interactive chat with Squad; `Ctrl-D` quits. Same card answers as `run`.
+
+## `squad admin create`
+
+```bash
+squad admin create --email you@example.com [--name "You"]
+```
+
+Creates the first operator (owner of the workspace). Idempotent: an existing operator is reported,
+not duplicated. Equivalent to `SQ_OPERATOR_EMAIL` in `.env`.
+
+## `squad whoami`
+
+Prints the operator the token acts as (e-mail, user id, role, conversation) as JSON.
+
+## Server-side tools
+
+These run **inside** the agent container: `docker compose exec agent python -m <tool> …`
+
+| Command | What it does |
+|---|---|
+| `tools.first_run check` | what is left to configure; exit 0 = every required stage usable |
+| `tools.first_run preset list` · `show NAME` · `apply NAME` | [model presets](/models/presets/) |
+| `tools.first_run use-model --provider P --model M [--stages all]` | point stages at one model |
+| `tools.first_run admin-token [--name N] [--scope read\|super_admin\|webhook] [--expires-days D]` | create a scoped, revocable token (only its hash is stored) |
+| `tools.first_run operator --email E [--name N]` | create an operator (same as `squad admin create`) |
+| `tools.first_run github-install [--installation-id N]` | list your GitHub App's installations; with the id, bind one to the workspace |
+| `tools.embeddings status` | configured vector size, column sizes, the model's real size, rows embedded |
+| `tools.embeddings reindex [--dim N] [--project P] [--limit N] [--dry-run]` | resize vector columns and re-embed ([Atlas](/guides/atlas/)) |
+| `tools.telemetry status\|preview\|enable\|disable\|send-now` | [telemetry](/guides/telemetry/) controls and the exact payload |
+
+<Aside type="tip">
+`docs-site/scripts/docs-check.mjs` verifies in CI that every command and flag on this page exists in
+the code.
+</Aside>

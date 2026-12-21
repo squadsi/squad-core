@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SquadCode — Audit Log</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800&display=swap');
+:root {
+  --bg:        #0f1117;
+  --s1:        #16171f;
+  --s2:        #1c1d28;
+  --card:      #1a1b26;
+  --card-hi:   #20213090;
+  --b0:        rgba(255,255,255,0.06);
+  --b1:        rgba(255,255,255,0.10);
+  --b2:        rgba(255,255,255,0.18);
+  --v:         #7c3aed;
+  --vi:        #6366f1;
+  --vl:        #a78bfa;
+  --vg:        linear-gradient(135deg,#7c3aed,#6366f1);
+  --vglow:     0 0 24px rgba(124,58,237,.35);
+  --green:     #10b981;
+  --green-s:   rgba(16,185,129,.15);
+  --red:       #ef4444;
+  --red-s:     rgba(239,68,68,.15);
+  --yellow:    #f59e0b;
+  --blue:      #3b82f6;
+  --purple:    #a78bfa;
+  --cyan:      #06b6d4;
+  --orange:    #f97316;
+  --t1:        #ffffff;
+  --t2:        #a1a1aa;
+  --t3:        #71717a;
+  --t4:        #3f3f46;
+  --mono:      'JetBrains Mono','Fira Code',monospace;
+}
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+html { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+body { background:var(--bg); color:var(--t1); font-family:'Inter',system-ui,sans-serif; font-size:14px; line-height:1.5; }
+::-webkit-scrollbar { width:4px; height:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--b1); border-radius:4px; }
+::-webkit-scrollbar-thumb:hover { background:var(--b2); }
+
+body { min-height:100vh; }
+#auth-screen { display:flex;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:16px; background:radial-gradient(ellipse 70% 60% at 50% -10%,rgba(124,58,237,.2) 0%,transparent 70%); }
+#auth-screen h2 { font-size:24px;font-weight:800;letter-spacing:-.03em; }
+#auth-screen p  { font-size:13px;color:var(--t2); }
+#auth-form { display:flex;gap:8px; }
+#auth-form input { background:var(--s1);border:1px solid var(--b1);color:var(--t1);padding:11px 16px;border-radius:10px;font-size:14px;width:280px;outline:none;font-family:'Inter',sans-serif;transition:all .2s; }
+#auth-form input:focus { border-color:var(--vi);box-shadow:0 0 0 3px rgba(99,102,241,.2); }
+#auth-form button { background:var(--vg);color:#fff;border:none;padding:11px 24px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:600;font-family:'Inter',sans-serif; }
+#auth-error { color:var(--red);font-size:12px;display:none; }
+#app { display:none; }
+.topbar { background:rgba(15,17,23,.85);border-bottom:1px solid var(--b0);padding:0 28px;display:flex;align-items:center;height:54px;gap:14px;position:sticky;top:0;z-index:10;backdrop-filter:blur(20px); }
+.topbar h1 { font-size:15px;font-weight:700;letter-spacing:-.02em;flex:1;background:var(--vg);-webkit-background-clip:text;-webkit-text-fill-color:transparent; }
+.topbar a { font-size:12px;color:var(--t3);text-decoration:none;padding:6px 14px;border:1px solid var(--b1);border-radius:8px;font-weight:500;transition:all .15s; }
+.topbar a:hover { color:var(--t1);border-color:var(--b2); }
+.filters { padding:18px 28px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--b0);background:var(--s1); }
+.filters input,.filters select { background:rgba(255,255,255,.05);border:1px solid var(--b1);color:var(--t1);padding:8px 13px;border-radius:9px;font-size:13px;outline:none;font-family:'Inter',sans-serif;transition:all .2s; }
+.filters input:focus,.filters select:focus { border-color:var(--vi);box-shadow:0 0 0 3px rgba(99,102,241,.2); }
+.filters button { background:var(--vg);color:#fff;border:none;padding:9px 18px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;box-shadow:0 2px 10px rgba(124,58,237,.3); }
+.export-btn { background:rgba(255,255,255,.05);color:var(--t2);border:1px solid var(--b1);padding:8px 16px;border-radius:9px;font-size:13px;font-weight:500;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s; }
+.export-btn:hover { color:var(--t1);border-color:var(--b2); }
+.content { padding:0; }
+.table-wrap { overflow-x:auto; }
+table { width:100%;border-collapse:collapse; }
+th { padding:13px 18px;text-align:left;font-size:11px;color:var(--t3);font-weight:600;letter-spacing:.07em;text-transform:uppercase;border-bottom:1px solid var(--b0);background:var(--s1);white-space:nowrap; }
+td { padding:13px 18px;font-size:13px;border-bottom:1px solid var(--b0);vertical-align:middle; }
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:rgba(124,58,237,.05); }
+.empty { text-align:center;padding:80px;color:var(--t3);font-size:13px; }
+.ev-badge { display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap; }
+.ev-fix_requested { background:rgba(99,102,241,.14);color:#a5b4fc; }
+.ev-fix_approved  { background:rgba(16,185,129,.14);color:var(--green); }
+.ev-fix_rejected  { background:rgba(239,68,68,.14);color:var(--red); }
+.ev-pr_created    { background:rgba(167,139,250,.14);color:var(--purple); }
+.ev-fix_executed  { background:rgba(6,182,212,.14);color:var(--cyan); }
+.ev-webhook       { background:rgba(245,158,11,.14);color:var(--yellow); }
+.ev-default       { background:rgba(255,255,255,.07);color:var(--t3); }
+.phone-cell { font-family:var(--mono);font-size:12px;color:var(--t2); }
+.detail-cell { font-family:var(--mono);font-size:11px;color:var(--t3);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+</style>
+</head>
+<body>
+
+<div id="auth">
+  <div class="logo"><div class="logo-ico">S</div><div class="logo-txt">SquadCode <span>Audit Log</span></div></div>
+  <div id="auth-form">
+    <input type="password" id="tok" placeholder="Admin token">
+    <button class="btn" onclick="doAuth()">Enter</button>
+  </div>
+  <div id="auth-err" style="color:#f87171;font-size:12px;display:none">❌ Invalid token</div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="logo"><div class="logo-ico">S</div><div class="logo-txt">SquadCode <span>Audit Log</span></div></div>
+    <div class="hdr-right">
+      <a class="hdr-link" href="/admin">Admin</a>
+      <a class="hdr-link" href="/dashboard">Dashboard</a>
+      <button class="btn btn-sm btn-outline" onclick="exportCsv()">⬇ Export CSV</button>
+    </div>
+  </header>
+
+  <main>
+    <h1>Audit Log</h1>
+    <p class="subtitle">Complete tamper-evident record of every action in SquadCode.</p>
+
+    <!-- Stats -->
+    <div class="stats-bar" id="stats-bar">
+      <div class="stat-pill green"><strong id="s-exec">—</strong><span>Executed</span></div>
+      <div class="stat-pill blue"><strong id="s-req">—</strong><span>Requested</span></div>
+      <div class="stat-pill purple"><strong id="s-pr">—</strong><span>PRs Created</span></div>
+      <div class="stat-pill red"><strong id="s-fail">—</strong><span>Failed</span></div>
+      <div class="stat-pill yellow"><strong id="s-wb">—</strong><span>Webhooks</span></div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+      <select id="f-project" onchange="load()"><option value="">All Projects</option></select>
+      <select id="f-action"  onchange="load()">
+        <option value="">All Actions</option>
+        <option value="fix_requested">Fix Requested</option>
+        <option value="fix_approved">Approved</option>
+        <option value="fix_rejected">Rejected</option>
+        <option value="fix_executed">Executed</option>
+        <option value="fix_failed">Failed</option>
+        <option value="pr_created">PR Created</option>
+        <option value="rollback">Rollback</option>
+        <option value="webhook_received">Webhook</option>
+        <option value="integration_added">Integration Added</option>
+        <option value="proactive_fix">Proactive Fix</option>
+      </select>
+      <select id="f-days" onchange="load()">
+        <option value="7">Last 7 days</option>
+        <option value="30" selected>Last 30 days</option>
+        <option value="90">Last 90 days</option>
+        <option value="365">Last year</option>
+      </select>
+      <input id="f-actor" placeholder="Filter by actor (phone)" onchange="load()" style="width:200px">
+      <span id="load-indicator" style="color:var(--text3);font-size:12px;"></span>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrap" id="table-wrap">
+      <div class="empty"><span class="spinner"></span> Loading...</div>
+    </div>
+
+    <!-- Pagination -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px;color:var(--text3);">
+      <span id="page-info">—</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-sm btn-outline" onclick="prevPage()" id="btn-prev">← Prev</button>
+        <button class="btn btn-sm btn-outline" onclick="nextPage()" id="btn-next">Next →</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+let token = localStorage.getItem('sq_token') || '';
+let offset = 0;
+const PAGE = 50;
+let totalLoaded = 0;
+
+function doAuth() {
+  token = document.getElementById('tok').value.trim();
+  if (!token) return;
+  init();
+}
+document.getElementById('tok').addEventListener('keydown', e => { if(e.key==='Enter') doAuth(); });
+
+async function api(path) {
+  const headers = token && token !== '__session__' ? { 'x-admin-token': token } : {};
+  const r = await fetch(path, { headers, credentials: 'include' });
+  if (r.status === 401) { document.getElementById('auth-err').style.display='block'; token=''; return null; }
+  return r.json();
+}
+
+async function init() {
+  // load projects for filter
+  const projs = await api('/api/projects');
+  if (!projs) return;
+  if (token && token !== '__session__') localStorage.setItem('sq_token', token);
+  document.getElementById('auth').style.display = 'none';
+  document.getElementById('app').classList.add('on');
+
+  const sel = document.getElementById('f-project');
+  Object.entries(projs).forEach(([id, p]) => {
+    const opt = document.createElement('option');
+    opt.value = id; opt.textContent = p.name || id;
+    sel.appendChild(opt);
+  });
+
+  load();
+}
+
+// Try session auth first, then token
+(async function boot() {
+  try {
+    const authRes = await fetch('/auth/me', { credentials: 'include' });
+    const authData = await authRes.json();
+    if (authData.authenticated) {
+      token = '__session__';
+      init();
+      return;
+    }
+  } catch (e) { console.log('Session auth failed:', e); }
+
+  if (token && token !== '__session__') {
+    init();
+    return;
+  }
+
+  // Not authenticated - redirect to login
+  window.location.href = '/login';
+})();
+
+async function load() {
+  offset = 0;
+  await fetch_and_render();
+}
+
+async function fetch_and_render() {
+  const project = document.getElementById('f-project').value;
+  const action  = document.getElementById('f-action').value;
+  const days    = document.getElementById('f-days').value;
+  const actor   = document.getElementById('f-actor').value.trim().replace(/\D/g,'');
+
+  document.getElementById('load-indicator').innerHTML = '<span class="spinner"></span>';
+
+  let url = `/api/audit?days=${days}&limit=${PAGE}&offset=${offset}`;
+  if (project) url += `&project_id=${project}`;
+  if (action)  url += `&action=${action}`;
+  if (actor)   url += `&actor=${actor}`;
+
+  const [rows, stats] = await Promise.all([
+    api(url),
+    api(`/api/audit/stats${project ? '?project_id='+project : ''}${days ? (project?'&':'?')+'days='+days : ''}`),
+  ]);
+
+  document.getElementById('load-indicator').textContent = '';
+
+  if (stats) {
+    document.getElementById('s-exec').textContent  = stats.fix_executed?.success  || 0;
+    document.getElementById('s-req').textContent   = stats.fix_requested?.success || 0;
+    document.getElementById('s-pr').textContent    = stats.pr_created?.success    || 0;
+    document.getElementById('s-fail').textContent  = stats.fix_failed?.failure    || 0;
+    document.getElementById('s-wb').textContent    = stats.webhook_received?.success || 0;
+  }
+
+  if (!rows) return;
+  totalLoaded = rows.length;
+  renderTable(rows);
+  document.getElementById('page-info').textContent = `Showing ${offset+1}–${offset+rows.length}`;
+  document.getElementById('btn-prev').disabled = offset === 0;
+  document.getElementById('btn-next').disabled = rows.length < PAGE;
+}
+
+function prevPage() { if (offset >= PAGE) { offset -= PAGE; fetch_and_render(); } }
+function nextPage() { offset += PAGE; fetch_and_render(); }
+
+const ACTION_ICONS = {
+  fix_requested:'📋', fix_approved:'✅', fix_rejected:'❌',
+  fix_executed:'⚙️', fix_failed:'🔴', pr_created:'🔀',
+  rollback:'↩️', webhook_received:'🔔', integration_added:'🔌',
+  integration_removed:'🔌', user_message:'💬', proactive_fix:'🤖',
+};
+
+function renderTable(rows) {
+  const wrap = document.getElementById('table-wrap');
+  if (!rows.length) {
+    wrap.innerHTML = '<div class="empty">No audit records found for this filter.</div>';
+    return;
+  }
+
+  const trs = rows.map(r => {
+    const ts    = r.timestamp?.replace('T',' ').substring(0,19) || '—';
+    const icon  = ACTION_ICONS[r.action] || '•';
+    const cls   = 'ab-' + (r.action || 'default');
+    const ch    = r.channel || 'system';
+    const actor = r.actor?.length > 8 ? '…'+r.actor.slice(-8) : (r.actor||'system');
+    const desc  = (r.details?.description || r.details?.title || r.details?.error || '').substring(0,80);
+    const pr    = r.details?.pr_url ? `<a class="pr-link" href="${r.details.pr_url}" target="_blank">↗ PR</a>` : '';
+    const target = r.target ? `<code style="font-size:10px;color:var(--text3)">${r.target.substring(0,10)}</code>` : '';
+
+    return `<tr>
+      <td class="td-ts">${ts}</td>
+      <td><span class="abadge ${cls}">${icon} ${r.action||'?'}</span></td>
+      <td class="td-proj">${r.project_id||'—'}</td>
+      <td class="td-actor">${actor}</td>
+      <td><span class="chbadge ch-${ch}">${ch}</span></td>
+      <td class="td-desc" title="${esc(desc)}">${esc(desc) || target}</td>
+      <td>${pr}</td>
+    </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Timestamp (UTC)</th><th>Action</th><th>Project</th>
+        <th>Actor</th><th>Channel</th><th>Details</th><th>PR</th>
+      </tr></thead>
+      <tbody>${trs}</tbody>
+    </table>`;
+}
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function exportCsv() {
+  const project = document.getElementById('f-project').value;
+  const days    = document.getElementById('f-days').value;
+  let url = `/api/audit/export?days=${days}`;
+  if (project) url += `&project_id=${project}`;
+  window.open(url + `&x-admin-token=${token}`, '_blank');
+  // Note: token in URL is not ideal; for production use a short-lived export token
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Python venv — too large, users create their own
+services/agent/.venv/
+
+# Cache files
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+*.egg-info/
+
+# Node modules — installed separately
+**/node_modules/
+
+# Test files
+**/tests/
+**/*.test.js
+**/*.spec.js
+
+# Development
+.git/
+.github/
+*.md
+!README.md
+
+# Logs
+logs/
+*.log
+
+# Local data
+*.db
+*.json.bak

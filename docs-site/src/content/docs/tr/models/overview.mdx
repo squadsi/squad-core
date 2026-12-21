@@ -1,0 +1,75 @@
+---
+title: Modeller ve sağlayıcılar
+description: Herhangi bir sağlayıcı için kendi anahtarınızı getirin, aşama başına bir model, gizli yedek yok.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+squad-core her model çağrısını **sizin** sağlayıcı anahtarınızla [litellm](https://github.com/BerriAI/litellm) üzerinden
+yapar. **Varsayılan bir modelle gelmez**: siz bir model seçene kadar her aşama açık bir
+"pick a preset" (bir ön ayar seçin) hatasıyla başarısız olur.
+
+## Aşamalar ve katmanlar
+
+İşlem hattında ~30 **aşama** vardır (planning, spec_generation, execution, classification, atlas_summary
+…). Her aşama bir **katmana** (tier) aittir:
+
+| Katman | Zorunlu | Gereksinim | Örnek aşamalar |
+|---|---|---|---|
+| `reasoning` | evet | araç çağrıları | planning, analysis, spec_generation, discovery, validation |
+| `coding` | evet | araç çağrıları | execution, bug_fix, refactor, ci_setup, exploration |
+| `light` | evet | — | classification, routing, summaries, clarification, atlas_summary / glossary / clustering |
+| `vision` | hayır | görseller | visual_review (yalnızca bir ön ayar bunu belirlediğinde) |
+
+Bir [ön ayar (preset)](/tr/models/presets/) her katmanı tek bir modele eşler. Ardından herhangi bir aşamayı tek tek
+Admin UI → **Models** bölümünden ince ayarlayabilirsiniz. Doğruluk kaynağı `stage_model_config` tablosudur: her aşama için
+önceliğe göre sıralanmış ve `v2/stage_models.py` tarafından çözümlenen bir zincir.
+
+## Sağlayıcılar (kendi anahtarınızı getirin)
+
+Anahtarlar ortam değişkenlerinde bulunur; veritabanı yalnızca değişkenin **adını** saklar.
+
+| Sağlayıcı kimliği | Tür | Anahtar değişkeni |
+|---|---|---|
+| `openai_direct` | openai_compatible | `OPENAI_API_KEY` |
+| `anthropic_api` | anthropic_direct | `ANTHROPIC_API_KEY` |
+| `deepseek_direct` | openai_compatible | `DEEPSEEK_API_KEY` |
+| `moonshot_direct` (Kimi) | openai_compatible | `MOONSHOT_API_KEY` |
+| `zhipu_direct` (GLM) | openai_compatible | `ZHIPU_API_KEY` |
+| `xai_direct` (Grok) | openai_compatible | `XAI_API_KEY` |
+| `openrouter` | openai_compatible | `OPENROUTER_API_KEY` |
+| `local_openai` (Ollama / vLLM / LM Studio) | openai_compatible | yok |
+| `bedrock` / `bedrock_mantle` | AWS Bedrock | AWS kimlik bilgileri — siz etkinleştirene kadar **devre dışı** |
+
+Kendi sağlayıcınızı Admin UI → **Models → Providers → Add** üzerinden ekleyin: tür olarak `openai_compatible` (OpenAI tarzı
+herhangi bir uç nokta), `anthropic_direct` ya da `bedrock`; API tabanı (base); ve anahtarı tutan ortam değişkeninin adı
+(anahtarsız yerel sunucular için `NONE`). **Test**, küçük bir istem gönderir ve gecikme ile token sayısını raporlar.
+
+<Aside type="tip" title="AWS isteğe bağlıdır">
+squad-core'daki hiçbir şey AWS gerektirmez. Bedrock sağlayıcıları zaten Bedrock kullanan ekipler için vardır ve
+bir operatör onları açana kadar devre dışı kalır.
+</Aside>
+
+## Gizli yedek yok
+
+| Durum | Ne olur |
+|---|---|
+| aşamanın modeli yok | bir ipucuyla birlikte `ModelNotConfigured` ("pick a preset …") |
+| modelin anahtar değişkeni ayarlanmamış | değişkenin adını veren açık bir hata |
+| modelde gerekli bir yetenek eksik | `ModelCapabilityMissing` (bkz. [Yetenekler](/tr/models/capabilities/)) |
+| bir çağrı başarısız olur | adım dürüstçe başarısız olur — sessiz bir model değişimi olmaz |
+
+Yedek (fallback) **isteğe bağlıdır**:
+
+- Admin UI → **Models** bölümünde bir aşamanın zincirine daha fazla model ekleyin ve başarısızlıkta ya da eksik anahtarda
+  çözümleyicinin zinciri izlemesi için `SQ_MODEL_FALLBACK=on` ayarlayın;
+- `SQ_CROSS_MODEL_RETRY=on`, başarısız bir adımı zincirdeki bir sonraki modelle yeniden dener;
+- `SQ_DEFAULT_MODEL` + `SQ_DEFAULT_MODEL_PROVIDER`, satırı olmayan aşamalar için açık bir varsayılan belirler.
+
+## Her şey için tek model
+
+Hızlı bir deneme için her aşamayı tek bir modele yönlendirin:
+
+```bash
+docker compose exec agent python -m tools.first_run use-model --provider deepseek_direct --model deepseek-v4-flash
+```

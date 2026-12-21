@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="squad-core — an AI software team you run yourself">
+<title>squad-core — an AI software team you run yourself</title>
+<defs>
+<radialGradient id="g" cx="78%" cy="20%" r="70%"><stop offset="0" stop-color="#F04E23" stop-opacity="0.16"/><stop offset="1" stop-color="#F04E23" stop-opacity="0"/></radialGradient>
+<pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#17130F" fill-opacity="0.07"/></pattern>
+</defs>
+<rect width="1280" height="320" rx="24" fill="#FAF7F2"/>
+<rect width="1280" height="320" rx="24" fill="url(#dots)"/>
+<rect width="1280" height="320" rx="24" fill="url(#g)"/>
+<g transform="translate(88 80) scale(0.62)" fill="#F04E23"><path d="M114 20H142C179.25 20 206.5 36 219.5 64H121.5V93H227.25C227.75 97.25 228 101.5 228 106V118C228 171.25 195.25 204 142 204H78.5L28 238V160H134C142 160 148.5 153.5 148.5 145.5C148.5 137.5 142 131 134 131H28V106C28 52.75 60.75 20 114 20ZM65.5 54.5 91 78.5 65.5 102.5H85.5L111 78.5L85.5 54.5Z"/></g>
+<text x="270" y="158" fill="#17130F" style="font:700 78px 'Space Grotesk','Inter','Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:-2px">squad-core</text>
+<text x="274" y="210" fill="#463E37" style="font:400 26px 'Inter','Segoe UI',Helvetica,Arial,sans-serif">An AI software team you run yourself.</text>
+<text x="274" y="252" fill="#6B6158" style="font:500 18px 'JetBrains Mono','SFMono-Regular',Menlo,Consolas,monospace">request → plan → ✅ approve → code → PR → verified</text>
+</svg>

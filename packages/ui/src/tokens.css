@@ -1,0 +1,44 @@
+/* @squadcode/ui — Ops v2 styles, from the approved ops-redesign mockups (2026-10-26).
+ * Scoped under .ov2 so Ops v1 (Tailwind) is untouched. This file is the source of truth:
+ * edit here, then run `node scripts/sync-ui.mjs` (apps/admin vendors a copy). */
+
+.ov2{
+  --font-sans:var(--font-inter),"Inter","Noto Sans",var(--font-arabic),"Noto Sans Arabic","Segoe UI",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono","Noto Sans Mono",ui-monospace,SFMono-Regular,monospace;
+  
+  --bg:#f6f7f9; --surface:#ffffff; --surface-2:#f2f4f7; --surface-3:#eaecf0;
+  --border:#e4e7ec; --border-strong:#d0d5dd;
+  --text:#101828; --text-2:#475467; --text-3:#98a2b3; --text-inv:#ffffff;
+  
+  --brand:#F04E23; --brand-600:#C93C14; --brand-soft:#FEF1EA; --brand-ring:rgba(240,78,35,.25); --brand-ink:#17130F; /* brand v2.0 Slot · Prompt */
+  
+  --ok:#039855; --ok-soft:#ecfdf3; --ok-border:#abefc6;
+  --warn:#b54708; --warn-dot:#f79009; --warn-soft:#fffaeb; --warn-border:#fedf89;
+  --danger:#d92d20; --danger-soft:#fef3f2; --danger-border:#fecdca;
+  --info:#175cd3; --info-soft:#eff8ff; --info-border:#b2ddff;
+  --purple:#6938ef; --purple-soft:#f4f3ff; --purple-border:#d9d6fe;
+  --neutral:#475467; --neutral-soft:#f2f4f7; --neutral-border:#e4e7ec;
+  
+  --viz-1:#F04E23; --viz-2:#2e90fa; --viz-3:#12b76a; --viz-4:#7a5af8; --viz-5:#ee46bc; --viz-6:#98a2b3;
+  
+  --fs-xs:11px; --fs-sm:12px; --fs-md:13px; --fs-base:14px; --fs-lg:16px; --fs-xl:20px; --fs-2xl:24px; --fs-3xl:30px;
+  --lh:1.45;
+  
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:20px; --s-6:24px; --s-8:32px; --s-10:40px;
+  
+  --r-sm:6px; --r-md:10px; --r-lg:14px; --r-pill:999px;
+  --shadow-1:0 1px 2px rgba(16,24,40,.05);
+  --shadow-2:0 1px 3px rgba(16,24,40,.08),0 1px 2px rgba(16,24,40,.04);
+  --shadow-pop:0 12px 24px -6px rgba(16,24,40,.16),0 4px 8px -4px rgba(16,24,40,.06);
+  
+  --sidebar-w:244px; --topbar-h:56px; --content-max:1360px;
+}
+.ov2[data-theme="dark"]{
+  --bg:#0b0d12; --surface:#11141b; --surface-2:#171b24; --surface-3:#1f2430;
+  --border:#232936; --border-strong:#2f3746;
+  --text:#f2f4f7; --text-2:#a8b0bf; --text-3:#667085;
+  --brand-soft:rgba(240,78,35,.14); --brand-600:#FF6A3D;
+  --ok-soft:rgba(18,183,106,.12); --warn-soft:rgba(247,144,9,.12); --danger-soft:rgba(240,68,56,.12);
+  --info-soft:rgba(46,144,250,.12); --purple-soft:rgba(122,90,248,.14); --neutral-soft:rgba(152,162,179,.12);
+  --ok:#32d583; --warn:#fdb022; --danger:#f97066; --info:#53b1fd; --purple:#9b8afb; --neutral:#a8b0bf;
+}

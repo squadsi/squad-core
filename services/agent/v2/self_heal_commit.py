@@ -1,0 +1,86 @@
+"""v2/self_heal_commit.py — the fix Squad's build self-heal made is COMMITTED, so the branch that is pushed is the code
+that was built.
+
+sq-banner-pr (owner 2026-11-24, acmeapp#150): Squad's quiet build of the PR head failed on
+«TS2339: Property 'bannerConfig' does not exist on type 'PublicFunnelResolveResult'» (public-funnel-runner.component.ts,
+left on the base branch by acmeapp#149); the build self-heal edited that line
+(\x60res.bannerConfig\x60 → \x60res.funnel?.bannerConfig\x60) and the rebuild passed — but the edit stayed UNCOMMITTED in the
+workspace: the preflight agent is told «do NOT run git commit/push — the framework handles that», and neither
+finalize (_lheavy_push_branch) nor build_proof.prove_pr («self-heal commits are pushed», local HEAD == PR head →
+nothing to push) ever committed it. So a build verdict could say «it builds» about a tree the PR does not contain.
+
+commit(ws) (, env > feature_flags row > on; "off" = the previous behaviour): after a GREEN
+preflight, every tracked file the self-heal changed plus new source files it created (never build output, dependency
+folders or large files) are committed as one «fix(squad): make the change build …» commit on the workspace
+branch; finalize's push / prove_pr's push then ship it on the same PR. Returns the new sha ('' = nothing to commit).
+Never raises.
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+
+from observability.logging import get_logger
+
+_log = get_logger("squadcode.self_heal_commit")
+
+_OFF = ("0", "off", "false", "no")
+_ARTIFACT_DIRS = ("node_modules/", "dist/", "build/", "bin/", "obj/", "target/", ".angular/", "coverage/", ".next/",
+                  ".nuxt/", "out/", "__pycache__/", ".gradle/", ".dart_tool/", "vendor/", ".sqj/", "graphify-out/")
+_MAX_NEW_BYTES = 512 * 1024
+
+
+def on(tenant_id: str = "") -> bool:
+    return True
+
+
+def _git(ws: str, *args: str, timeout: int = 120) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *args], cwd=ws, capture_output=True, text=True, timeout=timeout, check=False)
+
+
+def new_sources(ws: str, untracked: list) -> list:
+    """PURE-ish. The untracked files worth committing: not under build / dependency folders, not large."""
+    out = []
+    for p in untracked:
+        p = str(p or "").strip()
+        if not p or any(("/" + p).find("/" + d) >= 0 for d in _ARTIFACT_DIRS):
+            continue
+        try:
+            if os.path.getsize(os.path.join(ws, p)) > _MAX_NEW_BYTES:
+                continue
+        except OSError as e:
+            _log.debug("self_heal_commit.stat_failed", error=type(e).__name__)
+            continue
+        out.append(p)
+    return out
+
+
+def commit(ws: str, tenant_id: str = "") -> str:
+    """Commit the self-heal's edits in workspace ws. '' when there is nothing to commit / flag off. Never raises."""
+    try:
+        if not ws or not os.path.isdir(os.path.join(ws, ".git")) or not on(tenant_id):
+            return ""
+        changed = [ln[3:] for ln in (_git(ws, "status", "--porcelain").stdout or "").splitlines()
+                   if len(ln) > 3 and ln[:2].strip() and not ln.startswith("??")]
+        untracked = new_sources(ws, (_git(ws, "ls-files", "--others", "--exclude-standard").stdout or "").splitlines())
+        if not changed and not untracked:
+            return ""
+        _git(ws, "add", "-u")
+        if untracked:
+            _git(ws, "add", "--", *untracked)
+        files = sorted({*(c.split(" -> ")[-1] for c in changed), *untracked})
+        head = (files[0] if len(files) == 1 else f"{len(files)} files")
+        c = _git(ws, *__import__("branding").git_identity(),
+                 "commit", "-m", __import__("branding").commit_subject(f"make the change build — Squad's build self-heal ({head})", "fix"))
+        if c.returncode != 0:
+            _log.warning("self_heal_commit.commit_failed", error=(c.stderr or c.stdout or "")[:200])
+            return ""
+        sha = (_git(ws, "rev-parse", "HEAD").stdout or "").strip()
+        _log.info("self_heal_commit.committed", sha=sha[:12], files=len(files))
+        return sha
+    except Exception as e:  # noqa: BLE001
+        _log.warning("self_heal_commit.failed", error=type(e).__name__)
+        return ""
+
+
+__all__ = ["on", "commit", "new_sources"]

@@ -1,0 +1,203 @@
+{
+  "name": "fizzbuzz_function",
+  "description": "Benchmark task fizzbuzz_function: add fizzbuzz(n) to fizz.py plus tests (code todo + test todo) -> verified PR",
+  "rules": [
+    {
+      "name": "spec",
+      "match": {
+        "tool": "submit_spec"
+      },
+      "tool_args": {
+        "intent": "Add fizzbuzz(n) to fizz.py and add tests for it",
+        "scope_hint": "single_project",
+        "confidence": 0.95,
+        "reasoning": "",
+        "acceptance_criteria": [
+          "fizzbuzz(n) returns the strings for 1..n with Fizz / Buzz / FizzBuzz",
+          "tests/test_fizz.py proves it and the suite passes"
+        ],
+        "todos": [
+          {
+            "id": "add_fizzbuzz",
+            "title": "Add fizzbuzz(n)",
+            "todo_type": "code_change",
+            "description": "In fizz.py, add fizzbuzz(n) returning a list of strings for 1..n: \"Fizz\" for multiples of 3, \"Buzz\" for multiples of 5, \"FizzBuzz\" for both, else the number.",
+            "edit_project_ids": [
+              "{{project_id}}"
+            ],
+            "acceptance": "fizzbuzz(15)[-1] == 'FizzBuzz' and fizzbuzz(5) == ['1','2','Fizz','4','Buzz']"
+          },
+          {
+            "id": "test_fizzbuzz",
+            "title": "Test fizzbuzz(n)",
+            "todo_type": "test_update",
+            "description": "Create tests/test_fizz.py covering the first 15 values and n = 0.",
+            "edit_project_ids": [
+              "{{project_id}}"
+            ],
+            "acceptance": "python -m pytest -q passes, including tests/test_fizz.py"
+          }
+        ],
+        "projects": {
+          "{{project_id}}": {
+            "role": "edit",
+            "why": "fizz.py lives in this repo",
+            "expected_change": "a fizzbuzz function, then tests for it"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan",
+      "match": {
+        "tool": "submit_plan"
+      },
+      "tool_args": {
+        "machine_plan": {
+          "files_to_modify": [
+            {
+              "path": "fizz.py",
+              "line_start": 1,
+              "line_end": 1,
+              "reason": "add fizzbuzz(n)",
+              "change_intent": "add fizzbuzz(n) returning the FizzBuzz strings for 1..n"
+            }
+          ],
+          "files_to_create": [
+            {
+              "path": "tests/test_fizz.py",
+              "reason": "prove fizzbuzz",
+              "purpose": "assert the first 15 values and the empty case"
+            }
+          ],
+          "files_to_delete": [],
+          "tests_to_run": [
+            {
+              "command": "python -m pytest -q",
+              "required": true,
+              "reason": "the repo's test suite"
+            }
+          ],
+          "acceptance_criteria": [
+            "fizzbuzz(15) ends with FizzBuzz",
+            "fizzbuzz(5) == ['1','2','Fizz','4','Buzz']",
+            "python -m pytest -q passes"
+          ],
+          "risk_level": "LOW",
+          "contract_bindings": []
+        },
+        "executor_brief": "Edit fizz.py: add fizzbuzz(n) returning a list of strings for 1..n (Fizz for multiples of 3, Buzz for 5, FizzBuzz for both, else str(i)). Create tests/test_fizz.py asserting fizzbuzz(15) and fizzbuzz(0). Run python -m pytest -q. No other files change.",
+        "customer_summary": "Adds fizzbuzz(n) to fizz.py, plus tests that prove it."
+      }
+    },
+    {
+      "name": "discovery",
+      "match": {
+        "tool": "submit_discovery_report"
+      },
+      "tool_args": {
+        "summary": "fizz.py only has a module docstring; there is no fizzbuzz function yet.",
+        "confidence": 0.9,
+        "per_project_analysis": [
+          {
+            "project_id": "{{project_id}}",
+            "affects": true,
+            "why": "fizz.py is in this repo",
+            "summary": "add fizzbuzz(n) to fizz.py"
+          }
+        ],
+        "component_inventory": [],
+        "findings": [
+          {
+            "text": "fizz.py is empty apart from its docstring",
+            "file": "fizz.py",
+            "lines": "1"
+          }
+        ],
+        "plan": [
+          {
+            "title": "Add fizzbuzz(n)",
+            "why": "requested",
+            "files_hint": [
+              "fizz.py",
+              "tests/test_fizz.py"
+            ],
+            "acceptance_check": "fizzbuzz(15)[-1] == 'FizzBuzz'"
+          }
+        ],
+        "questions": [],
+        "risks": [],
+        "unknowns": []
+      }
+    },
+    {
+      "name": "root_cause",
+      "match": {
+        "tool": "submit_root_cause"
+      },
+      "tool_args": {
+        "file": "fizz.py",
+        "divergence": "fizzbuzz(n) does not exist yet",
+        "confidence": 0.9
+      }
+    },
+    {
+      "name": "coverage_judge",
+      "match": {
+        "system": "requirements-coverage judge"
+      },
+      "json": {
+        "covered": true,
+        "missing": [],
+        "confidence": 0.95
+      }
+    },
+    {
+      "name": "exec_write_code",
+      "match": {
+        "tool": "write_file",
+        "user_head": "Milestone 1 of 2",
+        "times": 1
+      },
+      "tool_args": {
+        "content": "\"\"\"Number games.\"\"\"\n\n\ndef fizzbuzz(n):\n    \"\"\"Return the FizzBuzz strings for 1..n.\"\"\"\n    out = []\n    for i in range(1, n + 1):\n        if i % 15 == 0:\n            out.append(\"FizzBuzz\")\n        elif i % 3 == 0:\n            out.append(\"Fizz\")\n        elif i % 5 == 0:\n            out.append(\"Buzz\")\n        else:\n            out.append(str(i))\n    return out\n",
+        "path": "fizz.py"
+      }
+    },
+    {
+      "name": "exec_write_test",
+      "match": {
+        "tool": "write_file",
+        "user_head": "Milestone 2 of 2",
+        "times": 1
+      },
+      "tool_args": {
+        "content": "from fizz import fizzbuzz\n\n\ndef test_first_fifteen():\n    assert fizzbuzz(15) == [\"1\", \"2\", \"Fizz\", \"4\", \"Buzz\", \"Fizz\", \"7\", \"8\", \"Fizz\", \"Buzz\",\n                            \"11\", \"Fizz\", \"13\", \"14\", \"FizzBuzz\"]\n\n\ndef test_zero_is_empty():\n    assert fizzbuzz(0) == []\n",
+        "path": "tests/test_fizz.py"
+      }
+    },
+    {
+      "name": "exec_done_code",
+      "match": {
+        "tool": "write_file",
+        "user_head": "Milestone 1 of 2"
+      },
+      "content": "Done. fizz.py now has fizzbuzz(n) returning the FizzBuzz strings for 1..n. Files changed: fizz.py."
+    },
+    {
+      "name": "exec_done_test",
+      "match": {
+        "tool": "write_file",
+        "user_head": "Milestone 2 of 2"
+      },
+      "content": "Done. Added tests/test_fizz.py covering the first 15 values and n = 0. Files changed: tests/test_fizz.py."
+    },
+    {
+      "name": "exec_done",
+      "match": {
+        "tool": "write_file"
+      },
+      "content": "Done. fizz.py has fizzbuzz(n); tests/test_fizz.py proves it. Files changed: fizz.py, tests/test_fizz.py."
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+---
+title: Yetenekler
+description: Her modelin neler yapabildiği adından tahmin edilmez, bir listeden kontrol edilir.
+---
+
+Çözümleyici, bir modelin neler yapabildiğini `services/agent/model_presets/models.json` dosyasından okur:
+
+| Model | araçlar | JSON modu | görsel | bağlam | azami çıktı |
+|---|:-:|:-:|:-:|--:|--:|
+| `deepseek_direct/deepseek-v4-flash` | ✓ | ✓ | — | 1,000,000 | 384,000 |
+| `deepseek_direct/deepseek-v4-pro` | ✓ | ✓ | — | 1,000,000 | 384,000 |
+| `moonshot_direct/kimi-k2.7-code` | ✓ | ✓ | — | 262,144 | 128,000 |
+| `zhipu_direct/glm-5.1` | ✓ | ✓ | — | — | 128,000 |
+| `zhipu_direct/glm-4.5-air` | ✓ | ✓ | — | — | — |
+| `anthropic_api/claude-opus-5-5` | ✓ | — | ✓ | 1,000,000 | 128,000 |
+| `anthropic_api/claude-sonnet-5-5` | ✓ | — | ✓ | 1,000,000 | 128,000 |
+| `anthropic_api/claude-haiku-5-5` | ✓ | — | ✓ | 1,000,000 | 128,000 |
+| `xai_direct/grok-4.5` | ✓ | ✓ | — | 500,000 | — |
+| `local_openai/qwen3-coder:30b` | ✓ | ✓ | — | — | 16,000 |
+| `local_openai/qwen3:8b` | ✓ | ✓ | — | — | 8,000 |
+
+`presets.json` içindeki her katman, aşamalarının neye **ihtiyaç duyduğunu** belirtir: `reasoning` ve `coding` için `tools`,
+`vision` için `vision` gerekir (isteğe bağlı olarak bir `min_context_tokens` ile).
+
+## Kurallar
+
+- Gerekli bir yeteneği **olmadan** listelenmiş bir modele yönlendirilen aşama
+  `ModelCapabilityMissing` ile başarısız olur; örn. *stage 'visual_review' (vision tier) needs vision, which model
+  deepseek_direct/deepseek-v4-flash does not support … Pick a model that has it for this stage*.
+- `SQ_MODEL_FALLBACK=on` ayarlıysa zincir, bunun yerine yetersiz modelleri atlayarak ilerler.
+- Çıktı sınırları `max_output_tokens` değerinden gelir; listede olmayan bir model ihtiyatlı bir varsayılan değer alır.
+- **Hiçbir** listede olmayan model *bilinmeyen* kabul edilir: tek seferlik bir uyarıyla izin verilir (varsayılan) ya da
+  `SQ_MODEL_CAPS_UNKNOWN=refuse` ile yetenek gerektiren aşamalarda reddedilir.
+
+## Kendi modellerinizi tanımlayın
+
+Ollama, vLLM ya da bir proxy için aynı yapıda bir JSON dosyası yazın ve `SQ_MODELS_FILE` değişkenini ona yönlendirin.
+Bu dosya, ürünle gelen listenin üzerine birleştirilir:
+
+```json
+{
+  "models": {
+    "ollama_local/qwen3-coder": {
+      "provider_id": "ollama_local", "model": "qwen3-coder",
+      "tools": true, "json_mode": true, "vision": false,
+      "context_tokens": 131072, "max_output_tokens": 8192,
+      "source": "my notes"
+    }
+  }
+}
+```

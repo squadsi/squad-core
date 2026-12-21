@@ -1,0 +1,46 @@
+---
+title: 機能（capability）
+description: 各モデルで何ができるかは、名前から推測するのではなく、リストに基づいて確認します。
+---
+
+リゾルバーは、モデルで何ができるかを`services/agent/model_presets/models.json`から読み取ります：
+
+| モデル | tools | JSONモード | vision | コンテキスト | 最大出力 |
+|---|:-:|:-:|:-:|--:|--:|
+| `deepseek_direct/deepseek-v4-flash` | ✓ | ✓ | — | 1,000,000 | 384,000 |
+| `deepseek_direct/deepseek-v4-pro` | ✓ | ✓ | — | 1,000,000 | 384,000 |
+| `moonshot_direct/kimi-k2.7-code` | ✓ | ✓ | — | 262,144 | 128,000 |
+| `zhipu_direct/glm-5.1` | ✓ | ✓ | — | — | 128,000 |
+| `zhipu_direct/glm-4.5-air` | ✓ | ✓ | — | — | — |
+| `anthropic_api/claude-opus-5-5` | ✓ | — | ✓ | 1,000,000 | 128,000 |
+| `anthropic_api/claude-sonnet-5-5` | ✓ | — | ✓ | 1,000,000 | 128,000 |
+| `anthropic_api/claude-haiku-5-5` | ✓ | — | ✓ | 1,000,000 | 128,000 |
+| `xai_direct/grok-4.5` | ✓ | ✓ | — | 500,000 | — |
+| `local_openai/qwen3-coder:30b` | ✓ | ✓ | — | — | 16,000 |
+| `local_openai/qwen3:8b` | ✓ | ✓ | — | — | 8,000 |
+
+`presets.json`の各ティアには、そのステージが**必要とするもの**が記載されています。`reasoning`と`coding`は`tools`を、`vision`は`vision`を必要とします（任意で`min_context_tokens`も指定できます）。
+
+## ルール
+
+- 必要な機能を**持たない**と記載されているモデルをステージに指定すると、`ModelCapabilityMissing`で失敗します。例：*stage 'visual_review' (vision tier) needs vision, which model deepseek_direct/deepseek-v4-flash does not support … Pick a model that has it for this stage*
+- `SQ_MODEL_FALLBACK=on`の場合は、代わりにチェーンが機能を持たないモデルを飛ばして進みます。
+- 出力の上限は`max_output_tokens`から決まります。リストにないモデルには、控えめなデフォルト値が適用されます。
+- **どちらの**リストにもないモデルは *unknown*（不明）として扱われます。1回だけ警告を出して許可するか（デフォルト）、`SQ_MODEL_CAPS_UNKNOWN=refuse`を設定して、機能を必要とするステージでは拒否します。
+
+## 独自のモデルを記述する
+
+Ollama、vLLM、またはプロキシを使う場合は、同じ形式のJSONファイルを作成し、`SQ_MODELS_FILE`でそのファイルを指定します。このファイルは、同梱のリストの上にマージされます：
+
+```json
+{
+  "models": {
+    "ollama_local/qwen3-coder": {
+      "provider_id": "ollama_local", "model": "qwen3-coder",
+      "tools": true, "json_mode": true, "vision": false,
+      "context_tokens": 131072, "max_output_tokens": 8192,
+      "source": "my notes"
+    }
+  }
+}
+```

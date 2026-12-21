@@ -1,0 +1,42 @@
+---
+title: 项目与多仓库
+description: 将仓库分组为项目，在一个请求中跨仓库工作，并保持它们之间的契约同步。
+---
+
+**项目**是一组一起变化的、具名的仓库——例如一个API以及调用它的Web应用。请求的范围限定在一个项目内（CLI中使用`--repos my-api`，或在Admin UI聊天中使用仓库选择器）。
+
+## 注册项目
+
+Admin UI → **Projects** → *Add*，或使用API：
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/projects \
+  -H "X-Admin-Token: $ADMIN_WEB_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name": "shop", "repos": {"api": "acme/shop-api", "web": "acme/shop-web"}, "workspace_id": "default"}'
+```
+
+`repos`将一个简短的角色名映射到git主机上的`owner/repo`。名称在每个工作区内唯一，并且一个仓库只属于一个项目。
+
+## 一个请求，多个仓库
+
+规格会说明哪些项目被**编辑**、哪些仅被**引用**（只读取作为上下文）。跨仓库的待办项按依赖图排序——端点的提供方先于其使用方——每个被编辑的仓库都会有自己的分支和拉取请求。
+
+```mermaid
+flowchart LR
+  R[Request:<br/>add discount codes] --> S[Spec]
+  S --> T1[todo 1 · api<br/>POST /discounts]
+  S --> T2[todo 2 · web<br/>call POST /discounts]
+  T1 -->|contract| T2
+  T1 --> P1[PR · shop-api]
+  T2 --> P2[PR · shop-web]
+```
+
+## 契约检查
+
+当一个待办项**提供**某个接口（通常是HTTP端点）、另一个待办项**使用**它时，规格会记录一份与语言无关的**契约**：方法、路径、认证、请求和响应结构。之后的每一层都会读取它：
+
+- 规划器会将契约注入到这两个待办项中；
+- 提交时的检查会将代码与契约进行比对（按语言划分的适配器：TypeScript、C#、Python、Dart……）；
+- 最后的跨待办项验证器会同时检查提供方和使用方。
+
+如果两者出现偏差，squad-core会在步骤说明、最终摘要、PR评论和一个红色检查中指出**哪里**不同、**在何处**，以及**该怎么做**。留下偏差的步骤会被标记为*⚠️ 需要关注*（绝不会是✅），并且所有相关的PR都会被打上“暂勿合并”的标签。

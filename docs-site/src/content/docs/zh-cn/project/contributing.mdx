@@ -1,0 +1,48 @@
+---
+title: 贡献指南
+description: 开发环境配置、离线端到端运行，以及每个拉取请求都需遵守的规则。
+---
+
+squad-core 在 [squadsi/squad-core](https://github.com/squadsi/squad-core) 上公开开发：问题和想法请发到 [Discussions](https://github.com/squadsi/squad-core/discussions)，缺陷请提交到 [Issues](https://github.com/squadsi/squad-core/issues)。请阅读行为准则（Contributor Covenant 2.1，[`CODE_OF_CONDUCT.md`](https://github.com/squadsi/squad-core/blob/main/CODE_OF_CONDUCT.md)）。
+
+## 开发环境配置
+
+```bash
+cp .env.example .env                       # secrets + a model key, or use the mock model
+docker compose --profile builder up -d --build
+```
+
+单元测试和 lint（在`services/agent`中执行）：
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install --no-deps --require-hashes -r requirements-test.lock
+pytest -q -m "not integration and not e2e"
+ruff check .
+```
+
+离线端到端运行（mock 模型、本地 git 主机、builder；最终得到一个**已验证**的 PR）：
+
+```bash
+scripts/ci/e2e_mock.sh            # KEEP=1 leaves the stack up
+```
+
+Admin UI（`apps/admin`）：`npm ci && npm test && npm run build`。文档（`docs-site`）：
+`npm ci && npm run check && npm run build`。
+
+不需要任何付费模型调用：`scripts/dev/mock_openai.py`是一个兼容 OpenAI 的 mock，脚本化场景位于`scripts/dev/scenarios/`中。
+
+## 每个拉取请求的规则
+
+1. **不含客户数据**——`scripts/ci/check_denylist.sh`会拦截客户名称、域名和账户 id。在测试夹具中使用`acme`/`example`。
+2. **不含密钥**——每次推送都会运行 gitleaks（`.gitleaks.toml`）。在测试中使用明显的假值。
+3. **没有隐藏的模型回退**——缺少模型、密钥或能力时，会以清晰的错误失败。
+4. **核心保持可自托管**——核心不得导入附加组件或仅限托管版的服务，不得提及具体聊天平台，并且只通过`channels.ChannelAdapter`与人交互。
+5. **棘轮约束**——上帝模块的大小、静默的 except 以及标志注册表都受棘轮约束（`tests/test_code_ratchets.py`）：新的`SQ_*`标志须加入`flags/registry.json`；被吞掉的错误必须记录日志。
+6. **文档与代码一致**——当文档中的环境变量、CLI 命令或链接不存在时，`docs-site/scripts/docs-check.mjs`会失败。
+
+## 贡献者许可协议
+
+每位贡献者只需签署一次 squad-core 贡献者许可协议（[`CLA.md`](https://github.com/squadsi/squad-core/blob/main/CLA.md)）。在你的第一个 pull request 上，CLA 机器人会贴出协议链接；按机器人给出的句子回复即完成签署，检查随即变绿。代表雇主贡献？公司还需签署同一文件的 B 部分（机构 CLA）。原因与含义见[许可证](/zh-cn/project/license/)。
+
+squad-core 的许可方为 **Nurettin Yasin**（squadsi）。你与作为许可方的他签署 CLA；相关权利日后可能转让给承继 squadsi 项目的法律实体。

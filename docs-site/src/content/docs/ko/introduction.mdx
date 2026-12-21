@@ -1,0 +1,93 @@
+---
+title: 소개
+description: squad-core가 무엇인지, 왜 만들어졌는지, 그리고 일상 언어로 작성한 요청이 어떻게 검증된 풀 리퀘스트가 되는지 설명합니다.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+**squad-core는 직접 운영하는 AI 소프트웨어 팀입니다.** 변경 사항을 일상 언어로 설명하면
+squad-core가 실제 코드베이스를 탐색하고, 계획을 작성하고, 승인을 기다린 다음, 브랜치에 코드를 작성하고,
+샌드박스에서 빌드와 테스트를 수행한 뒤, **검증됨(verified)** 여부를 명시한 풀 리퀘스트를 엽니다.
+
+squad-core는 셀프 호스팅할 수 있는 Squad의 엔진입니다. 하나의 설치가 하나의 조직을 지원하며, 사용자의 머신에서 Docker
+Compose로 실행되고, **사용자가** 선택한 모델 프로바이더와 **사용자의** 키로 통신합니다.
+
+<Aside type="caution" title="사전 릴리스">
+squad-core는 아직 1.0 이전 버전입니다. API와 구성은 릴리스 사이에 변경될 수 있습니다.
+</Aside>
+
+## squad-core를 사용하는 이유
+
+- **코드가 사용자의 머신을 벗어나지 않습니다.** 저장소, 데이터베이스, 키는 사용자의 Docker 스택 안에 있으며,
+  모든 포트는 `127.0.0.1`에 바인딩됩니다.
+- **어떤 모델이든, 사용자의 키로.** OpenAI, Anthropic, DeepSeek, GLM, Kimi, xAI, OpenRouter 또는
+  OpenAI 호환 서버(Ollama, vLLM, LM Studio)를 사용할 수 있습니다. [모델](/ko/models/overview/)을 참고하십시오.
+- **숨겨진 폴백이 없습니다.** squad-core에는 기본 모델이 포함되어 있지 않습니다. 모델, 키 또는 기능(capability)이
+  누락된 단계는 사용자가 선택하지 않은 무언가를 조용히 호출하는 대신 명확한 오류와 함께 실패합니다.
+- **생성에 그치지 않고 검증합니다.** 풀 리퀘스트는 초안으로 열리며, [샌드박스 빌더](/ko/guides/builder-security/)에서
+  빌드 + 테스트 게이트를 통과한 경우에만 *ready for review* 상태가 됩니다.
+- **통제권은 사용자에게 있습니다.** 코드 작성 전에 계획을 승인하고, 풀 리퀘스트로 검토합니다. 어떤 것도
+  사용자 대신 병합되지 않습니다.
+
+## 작동 방식
+
+```mermaid
+flowchart LR
+  U([You]) -->|plain-language request| IN[Ingress<br/>CLI · Admin UI · webhook]
+  IN --> AN[Analyze<br/>read-only, Atlas-grounded]
+  AN --> PL[Plan<br/>spec: todos + acceptance criteria]
+  PL --> AP{Approve?}
+  AP -->|✅| EX[Execute<br/>one todo at a time, on a branch]
+  AP -->|📝 tweak| PL
+  AP -->|❌| X([Cancelled])
+  EX --> PR[Draft PR<br/>with evidence]
+  PR --> VE[Verify<br/>build + tests in the builder]
+  VE -->|green| OK([✅ Ready for review])
+  VE -->|red / no proof| DR([Stays draft, says why])
+```
+
+1. **요청** — [CLI](/ko/reference/cli/), Admin UI 채팅, 또는 웹훅 / 채팅 애드온에서 보냅니다.
+   모든 진입점은 하나의 인그레스(`channels.inbound.submit()`)를 거칩니다.
+2. **분석** — 저장소 체크아웃을 대상으로 하는 읽기 전용 탐색이며,
+   [Atlas 코드 인덱스](/ko/concepts/atlas/)에 근거합니다.
+3. **계획** — 스펙입니다. 할 일(todo), 편집할 프로젝트와 참조만 할 프로젝트, 그리고 수락 기준
+   ("Done when …", 즉 완료 조건)을 담습니다. 사용자에게 보여지기 전에 검증기와 커버리지 심사기가 이를 확인합니다.
+4. **승인** — ✅ / 📝 / ❌ 버튼이 있는 카드입니다. 사용자가 승인하기 전에는 아무것도 작성되지 않습니다.
+5. **실행** — 할 일별 루프(읽기 / 쓰기 / 실행 도구, git 없음)입니다. git은 프레임워크가 담당합니다.
+6. **PR** — 브랜치, 커밋, 그리고 근거가 포함된 **초안** 풀 리퀘스트를 만듭니다.
+7. **검증** — 빌더에서 빌드 + 테스트가 실행되며, 통과한 경우에만 PR이 초안 상태를 벗어납니다.
+
+자세한 내용: [파이프라인](/ko/concepts/pipeline/).
+
+## 아키텍처 한눈에 보기
+
+```mermaid
+flowchart TB
+  subgraph Stack["docker compose (127.0.0.1)"]
+    UI[Admin UI<br/>Next.js :3002/ops] --> API
+    CLI[bin/squad] --> API[API<br/>FastAPI :8000]
+    API --> PG[(Postgres + pgvector)]
+    API --> RD[(Redis)]
+    WK[Worker<br/>ARQ] --> PG
+    WK --> RD
+    WK --> BL[Builder<br/>sandboxed /run]
+  end
+  WK --> LLM[[Your model provider<br/>your key]]
+  WK --> GH[[GitHub App<br/>or local git host]]
+```
+
+| 서비스 | 역할 |
+|---|---|
+| `agent` | FastAPI API(`/api/*`, 헬스 체크는 `/health` 및 `/ready`) |
+| `worker` | ARQ 워커: 파이프라인 실행, 스윕, 텔레메트리 cron |
+| `migrate` | 시작할 때마다 `alembic upgrade head` 실행 |
+| `postgres` | `pgvector/pgvector:pg16` — 모든 상태, Atlas 벡터 |
+| `redis` | 캐시, 잠금, API + 워커가 공유하는 web 아웃박스 |
+| `admin` | `/ops`의 Admin UI |
+| `builder` | 샌드박스 빌드/테스트 실행기(프로필 `builder`) |
+
+## 포함되지 않는 것
+
+결제, 고객 포털, 호스팅 채팅 브리지, 클라우드 빌드 오프로드, 호스팅 프리뷰 배포는 호스팅형 Squad 제품에
+속하며 squad-core에는 포함되지 않습니다. 채팅 플랫폼(Slack, 이메일 …)은
+[채널 애드온](/ko/concepts/channels/)으로 연결됩니다.

@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setup — SquadCode</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --card: #12121a;
+  --card2: #1a1a24;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.12);
+  --primary: #7c3aed;
+  --primary-light: #a78bfa;
+  --primary-glow: rgba(124,58,237,0.2);
+  --green: #10b981;
+  --green-bg: rgba(16,185,129,0.1);
+  --yellow: #f59e0b;
+  --yellow-bg: rgba(245,158,11,0.1);
+  --red: #ef4444;
+  --blue: #3b82f6;
+  --text: #ffffff;
+  --text2: #a1a1aa;
+  --text3: #71717a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* Layout */
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+/* Header */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 40px;
+}
+
+.logo {
+  font-size: 24px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.skip-btn {
+  color: var(--text3);
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.skip-btn:hover { color: var(--text2); }
+
+/* Progress */
+.progress {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 48px;
+}
+
+.progress-step {
+  flex: 1;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  position: relative;
+}
+
+.progress-step.active {
+  background: var(--primary);
+}
+
+.progress-step.completed {
+  background: var(--green);
+}
+
+/* Step Content */
+.step {
+  display: none;
+  animation: fadeIn 0.3s ease;
+}
+
+.step.active { display: block; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.step-title {
+  font-size: 28px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.step-desc {
+  font-size: 16px;
+  color: var(--text2);
+  margin-bottom: 32px;
+}
+
+/* Cards */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 16px;
+}
+
+.card-option {
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card-option:hover {
+  border-color: var(--primary);
+  background: var(--primary-glow);
+}
+
+.card-option.selected {
+  border-color: var(--primary);
+  background: linear-gradient(135deg, rgba(124,58,237,0.15), rgba(99,102,241,0.05));
+}
+
+.card-option .icon {
+  font-size: 32px;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card2);
+  border-radius: 12px;
+}
+
+.card-option .info h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.card-option .info p {
+  font-size: 13px;
+  color: var(--text3);
+}
+
+.card-option .check {
+  margin-left: auto;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--border2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: transparent;
+}
+
+.card-option.selected .check {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: white;
+}
+
+/* Input */
+.input-group {
+  margin-bottom: 20px;
+}
+
+.input-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text2);
+  margin-bottom: 8px;
+}
+
+.input-group input {
+  width: 100%;
+  padding: 14px 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+  transition: all 0.2s;
+}
+
+.input-group input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+.input-group input::placeholder {
+  color: var(--text3);
+}
+
+.input-help {
+  font-size: 12px;
+  color: var(--text3);
+  margin-top: 8px;
+}
+
+.input-help a {
+  color: var(--primary-light);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 28px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  border: none;
+  text-decoration: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), #6366f1);
+  color: white;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px var(--primary-glow);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-secondary {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text2);
+}
+
+.btn-secondary:hover {
+  background: var(--card2);
+  color: var(--text);
+}
+
+.btn-github {
+  background: #24292e;
+  color: white;
+}
+
+.btn-github:hover {
+  background: #2d3339;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+/* Integrations Grid */
+.integrations-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.integration-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.integration-card:hover {
+  border-color: var(--border2);
+}
+
+.integration-card.selected {
+  border-color: var(--green);
+  background: var(--green-bg);
+}
+
+.integration-card .icon {
+  font-size: 24px;
+}
+
+.integration-card .name {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.integration-card .check {
+  margin-left: auto;
+  color: var(--green);
+  font-size: 18px;
+  opacity: 0;
+}
+
+.integration-card.selected .check {
+  opacity: 1;
+}
+
+/* Project Setup */
+.project-form {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.repos-list {
+  margin-top: 16px;
+}
+
+.repo-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--card2);
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+.repo-item .icon { font-size: 20px; }
+.repo-item .name { flex: 1; font-weight: 500; }
+.repo-item .status { font-size: 12px; color: var(--text3); }
+
+.add-repo-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: var(--card2);
+  border: 1px dashed var(--border2);
+  border-radius: 8px;
+  color: var(--text3);
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.add-repo-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary-light);
+}
+
+/* Progress */
+.indexing-progress {
+  margin-top: 24px;
+}
+
+.progress-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+
+.progress-item .icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card2);
+  border-radius: 10px;
+  font-size: 20px;
+}
+
+.progress-item .info { flex: 1; }
+.progress-item .info h4 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.progress-item .info p { font-size: 12px; color: var(--text3); }
+
+.progress-bar {
+  width: 100%;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.progress-bar .fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 2px;
+  transition: width 0.3s;
+}
+
+.progress-item.completed .icon { background: var(--green-bg); }
+.progress-item.completed .progress-bar .fill { background: var(--green); }
+.progress-item.error .icon { background: rgba(239,68,68,0.1); }
+.progress-item.error .progress-bar .fill { background: var(--red); }
+
+/* Success */
+.success-screen {
+  text-align: center;
+  padding: 60px 20px;
+}
+
+.success-icon {
+  font-size: 64px;
+  margin-bottom: 24px;
+}
+
+.success-title {
+  font-size: 32px;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.success-desc {
+  font-size: 16px;
+  color: var(--text2);
+  margin-bottom: 32px;
+}
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 32px;
+  width: 480px;
+  max-width: 95vw;
+  animation: modalIn 0.2s ease;
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.modal h3 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
+/* Loading spinner */
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Button active state for immediate feedback */
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Card click feedback */
+.card-option:active {
+  transform: scale(0.99);
+}
+
+.integration-card:active {
+  transform: scale(0.98);
+}
+
+/* Projects list */
+.projects-list {
+  margin-bottom: 12px;
+}
+
+.project-card {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.project-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.project-card-header h4 {
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.project-card-repos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.project-card-repo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--card);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--text2);
+}
+
+.project-card-repo .remove {
+  cursor: pointer;
+  color: var(--text3);
+  margin-left: 4px;
+}
+
+.project-card-repo .remove:hover {
+  color: var(--red);
+}
+
+/* Searchable repo input */
+.repo-search-container {
+  position: relative;
+}
+
+.repo-search-input {
+  width: 100%;
+  padding: 14px 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+}
+
+.repo-search-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+.repo-search-results {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 10px 10px;
+  z-index: 10;
+  display: none;
+}
+
+.repo-search-results.open {
+  display: block;
+}
+
+.repo-search-item {
+  padding: 12px 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+}
+
+.repo-search-item:last-child {
+  border-bottom: none;
+}
+
+.repo-search-item:hover {
+  background: var(--primary-glow);
+}
+
+.repo-search-item.selected {
+  background: var(--green-bg);
+}
+
+.repo-search-item .repo-name {
+  flex: 1;
+  font-size: 13px;
+}
+
+.repo-search-item .repo-badge {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--card2);
+  color: var(--text3);
+}
+
+.repo-search-empty {
+  padding: 16px;
+  text-align: center;
+  color: var(--text3);
+  font-size: 13px;
+}
+
+/* Selected repos in modal */
+.selected-repos {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.selected-repo-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--primary-glow);
+  border: 1px solid var(--primary);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.selected-repo-tag .remove {
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.selected-repo-tag .remove:hover {
+  opacity: 1;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header class="header">
+    <div class="logo">⚡ SquadCode</div>
+    <a class="skip-btn" onclick="skipOnboarding(event)">Skip setup →</a>
+  </header>
+
+  <div class="progress">
+    <div class="progress-step" data-step="1"></div>
+    <div class="progress-step" data-step="2"></div>
+    <div class="progress-step" data-step="3"></div>
+    <div class="progress-step" data-step="4"></div>
+    <div class="progress-step" data-step="5"></div>
+  </div>
+
+  <!-- Step 1: GitHub -->
+  <div class="step active" id="step-1">
+    <h1 class="step-title">Connect GitHub</h1>
+    <p class="step-desc">Install the SquadCode GitHub App to grant access to your repositories.</p>
+
+    <!-- Before connection -->
+    <div id="github-connect" class="card" style="text-align: center; padding: 40px;">
+      <div style="font-size: 48px; margin-bottom: 16px;">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+        </svg>
+      </div>
+      <h3 style="margin-bottom: 8px;">Install SquadCode GitHub App</h3>
+      <p style="color: var(--text3); margin-bottom: 24px; font-size: 14px;">
+        Install on your <strong>personal account</strong> and/or <strong>organization</strong>.<br>
+        You'll need to install on each account where your repos live.
+      </p>
+      <a href="/api/github/install?redirect=/onboarding" class="btn btn-github" style="width: 100%; max-width: 300px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 8px;">
+          <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+        </svg>
+        Install GitHub App
+      </a>
+    </div>
+
+    <!-- After connection -->
+    <div id="github-connected" class="card" style="display: none;">
+      <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 20px;">
+        <div style="width: 48px; height: 48px; background: var(--green-bg); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px;">✓</div>
+        <div style="flex: 1;">
+          <h3 style="margin-bottom: 4px;">GitHub Connected</h3>
+          <div id="github-accounts-list" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;">
+            <!-- Account badges will be listed here -->
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+        <label style="font-size: 13px; font-weight: 600; color: var(--text2);">
+          Accessible Repositories (<span id="repos-count">0</span>)
+        </label>
+        <a href="/api/github/install?redirect=/onboarding" class="btn btn-secondary" style="font-size: 12px; padding: 6px 12px;">
+          + Add Account/Org
+        </a>
+      </div>
+      <div id="github-repos-list" style="max-height: 200px; overflow-y: auto; background: var(--card2); border-radius: 8px; padding: 8px;">
+        <!-- Repos will be listed here -->
+      </div>
+      <div style="font-size: 12px; color: var(--text3); margin-top: 12px; padding: 12px; background: var(--card2); border-radius: 8px;">
+        <strong style="color: var(--text2);">Repos in an organization?</strong><br>
+        Click "+ Add Account/Org" above, then select your organization from the dropdown.<br>
+        <span style="color: var(--text3);">If you don't see your org, you may need admin permissions, or <a href="https://github.com/organizations" target="_blank" style="color: var(--primary-light);">install directly from org settings</a>.</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="github-continue-btn" onclick="saveGitHub(event)" disabled>
+        Continue →
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 2: Channel -->
+  <div class="step" id="step-2">
+    <h1 class="step-title">Choose Your Channel</h1>
+    <p class="step-desc">How do you want to communicate with SquadCode? You can add more channels later.</p>
+
+    <div class="card card-option" data-channel="whatsapp" onclick="selectChannel(this)">
+      <div class="icon">📱</div>
+      <div class="info">
+        <h3>WhatsApp</h3>
+        <p>Mobile-first, works anywhere</p>
+      </div>
+      <div class="check">✓</div>
+    </div>
+
+    <div class="card card-option" data-channel="slack" onclick="selectChannel(this)">
+      <div class="icon">💬</div>
+      <div class="info">
+        <h3>Slack</h3>
+        <p>Best for teams already using Slack</p>
+      </div>
+      <div class="check">✓</div>
+    </div>
+
+    <div class="card card-option" data-channel="telegram" onclick="selectChannel(this)">
+      <div class="icon">✈️</div>
+      <div class="info">
+        <h3>Telegram</h3>
+        <p>Fast and lightweight</p>
+      </div>
+      <div class="check">✓</div>
+    </div>
+
+    <div class="card card-option" data-channel="discord" onclick="selectChannel(this)">
+      <div class="icon">🎮</div>
+      <div class="info">
+        <h3>Discord</h3>
+        <p>Great for communities</p>
+      </div>
+      <div class="check">✓</div>
+    </div>
+
+    <div class="card card-option selected" data-channel="web" onclick="selectChannel(this)">
+      <div class="icon">🌐</div>
+      <div class="info">
+        <h3>Web Chat</h3>
+        <p>Use directly in the dashboard</p>
+      </div>
+      <div class="check">✓</div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-secondary" onclick="goToStep(1)">← Back</button>
+      <button class="btn btn-primary" onclick="saveChannel(event)">Continue →</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Integrations -->
+  <div class="step" id="step-3">
+    <h1 class="step-title">Connect Integrations</h1>
+    <p class="step-desc">Optional: Connect your issue trackers to let SquadCode pick up tickets automatically.</p>
+
+    <div class="integrations-grid">
+      <div class="integration-card" data-integration="jira" onclick="toggleIntegration(this)">
+        <div class="icon">📋</div>
+        <div class="name">Jira</div>
+        <div class="check">✓</div>
+      </div>
+      <div class="integration-card" data-integration="linear" onclick="toggleIntegration(this)">
+        <div class="icon">📐</div>
+        <div class="name">Linear</div>
+        <div class="check">✓</div>
+      </div>
+      <div class="integration-card" data-integration="sentry" onclick="toggleIntegration(this)">
+        <div class="icon">🐛</div>
+        <div class="name">Sentry</div>
+        <div class="check">✓</div>
+      </div>
+      <div class="integration-card" data-integration="vercel" onclick="toggleIntegration(this)">
+        <div class="icon">▲</div>
+        <div class="name">Vercel</div>
+        <div class="check">✓</div>
+      </div>
+    </div>
+
+    <p style="font-size: 13px; color: var(--text3); margin-bottom: 20px;">
+      You can configure integration credentials in the dashboard after setup.
+    </p>
+
+    <div class="actions">
+      <button class="btn btn-secondary" onclick="goToStep(2)">← Back</button>
+      <button class="btn btn-primary" onclick="saveIntegrations(event)">Continue →</button>
+    </div>
+  </div>
+
+  <!-- Step 4: Workspace & Project Setup -->
+  <div class="step" id="step-4">
+    <h1 class="step-title">Set Up Your Workspace</h1>
+    <p class="step-desc">Workspaces contain projects, and projects contain repositories.</p>
+
+    <div class="project-form">
+      <!-- Workspace (Top Level) -->
+      <div class="input-group">
+        <label>Workspace Name</label>
+        <input type="text" id="workspace-name" placeholder="e.g., My Company, Acme Corp">
+        <p class="input-help">A workspace is your organization or team.</p>
+      </div>
+
+      <!-- Projects List -->
+      <div style="margin-top: 28px;">
+        <label style="font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 12px; display: block;">
+          Projects
+          <span style="font-weight: 400; color: var(--text3);"> — add one or more projects to this workspace</span>
+        </label>
+
+        <div id="projects-list" class="projects-list"></div>
+
+        <div class="add-repo-btn" onclick="openAddProjectModal()">
+          <span>+</span> Add Project
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-secondary" onclick="goToStep(3)">← Back</button>
+      <button class="btn btn-primary" onclick="saveWorkspace(event)">Continue →</button>
+    </div>
+  </div>
+
+  <!-- Step 5: Indexing Progress -->
+  <div class="step" id="step-5">
+    <h1 class="step-title">Setting Up Your Project</h1>
+    <p class="step-desc">SquadCode is analyzing your codebase and generating context files.</p>
+
+    <div class="indexing-progress" id="indexing-progress">
+      <!-- Dynamically populated -->
+    </div>
+
+    <div class="actions" id="indexing-actions" style="display: none;">
+      <button class="btn btn-primary" onclick="completeOnboarding(event)">Go to Dashboard →</button>
+    </div>
+  </div>
+
+  <!-- Step 6: Success -->
+  <div class="step" id="step-6">
+    <div class="success-screen">
+      <div class="success-icon">🎉</div>
+      <h1 class="success-title">You're All Set!</h1>
+      <p class="success-desc">SquadCode is ready to help you fix code. Start by sending a message describing what you need.</p>
+      <button class="btn btn-primary" onclick="window.location.href='/app'">
+        Open Dashboard →
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Project Modal -->
+<div class="modal-overlay" id="modal-project">
+  <div class="modal" style="width: 540px;">
+    <h3>Add Project</h3>
+    <div class="input-group">
+      <label>Project Name</label>
+      <input type="text" id="modal-project-name" placeholder="e.g., Backend API, Mobile App">
+    </div>
+    <div class="input-group">
+      <label>Repositories</label>
+      <div class="repo-search-container">
+        <input type="text" class="repo-search-input" id="repo-search" placeholder="Search repositories..." autocomplete="off">
+        <div class="repo-search-results" id="repo-search-results"></div>
+      </div>
+      <p class="input-help">Search and select one or more repositories for this project</p>
+      <div class="selected-repos" id="modal-selected-repos"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-project')">Cancel</button>
+      <button class="btn btn-primary" onclick="addProject()">Add Project</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentStep = 1;
+let selectedChannel = 'web';
+let selectedIntegrations = [];
+let projects = []; // Array of { name, repos: [{alias, url}] }
+let sessionData = null;
+let githubRepos = []; // Repos from GitHub App
+let isLoading = false; // Prevent double-clicks
+let modalSelectedRepos = []; // Repos selected in current modal
+
+// Button loading state helper
+function setButtonLoading(btn, loading, originalText = null) {
+  if (loading) {
+    btn.disabled = true;
+    btn.dataset.originalText = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner"></span> Loading...';
+    btn.style.opacity = '0.7';
+    btn.style.pointerEvents = 'none';
+  } else {
+    btn.disabled = false;
+    btn.innerHTML = originalText || btn.dataset.originalText || btn.innerHTML;
+    btn.style.opacity = '1';
+    btn.style.pointerEvents = 'auto';
+  }
+}
+
+// Wrap async handlers to prevent double-clicks
+function preventDoubleClick(fn) {
+  return async function(event) {
+    if (isLoading) return;
+    isLoading = true;
+    const btn = event?.target?.closest?.('button') || event?.target;
+    if (btn?.tagName === 'BUTTON') setButtonLoading(btn, true);
+    try {
+      await fn(event);
+    } catch (e) {
+      console.error('Action failed:', e);
+      alert('Something went wrong. Please try again.');
+    } finally {
+      isLoading = false;
+      if (btn?.tagName === 'BUTTON') setButtonLoading(btn, false);
+    }
+  };
+}
+
+// Initialize
+async function init() {
+  const resp = await fetch('/auth/me', { credentials: 'include' });
+  const data = await resp.json();
+
+  if (!data.authenticated) {
+    window.location.href = '/login';
+    return;
+  }
+
+  sessionData = data;
+
+  // Check URL params for GitHub redirect status
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.has('github_connected')) {
+    // Just came back from GitHub App installation
+    await checkGitHubStatus();
+    // Clean URL
+    window.history.replaceState({}, '', '/onboarding');
+  } else if (urlParams.has('github_error')) {
+    const error = urlParams.get('github_error');
+    alert(`GitHub connection failed: ${error}`);
+    window.history.replaceState({}, '', '/onboarding');
+  }
+
+  // Check GitHub status on load
+  await checkGitHubStatus();
+
+  // Resume from last step
+  const onboardingStep = data.tenant?.onboarding_step || 1;
+  if (onboardingStep > 1 && onboardingStep <= 5) {
+    goToStep(onboardingStep);
+  }
+
+  // If already completed, go to app
+  if (data.tenant?.status === 'active') {
+    window.location.href = '/app';
+  }
+}
+
+function goToStep(step) {
+  currentStep = step;
+
+  // Update progress
+  document.querySelectorAll('.progress-step').forEach((el, i) => {
+    el.classList.remove('active', 'completed');
+    if (i + 1 < step) el.classList.add('completed');
+    if (i + 1 === step) el.classList.add('active');
+  });
+
+  // Show step
+  document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+  document.getElementById(`step-${step}`).classList.add('active');
+
+  // Step-specific initialization
+  if (step === 4) {
+    prepareStep4();
+  }
+}
+
+// Step 1: GitHub App
+
+async function checkGitHubStatus() {
+  try {
+    const resp = await fetch('/api/github/status', { credentials: 'include' });
+    const data = await resp.json();
+
+    if (data.connected) {
+      // Show connected state
+      document.getElementById('github-connect').style.display = 'none';
+      document.getElementById('github-connected').style.display = 'block';
+      document.getElementById('repos-count').textContent = data.repos_count || 0;
+
+      // Store repos for Step 4
+      githubRepos = data.repos || [];
+
+      // Render connected accounts
+      const accountsList = document.getElementById('github-accounts-list');
+      const accounts = data.accounts || [{ account: data.account, account_type: 'User' }];
+      accountsList.innerHTML = accounts.map(a => `
+        <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: var(--card2); border-radius: 6px; font-size: 12px;">
+          ${a.account_type === 'Organization' ? '🏢' : '👤'} ${a.account}
+          <span style="color: var(--text3); font-size: 10px;">(${a.repos_count || 0})</span>
+          <span onclick="disconnectAccount(${a.installation_id})" style="cursor: pointer; color: var(--text3); margin-left: 4px;" title="Remove">✕</span>
+        </span>
+      `).join('');
+
+      // Render repo list grouped by owner
+      const reposList = document.getElementById('github-repos-list');
+      if (githubRepos.length > 0) {
+        // Group by owner
+        const byOwner = {};
+        githubRepos.forEach(r => {
+          const owner = r.owner || r.full_name.split('/')[0];
+          if (!byOwner[owner]) byOwner[owner] = [];
+          byOwner[owner].push(r);
+        });
+
+        let html = '';
+        for (const [owner, repos] of Object.entries(byOwner)) {
+          html += `<div style="font-size: 11px; color: var(--text3); padding: 8px 12px 4px; font-weight: 600;">${owner} (${repos.length})</div>`;
+          html += repos.map(r => `
+            <div style="display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 6px; background: var(--card); margin-bottom: 2px;">
+              <span style="color: var(--text3);">${r.private ? '🔒' : '📁'}</span>
+              <span style="flex: 1; font-size: 13px;">${r.full_name.split('/')[1]}</span>
+              <span style="font-size: 11px; color: var(--text3);">${r.default_branch}</span>
+            </div>
+          `).join('');
+        }
+        reposList.innerHTML = html;
+      } else {
+        reposList.innerHTML = '<p style="font-size: 13px; color: var(--text3); padding: 12px;">No repositories accessible. Add an account or organization above.</p>';
+      }
+
+      // Enable continue button
+      document.getElementById('github-continue-btn').disabled = false;
+      return true;
+    } else {
+      // Show connect state
+      document.getElementById('github-connect').style.display = 'block';
+      document.getElementById('github-connected').style.display = 'none';
+      document.getElementById('github-continue-btn').disabled = true;
+      return false;
+    }
+  } catch (e) {
+    console.error('GitHub status check failed:', e);
+    return false;
+  }
+}
+
+async function disconnectAccount(installationId) {
+  if (!confirm('Remove this GitHub account?')) return;
+  try {
+    await fetch(`/api/github/disconnect?installation_id=${installationId}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+    await checkGitHubStatus();
+  } catch (e) {
+    console.error('Disconnect failed:', e);
+    alert('Failed to disconnect');
+  }
+}
+
+async function saveGitHub(event) {
+  const btn = document.getElementById('github-continue-btn');
+  if (isLoading) return;
+  isLoading = true;
+  setButtonLoading(btn, true);
+
+  try {
+    // Check if GitHub is connected
+    const isConnected = await checkGitHubStatus();
+    if (!isConnected) {
+      alert('Please install the GitHub App first');
+      return;
+    }
+
+    // Save to backend
+    await fetch('/auth/onboarding/step', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ step: 'github', data: { method: 'github_app' } })
+    });
+
+    goToStep(2);
+  } catch (e) {
+    console.error('saveGitHub failed:', e);
+    alert('Failed to save. Please try again.');
+  } finally {
+    isLoading = false;
+    setButtonLoading(btn, false, 'Continue →');
+  }
+}
+
+
+// Step 2: Channel
+function selectChannel(el) {
+  document.querySelectorAll('.card-option').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedChannel = el.dataset.channel;
+}
+
+async function saveChannel(event) {
+  const btn = event?.target || document.querySelector('#step-2 .btn-primary');
+  if (isLoading) return;
+  isLoading = true;
+  setButtonLoading(btn, true);
+
+  try {
+    await fetch('/auth/onboarding/step', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ step: 'channel', data: { channel: selectedChannel } })
+    });
+
+    goToStep(3);
+  } catch (e) {
+    console.error('saveChannel failed:', e);
+    alert('Failed to save. Please try again.');
+  } finally {
+    isLoading = false;
+    setButtonLoading(btn, false, 'Continue →');
+  }
+}
+
+// Step 3: Integrations
+function toggleIntegration(el) {
+  el.classList.toggle('selected');
+  const integration = el.dataset.integration;
+
+  if (el.classList.contains('selected')) {
+    if (!selectedIntegrations.includes(integration)) {
+      selectedIntegrations.push(integration);
+    }
+  } else {
+    selectedIntegrations = selectedIntegrations.filter(i => i !== integration);
+  }
+}
+
+async function saveIntegrations(event) {
+  const btn = event?.target || document.querySelector('#step-3 .btn-primary');
+  if (isLoading) return;
+  isLoading = true;
+  setButtonLoading(btn, true);
+
+  try {
+    await fetch('/auth/onboarding/step', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ step: 'integrations', data: { integrations: selectedIntegrations } })
+    });
+
+    goToStep(4);
+  } catch (e) {
+    console.error('saveIntegrations failed:', e);
+    alert('Failed to save. Please try again.');
+  } finally {
+    isLoading = false;
+    setButtonLoading(btn, false, 'Continue →');
+  }
+}
+
+// Step 4: Projects
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  // Reset modal state
+  if (id === 'modal-project') {
+    modalSelectedRepos = [];
+    document.getElementById('modal-project-name').value = '';
+    document.getElementById('repo-search').value = '';
+    document.getElementById('repo-search-results').classList.remove('open');
+    renderModalSelectedRepos();
+  }
+}
+
+function openAddProjectModal() {
+  modalSelectedRepos = [];
+  document.getElementById('modal-project-name').value = '';
+  document.getElementById('repo-search').value = '';
+  renderModalSelectedRepos();
+  document.getElementById('modal-project').classList.add('open');
+  document.getElementById('modal-project-name').focus();
+}
+
+// Searchable repo functionality
+let repoSearchInitialized = false;
+function initRepoSearch() {
+  if (repoSearchInitialized) return;
+  repoSearchInitialized = true;
+
+  const input = document.getElementById('repo-search');
+  const results = document.getElementById('repo-search-results');
+
+  input.addEventListener('input', (e) => {
+    const query = e.target.value.toLowerCase().trim();
+    if (query.length === 0) {
+      results.classList.remove('open');
+      return;
+    }
+
+    // Get already used repos across all projects
+    const usedRepos = new Set();
+    projects.forEach(p => p.repos.forEach(r => usedRepos.add(r.url)));
+    modalSelectedRepos.forEach(r => usedRepos.add(r));
+
+    // Filter repos
+    const filtered = githubRepos.filter(r =>
+      r.full_name.toLowerCase().includes(query) && !usedRepos.has(r.full_name)
+    ).slice(0, 20); // Limit to 20 results
+
+    if (filtered.length === 0) {
+      results.innerHTML = '<div class="repo-search-empty">No matching repositories</div>';
+    } else {
+      results.innerHTML = filtered.map(r => `
+        <div class="repo-search-item" onclick="selectRepoFromSearch('${r.full_name}')">
+          <span>${r.private ? '🔒' : '📁'}</span>
+          <span class="repo-name">${highlightMatch(r.full_name, query)}</span>
+          <span class="repo-badge">${r.default_branch}</span>
+        </div>
+      `).join('');
+    }
+    results.classList.add('open');
+  });
+
+  input.addEventListener('focus', () => {
+    if (input.value.trim().length > 0) {
+      input.dispatchEvent(new Event('input'));
+    }
+  });
+
+  // Close on click outside
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.repo-search-container')) {
+      results.classList.remove('open');
+    }
+  });
+}
+
+function highlightMatch(text, query) {
+  const idx = text.toLowerCase().indexOf(query);
+  if (idx === -1) return text;
+  return text.slice(0, idx) + '<strong style="color:var(--primary-light)">' + text.slice(idx, idx + query.length) + '</strong>' + text.slice(idx + query.length);
+}
+
+function selectRepoFromSearch(repoUrl) {
+  if (!modalSelectedRepos.includes(repoUrl)) {
+    modalSelectedRepos.push(repoUrl);
+    renderModalSelectedRepos();
+  }
+  document.getElementById('repo-search').value = '';
+  document.getElementById('repo-search-results').classList.remove('open');
+}
+
+function removeModalRepo(repoUrl) {
+  modalSelectedRepos = modalSelectedRepos.filter(r => r !== repoUrl);
+  renderModalSelectedRepos();
+}
+
+function renderModalSelectedRepos() {
+  const container = document.getElementById('modal-selected-repos');
+  if (modalSelectedRepos.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+  container.innerHTML = modalSelectedRepos.map(url => {
+    const repoName = url.split('/').pop();
+    return `
+      <div class="selected-repo-tag">
+        <span>${repoName}</span>
+        <span class="remove" onclick="removeModalRepo('${url}')">✕</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function addProject() {
+  const name = document.getElementById('modal-project-name').value.trim();
+
+  if (!name) {
+    alert('Please enter a project name');
+    document.getElementById('modal-project-name').focus();
+    return;
+  }
+
+  if (modalSelectedRepos.length === 0) {
+    alert('Please select at least one repository');
+    return;
+  }
+
+  // Create project with repos
+  const repos = modalSelectedRepos.map(url => ({
+    alias: url.split('/').pop(),
+    url: url
+  }));
+
+  projects.push({ name, repos });
+  renderProjects();
+  closeModal('modal-project');
+}
+
+function renderProjects() {
+  const list = document.getElementById('projects-list');
+
+  if (projects.length === 0) {
+    list.innerHTML = '<p style="font-size: 13px; color: var(--text3); padding: 16px; text-align: center; background: var(--card2); border-radius: 8px;">No projects added yet. Click "Add Project" to create one.</p>';
+    return;
+  }
+
+  list.innerHTML = projects.map((p, i) => `
+    <div class="project-card">
+      <div class="project-card-header">
+        <h4>📁 ${p.name}</h4>
+        <span onclick="removeProject(${i})" style="cursor:pointer;color:var(--text3);font-size:14px;" title="Remove project">✕</span>
+      </div>
+      <div class="project-card-repos">
+        ${p.repos.map(r => {
+          const repoData = githubRepos.find(gr => gr.full_name === r.url);
+          const isPrivate = repoData?.private || false;
+          return `<div class="project-card-repo">${isPrivate ? '🔒' : '📁'} ${r.alias}</div>`;
+        }).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function removeProject(i) {
+  if (confirm('Remove this project?')) {
+    projects.splice(i, 1);
+    renderProjects();
+  }
+}
+
+// Initialize Step 4
+function prepareStep4() {
+  renderProjects();
+  initRepoSearch();
+}
+
+async function saveWorkspace(event) {
+  const btn = event?.target || document.querySelector('#step-4 .btn-primary');
+
+  const workspace = document.getElementById('workspace-name').value.trim();
+
+  if (!workspace) {
+    alert('Please enter a workspace name');
+    document.getElementById('workspace-name').focus();
+    return;
+  }
+
+  if (projects.length === 0) {
+    alert('Please add at least one project');
+    return;
+  }
+
+  if (isLoading) return;
+  isLoading = true;
+  setButtonLoading(btn, true);
+
+  try {
+    // Save workspace with all projects
+    await fetch('/auth/onboarding/step', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        step: 'workspace',
+        data: { workspace, projects }
+      })
+    });
+
+    goToStep(5);
+    startIndexing();
+  } catch (e) {
+    console.error('saveWorkspace failed:', e);
+    alert('Failed to save. Please try again.');
+    setButtonLoading(btn, false, 'Continue →');
+  } finally {
+    isLoading = false;
+  }
+}
+
+// Step 5: Indexing
+async function startIndexing() {
+  const progressContainer = document.getElementById('indexing-progress');
+
+  // Build progress items for each repo across all projects
+  let repoItems = [];
+  projects.forEach((project) => {
+    project.repos.forEach((repo) => {
+      repoItems.push({
+        project: project.name,
+        repo: repo.alias,
+        url: repo.url
+      });
+    });
+  });
+
+  // Render initial state
+  progressContainer.innerHTML = repoItems.map((item, idx) => `
+    <div class="progress-item" id="progress-repo-${idx}" data-repo="${item.repo}">
+      <div class="icon">📁</div>
+      <div class="info">
+        <h4>${item.project} / ${item.repo}</h4>
+        <p style="font-size: 11px; color: var(--text3);">${item.url}</p>
+        <div class="progress-bar"><div class="fill" style="width: 0%"></div></div>
+        <p class="status" style="margin-top: 6px;">Queued...</p>
+      </div>
+    </div>
+  `).join('');
+
+  // Poll for job status
+  let completed = 0;
+  const total = repoItems.length;
+  let pollAttempts = 0;
+  const maxPollAttempts = 120; // 2 minutes max
+
+  while (completed < total && pollAttempts < maxPollAttempts) {
+    pollAttempts++;
+    await sleep(2000); // Poll every 2 seconds
+
+    try {
+      // Get workspace ID from session data
+      const meResp = await fetch('/auth/me', { credentials: 'include' });
+      const meData = await meResp.json();
+      const workspaceId = meData.tenant?.current_workspace_id;
+
+      if (!workspaceId) {
+        console.log('No workspace ID yet, waiting...');
+        continue;
+      }
+
+      // Fetch jobs for this workspace
+      const jobsResp = await fetch(`/api/workspaces/${workspaceId}/jobs`, { credentials: 'include' });
+      const jobsData = await jobsResp.json();
+      const jobs = jobsData.jobs || [];
+
+      // Update UI for each job
+      completed = 0;
+      jobs.forEach(job => {
+        if (job.job_type !== 'full_repo_setup') return;
+
+        const repoName = job.repo_name;
+        const el = document.querySelector(`[data-repo="${repoName}"]`);
+        if (!el) return;
+
+        const statusEl = el.querySelector('.status');
+        const fillEl = el.querySelector('.fill');
+
+        fillEl.style.width = `${job.progress}%`;
+        statusEl.textContent = job.message || job.status;
+
+        if (job.status === 'completed') {
+          el.classList.add('completed');
+          el.classList.remove('error');
+          statusEl.textContent = '✓ Ready';
+          statusEl.style.color = 'var(--green)';
+          completed++;
+        } else if (job.status === 'failed') {
+          el.classList.add('error');
+          statusEl.textContent = '✗ ' + (job.error || 'Failed');
+          statusEl.style.color = 'var(--red)';
+          completed++; // Count as done (even if failed)
+        } else if (job.status === 'running') {
+          statusEl.style.color = 'var(--primary-light)';
+        }
+      });
+
+    } catch (e) {
+      console.error('Error polling jobs:', e);
+    }
+  }
+
+  // Show continue button
+  document.getElementById('indexing-actions').style.display = 'flex';
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function completeOnboarding(event) {
+  const btn = event?.target || document.querySelector('#indexing-actions .btn-primary');
+  if (isLoading) return;
+  isLoading = true;
+  if (btn) setButtonLoading(btn, true);
+
+  try {
+    await fetch('/auth/onboarding/step', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ step: 'complete', data: {} })
+    });
+
+    goToStep(6);
+  } catch (e) {
+    console.error('completeOnboarding failed:', e);
+  } finally {
+    isLoading = false;
+    if (btn) setButtonLoading(btn, false, 'Go to Dashboard →');
+  }
+}
+
+async function skipOnboarding(event) {
+  if (!confirm('Are you sure you want to skip setup? You can complete it later.')) return;
+
+  const link = event?.target;
+  if (link) link.style.opacity = '0.5';
+
+  try {
+    await fetch('/auth/onboarding/skip', { method: 'POST', credentials: 'include' });
+    window.location.href = '/app';
+  } catch (e) {
+    console.error('skipOnboarding failed:', e);
+    if (link) link.style.opacity = '1';
+  }
+}
+
+// Modal close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => {
+    if (e.target === m) closeModal(m.id);
+  });
+});
+
+// Init
+init();
+initRepoSearch();
+</script>
+</body>
+</html>

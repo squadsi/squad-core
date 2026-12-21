@@ -1,0 +1,78 @@
+---
+title: Builder ve güvenlik
+description: Derlemelerin ve testlerin nasıl yalıtıldığı, varsayılan olarak neyin yalıtılmadığı ve Docker seçenekleri.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+**Builder** (`services/builder`, compose servisi `builder`, profil `builder`), bir depodaki kodun çalıştığı
+tek yerdir: kurulumlar, derlemeler, testler ve linter'lar `POST /run` adresine gider. İmaj yerel olarak
+`services/builder/Dockerfile` dosyasından derlenir; özel bir kayıt defterinden (registry) hiçbir şey çekilmez.
+
+## Bir çalıştırmayı ne yalıtır
+
+| Katman | Ne yapar |
+|---|---|
+| Konteyner | ayrı dosya sistemi ve süreç ad alanı; agent ile yalnızca `workspaces` birimi paylaşılır |
+| Yol sınırlaması | `cwd` (ve Dockerfile yolları) `WORKSPACES_ROOT` içinde çözümlenmelidir |
+| Yetkisi düşürülmüş kullanıcı | sunucu root'tur, ancak her `/run` alt süreci **ek grup olmadan** uid `runner` olarak çalışır — `docker` grubunda değildir, bir Docker soketi bağlanmış olsa bile onu okuyamaz |
+| İzin listesindeki ortam | alt süreçler sabit bir ortam alır; `SQ_BUILDER_TOKEN`, `AWS_*` ve diğer sunucu sırları onlara asla ulaşmaz |
+| Sınırlar | zaman aşımları tüm süreç grubunu sonlandırır; çıktı sınırlandırılır, sır biçimindeki dizeler maskelenir; eşzamanlılık + bellek kabul denetimi; `ulimit core 0` |
+| Kimlik doğrulama | `/healthz` dışındaki her uç nokta `Authorization: Bearer <SQ_BUILDER_TOKEN>` gerektirir; belirteç yoksa builder `SQ_ALLOW_UNSAFE_BUILDER=true` olmadıkça (yalnızca yerel test için) **güvenli biçimde reddeder** (401) |
+
+## Varsayılan olarak yalıtılmayanlar
+
+- **Dışa giden ağ trafiği** — paket kurulumları buna ihtiyaç duyar. Politikanız gerektiriyorsa builder'ı
+  çıkış trafiği filtrelenmiş bir ağa yerleştirin.
+- Docker varsayılanlarının ötesinde **CPU / RAM** — servis üzerinde `deploy.resources.limits` ayarlayın.
+- **Çekirdek** — bir konteyner kaçışı, bir çekirdek hatası kadar uzaktadır. Aşağıdaki gVisor / Sysbox bölümüne bakın.
+
+## Builder içinde Docker (isteğe bağlı)
+
+Testleri çalıştırmak için Docker gerekmez. **Önizleme imajları** derlemek için gerekir. Birini seçin;
+varsayılan **hiçbiri**'dir.
+
+| Seçenek | Dosya | Güvenlik | Maliyet |
+|---|---|---|---|
+| **Hiçbiri** (varsayılan) | — | erişilebilir bir Docker daemon'ı yok | önizleme imajı yok |
+| **Rootless DinD yan konteyneri** (önerilen) | `docker-compose.builder-dind.yml` | yan konteynerde uid 1000 olarak ayrı bir daemon; ana makine soketi asla bağlanmaz; `privileged` Sysbox ile kaldırılabilir (`DIND_RUNTIME=sysbox-runc`) | kendi imaj önbelleği, ~200 MB RAM |
+| **Ana makine Docker soketi** | `docker-compose.builder-docker.yml` | `/var/run/docker.sock` **ana makinede root'a eşdeğerdir**; yalnızca sunucu kullanır, alt süreçlerin yetkisi düşürülür | ana makine önbelleğini paylaşır (en hızlısı) |
+
+```bash
+# rootless sidecar
+docker compose -f docker-compose.yml -f docker-compose.builder-dind.yml --profile builder up -d
+# host socket (understand the risk first)
+docker compose -f docker-compose.yml -f docker-compose.builder-docker.yml --profile builder up -d
+```
+
+<Aside type="danger">
+Ana makinenin Docker soketini bağlamak, onunla konuşabilen her şeye ana makinede root yetkisi verir. Bunu
+yalnızca güvendiğiniz, tek amaçlı bir makinede kullanın.
+</Aside>
+
+**Podman:** `podman compose` ile çalıştırın ve rootless Podman soketini
+(`$XDG_RUNTIME_DIR/podman/podman.sock`), ana makine soketi dosyasının `docker.sock`'u bağladığı şekilde
+bağlayın — rootless bir Podman soketi root'a değil, sizin kullanıcınıza eşdeğerdir. **gVisor:** kullanıcı
+alanında çalışan bir çekirdek için builder üzerinde `runtime: runsc` ayarlayın (daha yavaş G/Ç; DinD gVisor
+altında çalışmaz).
+
+## Claude Code CLI
+
+İmajda yer almaz. Tek ajanlı yürütücü buna ihtiyaç duyar:
+`--build-arg INSTALL_CLAUDE_CODE=1` (Anthropic ticari koşulları geçerlidir). Bu durumda bulut kimlik
+bilgileri olmadan, yetkisi düşürülmüş bir `/run` alt süreci olarak çalışır.
+
+## Sağlamlaştırma kontrol listesi
+
+- [ ] Dört sırrın tümü ayarlanmış ve birbirinden farklı (`ADMIN_WEB_TOKEN`, `ADMIN_JWT_SECRET`, `POSTGRES_PASSWORD`, `SQ_BUILDER_TOKEN`).
+- [ ] Portlar `127.0.0.1` üzerinde kalıyor; dışa açılan her şeyin önünde bir TLS ters vekil sunucusu var.
+- [ ] GitHub App, Squad'ın dokunması gereken depolarla sınırlı.
+- [ ] Önizleme imajlarına ihtiyacınız yoksa ana makine Docker soketi yok.
+- [ ] Politika gerektiriyorsa builder çıkış trafiği filtrelenmiş bir ağda.
+- [ ] Düzenli [yedeklemeler](/tr/guides/self-hosting/#yedekleme-ve-geri-yükleme).
+
+## Kanıtlama
+
+`scripts/ci/builder_smoke.sh` imajı derler ve `POST /run` üzerinden gerçek bir derleme + test çalıştırarak
+şunları denetler: belirteç olmadan 401, derleme + pytest başarılı, docker grubu olmadan yetkisi düşürülmüş
+uid, alt süreç ortamında belirteç yok, `cwd` sınırlaması, `docker.sock` yok ve zaman aşımında sonlandırma.

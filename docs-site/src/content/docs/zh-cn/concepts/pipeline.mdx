@@ -1,0 +1,75 @@
+---
+title: 流水线
+description: 分析 → 计划 → 审批 → 执行 → PR → 验证——每个请求都要经过的阶段。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+每个请求——缺陷报告、新功能、重构——都会经过相同的阶段。每个阶段都有一个**阶段模型**（参见[模型](/zh-cn/models/overview/)），每次状态变化都会通过请求者的[渠道](/zh-cn/concepts/channels/)以消息形式反馈给对方。
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> generating: request
+  generating --> pending_approval: spec ready
+  generating --> generation_failed
+  pending_approval --> approved: ✅
+  pending_approval --> revising: 📝 tweak
+  revising --> pending_approval
+  pending_approval --> rejected: ❌
+  approved --> executing
+  executing --> completed: verified
+  executing --> completed_unverified: no proof
+  executing --> partial_success
+  executing --> failed
+  completed --> [*]
+```
+
+## 1. 入口
+
+CLI、Admin UI聊天以及webhook / 聊天插件都通过同一个函数`channels.inbound.submit()`提交。简短的请求由**light**阶段进行分类（问题、任务、跟进）；任务会开启一个会话。
+
+## 2. 分析
+
+在项目仓库的检出副本和[Atlas](/zh-cn/concepts/atlas/)索引（符号、路由、模式以及跨仓库链接）之上进行只读、有依据的探索（`v2/agents/discovery/`、`v2/agents/diagnosis/`）。对于缺陷，诊断会在制定任何计划之前先指出根本原因。
+
+## 3. 计划（spec）
+
+`v2/agents/spec_generator.py`编写一份**规格（spec）**：待办项、哪些项目会被**编辑**、哪些仅被**引用**，以及每个待办项的验收标准（“完成条件：……”）。校验器（`v2/validators/*`）和一个**意图覆盖度评审**会汇总成一个结论——发布计划、修复计划，或向你提出**一个**澄清问题。
+
+<Aside>
+测试文件只由**测试待办项**编写。如果你需要测试，请明确说明（“……并为它添加一个测试”）；这样计划中会包含一个🧪待办项，PR中也会包含该测试。
+</Aside>
+
+## 4. 审批
+
+计划以卡片形式送达：✅ *看起来不错——开始* · 📝 *调整一下* · ❌ *取消*。在人工批准之前，不会向分支写入任何内容。参见[审批与卡片](/zh-cn/concepts/approvals/)。
+
+## 5. 执行
+
+`v2/orchestration/spec_pipeline_v2.py`驱动每个待办项：先制定简短的单项计划，然后进入工具循环（读 / 写 / 运行——**不使用git**；git由框架负责），最后进行单项检查。跨仓库工作按依赖图排序，并强制执行仓库之间的[契约](/zh-cn/concepts/projects/#契约检查)。
+
+非代码步骤（DNS、云控制台、密钥）被归类为**手动**：从不执行，而是显示为🛠 *手动步骤*并附带确切的操作说明。
+
+## 6. 拉取请求
+
+`pr_lifecycle/`和`githost/`创建分支、提交以及附带证据（改了什么、运行了哪些检查）的**草稿**拉取请求。在GitHub主机上这是一个真实的PR；在[本地git主机](/zh-cn/guides/self-hosting/#离线物理隔离环境)上则是一条本地记录（`local://owner/repo/pull/N`）。
+
+## 7. 验证
+
+构建 + 测试关卡在沙箱化的**builder**中运行。只有关卡通过时，PR才会脱离草稿状态——“✅ Ready for review — build verified”。否则它会保持草稿状态并说明原因。参见[验证与builder](/zh-cn/concepts/verification/)。
+
+## 恢复
+
+`v2/recovery_agent.py`会在worker重启后，恢复那些正在进行中的会话，或如实地将其标记为失败。不会有任何会话被悄悄地留在“进行中”状态。
+
+## 最终状态
+
+| 状态 | 含义 |
+|---|---|
+| `completed` | 所有待办项已完成；PR已验证 |
+| `completed_unverified` | 已完成，但无法证明修复有效（PR会说明原因） |
+| `partial_success` | 部分待办项完成，部分失败——每个失败只列出一次 |
+| `no_changes_needed` | 代码已经实现了所要求的内容 |
+| `failed` · `generation_failed` | 无法完成 / 无法写出计划 |
+| `cancelled` · `rejected` · `expired` | 被你停止，或审批时间窗口已过期 |

@@ -1,0 +1,24 @@
+{
+ "routes": [
+  [
+   "GET",
+   "/api/cats"
+  ],
+  [
+   "GET",
+   "/api/cats/:id"
+  ],
+  [
+   "POST",
+   "/api/cats"
+  ],
+  [
+   "PUT",
+   "/api/cats/:id"
+  ],
+  [
+   "DELETE",
+   "/api/cats/:id"
+  ]
+ ]
+}

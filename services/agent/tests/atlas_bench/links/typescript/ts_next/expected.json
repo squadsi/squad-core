@@ -1,0 +1,28 @@
+{
+ "links": [
+  [
+   "GET",
+   "/api/products",
+   "products",
+   "read"
+  ],
+  [
+   "POST",
+   "/api/products",
+   "products",
+   "write"
+  ],
+  [
+   "ANY",
+   "/api/stats",
+   "order_lines",
+   "read"
+  ]
+ ],
+ "none": [
+  [
+   "GET",
+   "/api/time"
+  ]
+ ]
+}

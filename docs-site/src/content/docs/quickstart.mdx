@@ -1,0 +1,116 @@
+---
+title: Quickstart
+description: Five commands from a fresh clone to your first pull request.
+---
+
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+**Requirements:** Docker with Compose v2, about 15 GB of free disk (the builder image is ~6 GB),
+and one model API key — or a local model server. The `bin/squad` client needs only `python3` on the host; `openssl` generates the secrets.
+
+## Five commands
+
+<Steps>
+
+1. Clone the repository.
+
+   ```bash
+   git clone https://github.com/squadsi/squad-core.git && cd squad-core
+   ```
+
+2. Create `.env` and fill in four secrets, one model key, the operator and a git host.
+
+   ```bash
+   cp .env.example .env && $EDITOR .env
+   ```
+
+   | Variable | Value |
+   |---|---|
+   | `ADMIN_WEB_TOKEN` | `openssl rand -hex 32` |
+   | `ADMIN_JWT_SECRET` | `openssl rand -hex 32` (different from the token) |
+   | `POSTGRES_PASSWORD` | `openssl rand -hex 32` |
+   | `SQ_BUILDER_TOKEN` | `openssl rand -hex 24` |
+   | one model key | e.g. `DEEPSEEK_API_KEY` for the `cheapest` preset |
+   | `SQ_OPERATOR_EMAIL` | `you@example.com` — the first operator, created on boot |
+   | git host | a GitHub App (`GITHUB_APP_*`), or `SQ_GIT_HOST=local` for an offline trial |
+
+3. Build and start the stack, including the sandboxed builder.
+
+   ```bash
+   docker compose --profile builder up -d --build
+   ```
+
+4. Pick a model preset (setup refuses to finish until every stage has a usable model).
+
+   ```bash
+   docker compose exec agent python -m tools.first_run preset apply cheapest
+   ```
+
+   `cheapest` uses DeepSeek for every stage, so it needs only `DEEPSEEK_API_KEY`
+   ([all presets](/models/presets/)). With a GitHub App, also bind its installation: the first
+   command lists your App's installations, the second binds one
+   ([details](/guides/self-hosting/#connect-github)).
+
+   ```bash
+   docker compose exec agent python -m tools.first_run github-install
+   docker compose exec agent python -m tools.first_run github-install --installation-id N
+   ```
+
+5. Send your first task.
+
+   ```bash
+   SQUAD_TOKEN=<ADMIN_WEB_TOKEN> bin/squad run "Add a GET /health endpoint" --repos my-api
+   ```
+
+</Steps>
+
+`bin/squad run` shows the plan, asks `[Y/n/e]`, follows the work and prints the pull request link.
+
+<Aside type="note" title="Register the project first">
+`my-api` is a **project** — register your repository once before step 5, in the Admin UI
+(**Projects**) or with the API:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/projects \
+  -H "X-Admin-Token: $ADMIN_WEB_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name": "my-api", "repos": {"api": "you/my-api"}, "workspace_id": "default"}'
+```
+</Aside>
+
+## Check the install
+
+| What | Where |
+|---|---|
+| API health | [http://localhost:8000/health](http://localhost:8000/health) and [http://localhost:8000/ready](http://localhost:8000/ready) |
+| Setup checklist (no secrets) | [http://localhost:8000/api/setup/status](http://localhost:8000/api/setup/status) |
+| Admin UI | [http://localhost:3002/ops](http://localhost:3002/ops) — sign in with `ADMIN_WEB_TOKEN`, start at **Setup** |
+| What is left | `docker compose exec agent python -m tools.first_run check` (exit 0 = ready) |
+
+## Try it offline first
+
+The whole loop — request → plan → approval → code + test → **verified** pull request — runs with no
+network, no GitHub and no model key, using a scripted mock model and the local git host. This is the
+run CI executes on every change:
+
+<Tabs>
+<TabItem label="Docker without sudo">
+```bash
+scripts/ci/e2e_mock.sh
+```
+</TabItem>
+<TabItem label="Docker with sudo">
+```bash
+DOCKER="sudo docker" DOCKER_COMPOSE="sudo docker compose" scripts/ci/e2e_mock.sh
+```
+</TabItem>
+</Tabs>
+
+It ends with `RESULT pr=yes … verdict=VERIFIED`. `KEEP=1` leaves the stack up (compose project
+`sqe2e`) so you can open the Admin UI against it.
+
+## Next steps
+
+- [Pick the right preset](/models/presets/) — or point every stage at one model.
+- [Connect GitHub](/guides/self-hosting/#connect-github) with a GitHub App.
+- [Tour the Admin UI](/guides/admin-ui/).
+- Read [how verification works](/concepts/verification/) before you trust a green PR.

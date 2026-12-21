@@ -1,0 +1,13 @@
+⛔ Step not done
+Funnels · goal 3 · Expose the ordered step sequence in the…
+
+What happened:
+• Its PR adds no endpoint — the endpoint this step is for is not in it.
+
+💡 My recommendation:
+🔧 Fix it — I redo the step inside its bounds; extra work goes back to its own step.
+
+Your options:
+🔧 Fix it — I redo the step inside its bounds
+✅ Accept as is — your explicit exception; the step counts as done
+✏️ Change — tell me what to change

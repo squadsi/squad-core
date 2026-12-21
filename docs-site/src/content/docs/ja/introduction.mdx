@@ -1,0 +1,80 @@
+---
+title: はじめに
+description: squad-coreとは何か、なぜ存在するのか、そして平易な言葉で書いたリクエストがどのように検証済みのプルリクエストになるのかを説明します。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+**squad-coreは、自分で運用するAIソフトウェアチームです。** 変更内容を平易な言葉で説明すると、squad-coreは実際のコードベースを調査し、計画を作成し、あなたの承認を待ってから、ブランチ上でコードを書き、サンドボックス内でビルドとテストを行い、**検証済み**かどうかを明記したプルリクエストを作成します。
+
+squad-coreはSquadのセルフホスト可能なエンジンです。1つのインストールで1つの組織を担当し、お使いのマシン上でDocker Composeにより動作し、**あなた**が選んだモデルプロバイダーと**あなた**のキーで通信します。
+
+<Aside type="caution" title="プレリリース">
+squad-coreは1.0より前の段階です。API と設定はリリース間で変更される可能性があります。
+</Aside>
+
+## squad-coreを選ぶ理由
+
+- **コードは自分のマシンに留まります。** リポジトリ、データベース、キーはお使いのDockerスタック内にあり、すべてのポートは`127.0.0.1`にバインドされます。
+- **どのモデルでも、あなたのキーで。** OpenAI、Anthropic、DeepSeek、GLM、Kimi、xAI、OpenRouter、またはOpenAI互換の任意のサーバー（Ollama、vLLM、LM Studio）を使えます。[モデル](/ja/models/overview/)を参照してください。
+- **隠れたフォールバックはありません。** squad-coreにはデフォルトモデルが同梱されていません。モデル、キー、または機能（capability）が欠けているステージは、あなたが選んでいないものを黙って呼び出すのではなく、明確なエラーで失敗します。
+- **生成するだけでなく、検証します。** プルリクエストはドラフトとして作成され、[サンドボックス化されたビルダー](/ja/guides/builder-security/)でビルド＋テストゲートに合格したときにのみ *ready for review*（レビュー可能）になります。
+- **主導権は常にあなたにあります。** コードを書く前に計画を承認し、プルリクエストでレビューします。あなたに代わって勝手にマージされることはありません。
+
+## 仕組み
+
+```mermaid
+flowchart LR
+  U([You]) -->|plain-language request| IN[Ingress<br/>CLI · Admin UI · webhook]
+  IN --> AN[Analyze<br/>read-only, Atlas-grounded]
+  AN --> PL[Plan<br/>spec: todos + acceptance criteria]
+  PL --> AP{Approve?}
+  AP -->|✅| EX[Execute<br/>one todo at a time, on a branch]
+  AP -->|📝 tweak| PL
+  AP -->|❌| X([Cancelled])
+  EX --> PR[Draft PR<br/>with evidence]
+  PR --> VE[Verify<br/>build + tests in the builder]
+  VE -->|green| OK([✅ Ready for review])
+  VE -->|red / no proof| DR([Stays draft, says why])
+```
+
+1. **リクエスト** — [CLI](/ja/reference/cli/)、Admin UIのチャット、またはwebhook／チャットアドオンから送信します。すべての入口は1つのイングレス（`channels.inbound.submit()`）を通ります。
+2. **分析** — リポジトリのチェックアウトに対する読み取り専用の調査で、[Atlasコードインデックス](/ja/concepts/atlas/)に基づいて行われます。
+3. **計画** — 仕様（spec）です。ToDo、どのプロジェクトを編集し、どれを参照のみとするか、そして受け入れ基準（「Done when …」）を含みます。あなたに提示される前に、バリデーターとカバレッジジャッジがチェックします。
+4. **承認** — ✅ / 📝 / ❌ のカードです。あなたが承認するまで何も書き込まれません。
+5. **実行** — ToDoごとのループ（読み取り／書き込み／実行ツール、gitなし）です。gitはフレームワークが管理します。
+6. **PR** — ブランチ、コミット、そしてエビデンス付きの**ドラフト**プルリクエストを作成します。
+7. **検証** — ビルダー内でビルドとテストを実行します。合格した場合にのみ、PRはドラフトを脱します。
+
+詳細：[パイプライン](/ja/concepts/pipeline/)。
+
+## アーキテクチャの概要
+
+```mermaid
+flowchart TB
+  subgraph Stack["docker compose (127.0.0.1)"]
+    UI[Admin UI<br/>Next.js :3002/ops] --> API
+    CLI[bin/squad] --> API[API<br/>FastAPI :8000]
+    API --> PG[(Postgres + pgvector)]
+    API --> RD[(Redis)]
+    WK[Worker<br/>ARQ] --> PG
+    WK --> RD
+    WK --> BL[Builder<br/>sandboxed /run]
+  end
+  WK --> LLM[[Your model provider<br/>your key]]
+  WK --> GH[[GitHub App<br/>or local git host]]
+```
+
+| サービス | 役割 |
+|---|---|
+| `agent` | FastAPI API（`/api/*`、ヘルスチェックは`/health`と`/ready`） |
+| `worker` | ARQワーカー：パイプライン、スイープ、テレメトリーのcronを実行 |
+| `migrate` | 起動のたびに`alembic upgrade head`を実行 |
+| `postgres` | `pgvector/pgvector:pg16` — すべての状態とAtlasのベクトル |
+| `redis` | キャッシュ、ロック、APIとワーカーが共有するWebアウトボックス |
+| `admin` | `/ops`で提供されるAdmin UI |
+| `builder` | サンドボックス化されたビルド／テストランナー（プロファイル`builder`） |
+
+## 含まれないもの
+
+課金、顧客ポータル、ホスト型チャットブリッジ、クラウドビルドのオフロード、ホスト型プレビューデプロイはホスト型のSquad製品に属するもので、squad-coreには含まれません。チャットプラットフォーム（Slack、メールなど）は[チャネルアドオン](/ja/concepts/channels/)として接続します。

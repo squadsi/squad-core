@@ -1,0 +1,154 @@
+# squad-core — one-command self-host.
+#   cp .env.example .env   # set ADMIN_WEB_TOKEN + at least one model provider
+#   docker compose up -d --build
+# Admin UI: http://localhost:3002/ops   API: http://localhost:8000 (health: /health)
+#
+# Everything is built locally from this repository. No private registries,
+# no cloud services. Ports bind to 127.0.0.1; put a TLS proxy in front for
+# anything beyond your own machine.
+
+x-agent-env: &agent-env
+  DATABASE_URL: "postgresql://${POSTGRES_USER:-squad}:${POSTGRES_PASSWORD:-squad}@postgres:5432/${POSTGRES_DB:-squad}"
+  DB_SSLMODE: "disable"
+  REDIS_URL: "redis://redis:6379/0"
+  BUILDER_URL: "http://builder:8500"
+  WORKSPACES_ROOT: "/workspaces"
+  SQUADCODE_BASE: "/app/.squadcode"
+  SQUADCODE_ENV: "${SQUADCODE_ENV:-production}"
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-squad}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-squad}"
+      POSTGRES_DB: "${POSTGRES_DB:-squad}"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-squad} -d ${POSTGRES_DB:-squad}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-shot: apply database migrations, then exit.
+  migrate:
+    build:
+      context: ./services/agent
+      args:
+        INSTALL_DOTNET: "${INSTALL_DOTNET:-0}"
+        INSTALL_GO: "${INSTALL_GO:-0}"
+    image: squad-core/agent:local
+    env_file: .env
+    environment:
+      <<: *agent-env
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  agent:
+    image: squad-core/agent:local
+    restart: unless-stopped
+    env_file: .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # local model servers (Ollama / vLLM) on the host
+    environment:
+      <<: *agent-env
+      DISABLE_BACKGROUND_WORKERS: "true"
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "${AGENT_WORKERS:-2}"]
+    ports:
+      - "127.0.0.1:${AGENT_PORT:-8000}:8000"
+    volumes:
+      - workspaces:/workspaces
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+
+  worker:
+    image: squad-core/agent:local
+    restart: unless-stopped
+    env_file: .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # local model servers (Ollama / vLLM) on the host
+    environment:
+      <<: *agent-env
+    command: ["python", "-m", "arq", "job_queue.worker.WorkerSettings"]
+    stop_grace_period: 120s
+    volumes:
+      - workspaces:/workspaces
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  admin:
+    build:
+      context: ./apps/admin
+    image: squad-core/admin:local
+    restart: unless-stopped
+    environment:
+      API_URL: "http://agent:8000"
+      BASE_PATH: "/ops"
+      PORT: "3002"
+      HOSTNAME: "0.0.0.0"
+    ports:
+      - "127.0.0.1:${ADMIN_PORT:-3002}:3002"
+    depends_on:
+      agent:
+        condition: service_healthy
+
+  # Sandboxed build/test runner. Built locally. Claude Code CLI is NOT included
+  # (opt-in: --build-arg INSTALL_CLAUDE_CODE=1, Anthropic commercial terms).
+  # SECURITY: building preview images needs the host Docker socket, which is
+  # root-equivalent on the host. It is NOT mounted by default; see
+  # docker-compose.builder-docker.yml if you need docker builds.
+  builder:
+    build:
+      context: ./services/builder
+      args:
+        INSTALL_CLAUDE_CODE: "0"
+        INSTALL_AWSCLI: "0"
+    image: squad-core/builder:local
+    restart: unless-stopped
+    environment:
+      WORKSPACES_ROOT: "/workspaces"
+      SQ_BUILDER_TOKEN: "${SQ_BUILDER_TOKEN:-}"
+    volumes:
+      - workspaces:/workspaces
+      - builder-cache:/home/runner/.caches
+    ulimits:
+      core: 0
+    profiles: ["builder", "full"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8500/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  pgdata:
+  workspaces:
+  builder-cache:

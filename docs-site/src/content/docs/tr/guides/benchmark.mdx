@@ -1,0 +1,48 @@
+---
+title: Kıyaslama (benchmark)
+description: Aynı görevleri her modelde çalıştırın — başarı, Squad'ın kararı, süre, token'lar ve liste fiyatıyla maliyet.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`scripts/bench/`, tek bir görev kümesini listelediğiniz modellerde çalıştırır ve JSON + bir markdown tablosu
+yazar; böylece bir ön ayarı itibara göre değil, kanıta dayanarak seçebilirsiniz.
+
+```bash
+scripts/bench/run_bench.sh                                  # mock model: free, offline — proves the harness
+scripts/bench/run_bench.sh --tasks health_endpoint
+# real models (spends money; needs keys in .env and network):
+SQ_E2E_EXTRA_COMPOSE=docker-compose.bench-online.yml SQ_BENCH_ALLOW_PAID=1 \
+  scripts/bench/run_bench.sh --models deepseek_direct/deepseek-v4-flash,anthropic_api/claude-sonnet-5-5
+```
+
+<Aside type="caution">
+Anahtarsız mock dışındaki her sağlayıcı, `SQ_BENCH_ALLOW_PAID=1` ayarlanmadıkça reddedilir.
+</Aside>
+
+## Nasıl çalışır
+
+- **Yığın** — kıyaslama sürücüsüyle birlikte `scripts/ci/e2e_mock.sh` tarafından başlatılan uçtan uca yığın
+  (yerel git barındırıcısı, builder, mock model). Gerçek modeller ayrıca ağ erişimine ihtiyaç duyar:
+  `docker-compose.bench-online.yml` dosyasını ekleyin.
+- **Görevler** — `scripts/bench/tasks.json`: görev başına küçük bir depo, istek ve PR başında (head)
+  test düzeneği tarafından (Squad tarafından değil) çalıştırılan **bağımsız bir denetim**.
+- **Satır başına** — `status` (pass = PR açıldı **ve** bağımsız denetim geçti), Squad'ın `verdict` değeri,
+  `seconds` (istek → PR), `verdict_seconds`, girdi / çıktı token'ları ve `cost_usd` (token'lar × `prices.json`
+  içindeki liste fiyatı; fiyatı yoksa boş).
+- **Çıktı** — `docs/status/bench/bench-<date>.json` + `.md` (`SQ_BENCH_OUT` ile değiştirilebilir).
+
+## Örnek (mock model — model kalitesini değil, test düzeneğini kanıtlar)
+
+| Model | Görev | Durum | Karar | Denetim | Saniye | Girdi token | Çıktı token | Maliyet |
+|---|---|---|---|---|--:|--:|--:|--:|
+| mock_local/mock-model | health_endpoint | pass | verified | pass | 58 | 160 | 192 | 0.0000 |
+| mock_local/mock-model | fizzbuzz_function | skipped (mock fixture yok) | — | not_run | — | 0 | 0 | — |
+| mock_local/mock-model | fix_add_bug | skipped (mock fixture yok) | — | not_run | — | 0 | 0 | — |
+
+Mock fixture'ı olmayan görevler mock üzerinde `skipped` olarak raporlanır — asla sahte sonuç üretilmez.
+
+## Görev ekleme
+
+`tasks.json` dosyasına ekleyin (dosyalar + istek + denetim). Mock için `scripts/dev/scenarios/` içine bir
+senaryo ekleyin (`health_endpoint.json` dosyasını kopyalayın).

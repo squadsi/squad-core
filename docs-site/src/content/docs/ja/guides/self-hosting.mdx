@@ -1,0 +1,139 @@
+---
+title: セルフホストと運用
+description: squad-core のインストール、GitHub との接続、オフライン運用、バックアップ、アップグレード、スケーリング、トラブルシューティング。
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+## 要件
+
+| | 最小 | 快適 |
+|---|---|---|
+| CPU / RAM | 2 vCPU / 8 GB | 4+ vCPU / 16 GB |
+| ディスク | 15 GB（ビルダーイメージ約 6 GB） | 40 GB 以上（ワークスペース、Postgres、キャッシュ） |
+| ソフトウェア | Docker + Compose v2（または Podman compose） | — |
+| ネットワーク | モデルプロバイダーと git ホスト（`fully-local` ＋ローカル git ホストの場合は不要） | — |
+
+## インストール
+
+[クイックスタート](/ja/quickstart/)に従ってください。スタックは `postgres`（pgvector）、`redis`、`migrate`（1 回だけ実行される
+`alembic upgrade head`）、`agent`（API）、`worker`、`admin`、および任意の `builder` で構成されます。すべてのポートは
+`127.0.0.1` にバインドされます（`AGENT_PORT` のデフォルトは 8000、`ADMIN_PORT` のデフォルトは 3002）。
+
+## GitHub との接続
+
+<Steps>
+
+1. `github-app-manifest.json` から GitHub App を作成します（GitHub → Settings → Developer settings →
+   GitHub Apps → *New*、またはマニフェストフロー）。
+2. Squad が変更してよいリポジトリにのみインストールします。
+3. `.env` に `GITHUB_APP_ID` と `GITHUB_APP_NAME`（App の短い名前）を設定します。`GITHUB_APP_CLIENT_ID`、
+   `GITHUB_APP_CLIENT_SECRET`、`GITHUB_APP_WEBHOOK_SECRET` は任意です。秘密鍵を `secrets/github-app.pem`
+   として保存し（git では無視されます）、`agent` と `worker` にマウントして、コンテナのユーザー（uid 999）が
+   読めるようにし、`GITHUB_APP_PRIVATE_KEY_FILE=/run/secrets/github-app.pem` を設定します:
+
+   ```yaml
+   # docker-compose.override.yml (next to docker-compose.yml; compose reads it automatically)
+   services:
+     agent:
+       volumes: ["./secrets/github-app.pem:/run/secrets/github-app.pem:ro"]
+     worker:
+       volumes: ["./secrets/github-app.pem:/run/secrets/github-app.pem:ro"]
+   ```
+
+   ```bash
+   sudo chown 999:999 secrets/github-app.pem && sudo chmod 0400 secrets/github-app.pem
+   ```
+4. `docker compose up -d` を実行し、Admin UI → **Setup** → *Git host* を確認します。
+5. インストールをワークスペースに紐付けます。最初のコマンドは App のインストール一覧を表示し（App として、
+   その秘密鍵を使用）、2 つ目のコマンドでそのうち 1 つを紐付けます。squad-core より前にインストールされた App でも動作します:
+
+   ```bash
+   docker compose exec agent python -m tools.first_run github-install
+   docker compose exec agent python -m tools.first_run github-install --installation-id N
+   ```
+
+</Steps>
+
+## オフライン／エアギャップ環境
+
+`SQ_GIT_HOST=local` を設定すると、GitHub の代わりにディスク上のベアリポジトリ（`SQ_LOCAL_GIT_ROOT`、例：
+`/app/data/git`）が使われます。プルリクエストはローカルのレコード（`local://owner/repo/pull/N` と
+`refs/pull/N/head`）になり、マージには通常の git が使われます。`fully-local` プリセットと、
+`SQ_EMBEDDINGS_PROVIDER=off` または `local` を組み合わせれば、データが一切マシン外に出ないインストールになります。CI のエンドツーエンド実行もまさにこの構成で動いています。
+
+ホスト上のモデルサーバー（Ollama、vLLM、LM Studio）には、コンテナから
+`http://host.docker.internal:<port>/v1` でアクセスできます。agent と worker はこの名前をホストゲートウェイにマッピングします。
+
+## TLS と公開
+
+ポートは `127.0.0.1` のままにして、Admin UI（`/ops`）と、必要に応じて API（`/api`、`/auth`）の前段に TLS リバースプロキシ（Caddy、nginx、Traefik）を置いてください。`CORS_ORIGINS` には公開オリジンを設定します。
+`nginx/` フォルダーに出発点となる設定があります。
+
+## バックアップとリストア
+
+保持すべきもの：
+
+| 項目 | 方法 |
+|---|---|
+| Postgres（すべての状態、Atlas、コスト） | `pg_dump`（下記） |
+| `.env` と GitHub App の秘密鍵 | シークレットストアにコピー |
+| `workspaces` ボリューム | 不要 — チェックアウトは再クローンされます |
+| `builder-cache` ボリューム | 不要 — キャッシュです |
+
+```bash
+# backup (compressed SQL dump)
+docker compose exec -T postgres pg_dump -U squad -d squad | gzip > squad-$(date +%F).sql.gz
+
+# restore into a fresh stack (stop the writers first)
+docker compose stop agent worker
+gunzip -c squad-2026-12-21.sql.gz | docker compose exec -T postgres psql -U squad -d squad -v ON_ERROR_STOP=1
+docker compose start agent worker
+```
+
+`POSTGRES_USER` / `POSTGRES_DB` を変更している場合は、その値を使ってください。リストアは**空の**データベースに対して行います。ホスト外へのバックアップでは、`scripts/backup.sh` がダンプを検証（gzip の整合性、トレーラー、最小サイズ）し、チェックサム付きでアップロードします。`scripts/restore.sh` は対象に触れる前にダンプを検証し、1 つのトランザクションでリストアします。
+
+## アップグレード
+
+<Steps>
+
+1. バックアップします（上記）。
+2. `git pull`（またはリリースタグをチェックアウト）。
+3. `docker compose --profile builder up -d --build` — `migrate` サービスが、API とワーカーの起動前に新しいマイグレーションを適用します。
+4. `docker compose exec agent python -m tools.first_run check` を実行し、Admin UI → **Setup** を確認します。
+
+</Steps>
+
+マイグレーションは追加のみです。ロールバックするには、ステップ 1 で取得したバックアップをリストアし、以前のバージョンをチェックアウトします。
+
+## スケーリング
+
+| 設定項目 | デフォルト | 効果 |
+|---|---|---|
+| `AGENT_WORKERS` | 2 | API 用の uvicorn ワーカープロセス数 |
+| `ARQ_MAX_JOBS` | 5 | ワーカーコンテナあたりの同時実行ジョブ数 |
+| `docker compose up -d --scale worker=N` | 1 | ワーカーコンテナを増やします（Redis を介して連携します） |
+| ビルダーのリソース | Docker のデフォルト | `builder` に `deploy.resources.limits` |
+
+1 つのインストールは 1 つの組織向けのサイズです。小規模なチームであればデフォルトで快適に動作します。最初に上限となるのは、たいていモデルプロバイダーのレート制限です。
+
+## トラブルシューティング
+
+| 症状 | 原因／対処 |
+|---|---|
+| `ModelNotConfigured … pick a preset` | ステージにモデルがありません — `first_run preset apply <name>` |
+| `missing API key env: DEEPSEEK_API_KEY` | プリセットのキーが `.env` にありません — 追加して `docker compose up -d` |
+| `ModelCapabilityMissing` | ステージがモデルにないツール／ビジョンを必要としています — [機能](/ja/models/capabilities/)を参照 |
+| Admin UI にサインインできない | `ADMIN_JWT_SECRET` が未設定、または `ADMIN_WEB_TOKEN` と同じ値 |
+| `squad: cannot reach http://127.0.0.1:8000` | スタックが停止しています — `docker compose ps`、`docker compose logs agent` |
+| PR がドラフトのまま | PR のヘッダーを確認してください：ビルド失敗、テストなし、またはビルドコマンドなし — [検証](/ja/concepts/verification/)を参照 |
+| ビルダーの `401` | `SQ_BUILDER_TOKEN` が agent/worker とビルダーで異なる（または空） |
+| ローカルモデルに到達できない | プロバイダーの API ベースに `http://host.docker.internal:11434/v1` を使用 |
+| `returned N dims; the schema needs M` | `SQ_EMBEDDINGS_DIM=N` を設定し、`python -m tools.embeddings reindex` を実行 |
+
+ログ：`docker compose logs -f worker`（パイプライン）、`docker compose logs -f agent`（API）。Admin UI
+→ **Attention** には、失敗したジョブ、停滞しているリクエスト、プロバイダーエラーが、それぞれ 1 つのアクションとともに一覧表示されます。
+
+<Aside type="tip">
+`docker compose exec agent python -m tools.first_run check` は、設定が残っている項目を表示します。何かおかしいと感じたら、まずここから始めてください。
+</Aside>

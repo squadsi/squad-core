@@ -1,0 +1,69 @@
+---
+title: squad-core
+description: 自分で運用する AI ソフトウェアチーム — 普段の言葉でのリクエスト、承認された計画、ブランチ上のコード、検証済みのプルリクエスト。
+template: splash
+hero:
+  tagline: 自分で運用する AI ソフトウェアチームです。変更内容を伝えると、squad-core は実際のコードに基づいて計画を立て、承認を待ち、ブランチに実装し、サンドボックスでビルドとテストを行い、<b>検証</b>済みかどうかを明記したプルリクエストを作成します。
+  image:
+    file: ../../../assets/mark.svg
+  actions:
+    - text: クイックスタート
+      link: quickstart/
+      icon: right-arrow
+    - text: 仕組み
+      link: introduction/
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import HowItWorks from '../../../components/HowItWorks.astro';
+import Terminal from '../../../components/Terminal.astro';
+
+export const b = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+
+<HowItWorks lang="ja" />
+
+## 1 つのリクエストから、検証済みのプルリクエストを 1 つ
+
+<Terminal />
+
+上の記録は、CI が変更のたびに実行している実際のオフライン・エンドツーエンド実行です
+（モックモデル、ローカル git ホスト、サンドボックス化されたビルダー）。ご自身で試すには[クイックスタート](/ja/quickstart/)をご覧ください。
+
+## squad-core を選ぶ理由
+
+<CardGrid>
+	<Card title="コードは自分のマシンに" icon="laptop">
+		Docker Compose でセルフホスト：リポジトリも Postgres もキーもすべて手元に。ポートは
+		127.0.0.1 にバインドされます。外部への送信は一切なく、テレメトリーは有効にしない限りオフです。
+	</Card>
+	<Card title="どのモデルでも、自分のキーで" icon="puzzle">
+		OpenAI、Anthropic、DeepSeek、GLM、Kimi、xAI、OpenRouter、またはローカルの OpenAI 互換サーバー
+		（Ollama、vLLM、LM Studio）。ステージごとに 1 つのモデルを使い、機能を確認します。
+	</Card>
+	<Card title="隠れたフォールバックなし" icon="warning">
+		モデル、キー、機能が欠けていれば明確なエラーになります。選んでいないモデルに黙って切り替わることは
+		ありません。フォールバックチェーンはオプトインです。
+	</Card>
+	<Card title="生成するだけでなく、検証する" icon="approve-check">
+		すべての PR はサンドボックス化されたビルダーでビルド＋テストゲートを通ります。ゲートを通過した場合にのみ
+		ドラフトが解除され、通過しなければ PR にその理由が記載されます。
+	</Card>
+	<Card title="計画はあなたが承認" icon="pencil">
+		まず分析と計画書が提示されます。✅ と答えるまでブランチには何も書き込まれず、
+		勝手にマージされることもありません。
+	</Card>
+	<Card title="コードベースを理解" icon="magnifier">
+		Atlas は複数のリポジトリにまたがってシンボル、ルート、スキーマ、リンクをインデックス化します。セマンティック検索は任意で、
+		キーワードモードなら埋め込みもクラウドアカウントも不要です。
+	</Card>
+</CardGrid>
+
+## ドキュメントを見る
+
+<CardGrid>
+	<LinkCard title="はじめに" description="squad-core とは何か、リクエストがどのようにプルリクエストになるか。" href={b + 'ja/introduction/'} />
+	<LinkCard title="クイックスタート" description="クローンから最初のプルリクエストまで、コマンド 5 つ。" href={b + 'ja/quickstart/'} />
+	<LinkCard title="モデル" description="プロバイダー、プリセット（cheapest / best / all-chinese / fully-local）、機能、コスト。" href={b + 'ja/models/overview/'} />
+	<LinkCard title="設定リファレンス" description="すべての環境変数とそのデフォルト値。" href={b + 'ja/reference/configuration/'} />
+</CardGrid>

@@ -1,0 +1,41 @@
+{
+ "links": [
+  [
+   "GET",
+   "api/orders/{id}",
+   "Orders",
+   "read"
+  ],
+  [
+   "GET",
+   "api/orders/{id}",
+   "OrderLines",
+   "read"
+  ],
+  [
+   "POST",
+   "api/orders",
+   "Products",
+   "write"
+  ],
+  [
+   "POST",
+   "api/orders",
+   "Orders",
+   "write"
+  ],
+  [
+   "GET",
+   "api/orders/stock/{productId}",
+   "Products",
+   "read"
+  ],
+  [
+   "GET",
+   "api/orders/buyers/count",
+   "AspNetUsers",
+   "read"
+  ]
+ ],
+ "none": []
+}

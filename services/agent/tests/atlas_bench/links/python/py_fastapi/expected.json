@@ -1,0 +1,40 @@
+{
+ "links": [
+  [
+   "GET",
+   "/users/",
+   "users",
+   "read"
+  ],
+  [
+   "GET",
+   "/users/by-email",
+   "users",
+   "read"
+  ],
+  [
+   "POST",
+   "/users/{user_id}/items/",
+   "items",
+   "write"
+  ],
+  [
+   "DELETE",
+   "/users/{user_id}",
+   "users",
+   "write"
+  ],
+  [
+   "GET",
+   "/stats",
+   "audit_events",
+   "read"
+  ]
+ ],
+ "none": [
+  [
+   "GET",
+   "/healthz"
+  ]
+ ]
+}

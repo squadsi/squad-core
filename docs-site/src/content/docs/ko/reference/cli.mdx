@@ -1,0 +1,80 @@
+---
+title: CLI 레퍼런스
+description: bin/squad — 터미널에서 실행 중인 squad-core와 대화하는 클라이언트 — 와 서버 측 관리 도구.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`bin/squad`는 실행 중인 squad-core용 터미널 클라이언트입니다. Python 3(표준 라이브러리)만 있으면 되며,
+내장 `web` 채널을 통해 `/api/chat/*`로 API와 통신합니다 — Admin UI → **Chat & Outbox**에서 보는 것과
+같은 대화입니다.
+
+## 전역 옵션
+
+```text
+squad [--no-color] {admin,whoami,chat,run} ...
+```
+
+| 옵션 / 변수 | 의미 |
+|---|---|
+| `--no-color` | 일반 텍스트로 출력합니다. `NO_COLOR`가 설정되어 있거나 출력이 터미널이 아닐 때도 색상이 꺼집니다 |
+| `SQUAD_URL` | API 베이스, 기본값 `http://127.0.0.1:8000` |
+| `SQUAD_TOKEN` | 관리자 토큰(`ADMIN_WEB_TOKEN` 또는 서비스 토큰). `~/.config/squad/token`에서도 읽습니다 |
+| `SQUAD_OPERATOR` | 운영자가 여러 명일 때 사용할 운영자 이메일(선택 사항) |
+| `NO_COLOR` | 어떤 값이든 설정하면 색상이 꺼집니다 |
+
+## `squad run`
+
+작업 하나를 보내고 진행 상황(단계, 승인, PR 링크)을 따라갑니다.
+
+```bash
+squad run "<task>" [--repos a,b] [--wait 600] [--yes]
+```
+
+| 플래그 | 기본값 | 의미 |
+|---|---|---|
+| `task` | — | 일상 언어로 작성한 요청 |
+| `--repos` | 없음 | 요청 범위를 지정할 프로젝트 / 저장소 이름(쉼표로 구분) |
+| `--wait` | `600` | 반환하기 전까지 진행을 따라갈 시간(초) |
+| `--yes` | 꺼짐 | 모든 카드에 기본 옵션으로 응답(스크립트, CI용) |
+
+카드에는 `[Y]`(기본 옵션), `n`(거절 / 취소), `e`(편집 — 변경 내용을 직접 입력) 또는 옵션 번호로
+응답합니다. 모든 풀 리퀘스트 링크는 나타나는 즉시 출력되며(`🔀 PR: …`) 마지막에 요약됩니다.
+
+## `squad chat`
+
+Squad와의 대화형 채팅입니다. `Ctrl-D`로 종료합니다. 카드 응답 방식은 `run`과 같습니다.
+
+## `squad admin create`
+
+```bash
+squad admin create --email you@example.com [--name "You"]
+```
+
+첫 번째 운영자(워크스페이스 소유자)를 생성합니다. 멱등적으로 동작하므로, 이미 운영자가 있으면 중복 생성하지
+않고 그 사실을 알려 줍니다. `.env`의 `SQ_OPERATOR_EMAIL`과 동일한 효과입니다.
+
+## `squad whoami`
+
+토큰이 대리하는 운영자(이메일, 사용자 ID, 역할, 대화)를 JSON으로 출력합니다.
+
+## 서버 측 도구
+
+다음 명령은 agent 컨테이너 **내부**에서 실행됩니다: `docker compose exec agent python -m <tool> …`
+
+| 명령 | 역할 |
+|---|---|
+| `tools.first_run check` | 아직 구성해야 할 항목을 표시합니다. 종료 코드 0 = 필요한 모든 단계를 사용할 수 있음 |
+| `tools.first_run preset list` · `show NAME` · `apply NAME` | [모델 프리셋](/ko/models/presets/) |
+| `tools.first_run use-model --provider P --model M [--stages all]` | 단계들이 하나의 모델을 사용하도록 지정 |
+| `tools.first_run admin-token [--name N] [--scope read\|super_admin\|webhook] [--expires-days D]` | 범위가 지정되고 폐기 가능한 토큰 생성(해시만 저장됨) |
+| `tools.first_run operator --email E [--name N]` | 운영자 생성(`squad admin create`와 동일) |
+| `tools.first_run github-install [--installation-id N]` | GitHub App의 설치 목록 표시. id를 주면 하나를 워크스페이스에 연결 |
+| `tools.embeddings status` | 구성된 벡터 크기, 컬럼 크기, 모델의 실제 크기, 임베딩된 행 수 |
+| `tools.embeddings reindex [--dim N] [--project P] [--limit N] [--dry-run]` | 벡터 컬럼 크기를 조정하고 다시 임베딩([Atlas](/ko/guides/atlas/)) |
+| `tools.telemetry status\|preview\|enable\|disable\|send-now` | [텔레메트리](/ko/guides/telemetry/) 제어와 정확한 페이로드 확인 |
+
+<Aside type="tip">
+`docs-site/scripts/docs-check.mjs`는 이 페이지의 모든 명령과 플래그가 코드에 실제로 존재하는지 CI에서
+확인합니다.
+</Aside>

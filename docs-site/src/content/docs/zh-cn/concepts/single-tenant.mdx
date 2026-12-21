@@ -1,0 +1,12 @@
+---
+title: 单租户模型
+description: 一次安装，一个组织——这对数据、人员和项目意味着什么。
+---
+
+一次squad-core安装服务于**一个组织**。所有数据都存放在由迁移创建的单个工作区`tenant_default`中。
+
+- **操作员**是运行Squad的人。第一个操作员（启动时的`SQ_OPERATOR_EMAIL`，或`bin/squad admin create --email …`）拥有该工作区：他们审批计划、回答问题，并能看到所有项目。
+- **管理员访问**可以使用静态的`ADMIN_WEB_TOKEN`、限定范围且可撤销的token（`python -m tools.first_run admin-token --name me`——只存储其哈希值），或在`SQ_SUPER_ADMIN_EMAILS`中列出的OAuth超级管理员（无默认值）。
+- **团队之间的隔离** = 分别安装。每个安装都有自己的数据库、密钥和builder。
+
+数据库保留了多租户列（`tenant_id`）和行级安全策略，因此数据与托管产品保持兼容——只是它们的值始终是`tenant_default`（`SQ_DEFAULT_TENANT_ID`）。

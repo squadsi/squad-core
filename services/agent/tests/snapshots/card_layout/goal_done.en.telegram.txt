@@ -1,0 +1,29 @@
+<b>🏁 Goal 3 done?</b>
+Funnels · goal 3
+
+<b>What happened:</b>
+• All 2 steps of the goal are merged.
+• You skipped 1: Old tests.
+• ✅ Tried for real in a browser: everything worked.
+
+<b>Try it:</b>
+✓ Steps show in order
+✓ Reordering is saved
+
+<b>The real run:</b>
+(funnelsfront + funnelsback)
+❔ Steps show in order
+
+🧹 Hygiene: no stray PRs or duplicate clients; dead code is under the limit (97 ≤ 150 lines):
+🪦 dead code: 97 lines in 1 file(s)
+• back/V1/ACA.API/Clients/OldFunnelClient.cs · 97 lines · no references
+<a href="https://github.com/acme/back/blob/HEAD/V1/ACA.API/Clients/OldFunnelClient.cs">https://github.com/acme/back/blob/HEAD/V1/ACA.API/Clients/OldFunnelClient.cs</a>
+
+<b>💡 My recommendation:</b>
+Try it; if it works, press ✅ Done.
+
+<b>Your options:</b>
+✅ Done — the goal is closed and the next one starts
+✏️ Something missing — tell me what's missing; I add the work
+🗑️ Delete them (cleanup step) — I add one cleanup step that deletes them
+📌 Not dead, keep it — they stay; not counted as dead again

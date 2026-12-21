@@ -1,0 +1,75 @@
+---
+title: Models & providers
+description: Bring your own key for any provider, one model per stage, and no hidden fallback.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+squad-core runs every model call through [litellm](https://github.com/BerriAI/litellm) with **your**
+provider key. It ships **no default model**: until you pick one, each stage fails with a clear
+"pick a preset" error.
+
+## Stages and tiers
+
+The pipeline has ~30 **stages** (planning, spec_generation, execution, classification, atlas_summary
+…). Each stage belongs to a **tier**:
+
+| Tier | Required | Needs | Example stages |
+|---|---|---|---|
+| `reasoning` | yes | tool calls | planning, analysis, spec_generation, discovery, validation |
+| `coding` | yes | tool calls | execution, bug_fix, refactor, ci_setup, exploration |
+| `light` | yes | — | classification, routing, summaries, clarification, atlas_summary / glossary / clustering |
+| `vision` | no | images | visual_review (only when a preset sets it) |
+
+A [preset](/models/presets/) maps each tier to one model. You can then fine-tune any single stage in
+Admin UI → **Models**. The source of truth is the `stage_model_config` table: a priority-ordered chain
+per stage, resolved by `v2/stage_models.py`.
+
+## Providers (bring your own key)
+
+Keys live in environment variables; the database stores only the **name** of the variable.
+
+| Provider id | Kind | Key variable |
+|---|---|---|
+| `openai_direct` | openai_compatible | `OPENAI_API_KEY` |
+| `anthropic_api` | anthropic_direct | `ANTHROPIC_API_KEY` |
+| `deepseek_direct` | openai_compatible | `DEEPSEEK_API_KEY` |
+| `moonshot_direct` (Kimi) | openai_compatible | `MOONSHOT_API_KEY` |
+| `zhipu_direct` (GLM) | openai_compatible | `ZHIPU_API_KEY` |
+| `xai_direct` (Grok) | openai_compatible | `XAI_API_KEY` |
+| `openrouter` | openai_compatible | `OPENROUTER_API_KEY` |
+| `local_openai` (Ollama / vLLM / LM Studio) | openai_compatible | none |
+| `bedrock` / `bedrock_mantle` | AWS Bedrock | AWS credentials — **disabled** until you enable it |
+
+Add your own in Admin UI → **Models → Providers → Add**: kind `openai_compatible` (any OpenAI-style
+endpoint), `anthropic_direct`, or `bedrock`; the API base; and the name of the env var holding the
+key (`NONE` for keyless local servers). **Test** sends one tiny prompt and reports latency and tokens.
+
+<Aside type="tip" title="AWS is optional">
+Nothing in squad-core needs AWS. The Bedrock providers exist for teams that already use Bedrock and
+stay disabled until an operator turns them on.
+</Aside>
+
+## No hidden fallback
+
+| Situation | What happens |
+|---|---|
+| stage has no model | `ModelNotConfigured` with a hint ("pick a preset …") |
+| model's key variable is unset | clear error naming the variable |
+| model lacks a needed capability | `ModelCapabilityMissing` (see [Capabilities](/models/capabilities/)) |
+| a call fails | the step fails honestly — no silent swap |
+
+Fallback is **opt-in**:
+
+- add more models to a stage's chain in Admin UI → **Models**, and set `SQ_MODEL_FALLBACK=on` to let
+  the resolver walk the chain on failure or a missing key;
+- `SQ_CROSS_MODEL_RETRY=on` retries a failed step on the next model of the chain;
+- `SQ_DEFAULT_MODEL` + `SQ_DEFAULT_MODEL_PROVIDER` set an explicit default for stages without a row.
+
+## One model for everything
+
+For a quick trial, point every stage at a single model:
+
+```bash
+docker compose exec agent python -m tools.first_run use-model --provider deepseek_direct --model deepseek-v4-flash
+```

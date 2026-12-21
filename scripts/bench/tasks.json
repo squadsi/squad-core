@@ -1,0 +1,53 @@
+{
+  "_comment": "P0-12 benchmark task set: the SAME tasks run on every model. Each task: a tiny repo (files), the request Squad gets, and an independent check run on the PR head (exit 0 = the change works). mock_scenario = the mock-model fixture in scripts/dev/scenarios/ (tasks without one are skipped on the mock, never faked).",
+  "version": 1,
+  "tasks": [
+    {
+      "id": "health_endpoint",
+      "kind": "feature",
+      "request": "Add a GET /health endpoint that returns {\"ok\": true} and add a test for it",
+      "mock_scenario": "health_endpoint",
+      "files": {
+        "app.py": "from http.server import BaseHTTPRequestHandler, HTTPServer\n\n\nclass Handler(BaseHTTPRequestHandler):\n    def do_GET(self):\n        if self.path == \"/\":\n            self.send_response(200)\n            self.end_headers()\n            self.wfile.write(b\"hello\")\n            return\n        self.send_response(404)\n        self.end_headers()\n\n\nif __name__ == \"__main__\":\n    HTTPServer((\"0.0.0.0\", 8080), Handler).serve_forever()\n",
+        "tests/test_app.py": "import app\n\n\ndef test_handler_exists():\n    assert app.Handler\n",
+        "README.md": "# demo api\n",
+        "requirements.txt": "# no third-party dependencies\n"
+      },
+      "check": [
+        "python -m pytest -q",
+        "python -c \"import json,threading,urllib.request,app; from http.server import HTTPServer; s=HTTPServer(('127.0.0.1',0),app.Handler); threading.Thread(target=s.serve_forever,daemon=True).start(); r=urllib.request.urlopen('http://127.0.0.1:%d/health'%s.server_address[1]); assert r.status==200 and json.loads(r.read())=={'ok':True}\""
+      ]
+    },
+    {
+      "id": "fizzbuzz_function",
+      "kind": "feature",
+      "request": "Add fizzbuzz(n) to fizz.py: it returns the list of strings for 1..n (\"Fizz\" for multiples of 3, \"Buzz\" for 5, \"FizzBuzz\" for both), and add tests for it",
+      "mock_scenario": "fizzbuzz_function",
+      "files": {
+        "fizz.py": "\"\"\"Number games.\"\"\"\n",
+        "tests/test_placeholder.py": "def test_placeholder():\n    assert True\n",
+        "README.md": "# fizz\n",
+        "requirements.txt": "# no third-party dependencies\n"
+      },
+      "check": [
+        "python -m pytest -q",
+        "python -c \"from fizz import fizzbuzz; assert fizzbuzz(15)[-1]=='FizzBuzz' and fizzbuzz(5)==['1','2','Fizz','4','Buzz']\""
+      ]
+    },
+    {
+      "id": "fix_add_bug",
+      "kind": "bug_fix",
+      "request": "calc.add returns the wrong result (add(2, 3) gives -1). Fix it so the existing tests pass",
+      "mock_scenario": "fix_add_bug",
+      "files": {
+        "calc.py": "def add(a, b):\n    return a - b\n\n\ndef mul(a, b):\n    return a * b\n",
+        "tests/test_calc.py": "from calc import add, mul\n\n\ndef test_add():\n    assert add(2, 3) == 5\n\n\ndef test_mul():\n    assert mul(2, 3) == 6\n",
+        "README.md": "# calc\n",
+        "requirements.txt": "# no third-party dependencies\n"
+      },
+      "check": [
+        "python -m pytest -q"
+      ]
+    }
+  ]
+}

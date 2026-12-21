@@ -1,0 +1,32 @@
+{
+ "routes": [
+  [
+   "GET",
+   "health"
+  ],
+  [
+   "GET",
+   "api/users"
+  ],
+  [
+   "GET",
+   "api/users/{id}"
+  ],
+  [
+   "POST",
+   "api/users"
+  ],
+  [
+   "GET",
+   "legacy"
+  ],
+  [
+   "HEAD",
+   "legacy"
+  ],
+  [
+   "DELETE",
+   "v2/items/{id}"
+  ]
+ ]
+}

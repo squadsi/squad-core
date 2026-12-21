@@ -1,0 +1,18 @@
+# squad-core denylist: generic patterns (public). Names / ids live hashed in denylist.hashes.
+# One Python regex per line, case-insensitive. Lines starting with # are ignored.
+# "launch: <regex>" lines are enforced only by the public-release scan (denylist_check.py --launch).
+# The placeholder account id 000000000000 is allowed.
+arn:aws:[a-z0-9-]+:[a-z0-9-]*:[1-9][0-9]{11}:
+[1-9][0-9]{11}\.dkr\.ecr\.
+\.elasticbeanstalk\.com
+[a-z0-9-]+\.trycloudflare\.com
+[a-z0-9-]+\.ngrok(-free)?\.(io|app|dev)
+launch: \bip-(10|172)-[0-9]{1,3}-[0-9]{1,3}-[0-9]{1,3}\b
+launch: \b172\.31\.(?!255\.255)[0-9]{1,3}\.[0-9]{1,3}\b
+launch: /home/ubuntu/
+launch: [a-z0-9._%+-]+@gmail\.com
+launch: \b(app|hooks)\.squadcode\.(ai|io)\b
+launch: @squadcode\.(ai|io)\b
+launch: TODO\(launch\)
+launch: @squadsi\.invalid\b
+launch: (?-i:/Users/[a-z][a-z0-9._-]*/(\.|Library/|Documents/|Desktop/|Downloads/|projects/|src/|code/|dev/|work/))

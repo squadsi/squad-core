@@ -1,0 +1,43 @@
+---
+title: 审批与卡片
+description: squad-core如何在每个渠道上征求决定——计划审批、问题和选项卡片。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+squad-core从不替你做出需要人来做的决定。每当需要决定时，它都会发送一张**卡片**。
+
+## 计划卡片
+
+```text
+Here's my plan for: Add a GET /health endpoint that returns {"ok": true}
+🎯 Will change: demo-api (demo/api)
+  1. 🛠️ Add GET /health — Done when: GET /health returns 200 {"ok": true}
+✅ Looks good — go / 📝 Tweak something / ❌ Cancel
+```
+
+| 回答 | 效果 |
+|---|---|
+| ✅ *Looks good — go*（看起来不错——开始） | 规格被批准；开始执行 |
+| 📝 *Tweak something*（调整一下）+ 你的修改 | 计划被修订后重新发送 |
+| ❌ *Cancel*（取消） | 请求结束；未写入任何内容 |
+
+## 问题和选项卡片
+
+当无法安全地写出计划时，squad-core每次只提出**一个**有依据的问题。带选项的卡片包含一个`action_id`和一个`options`列表（`key` + `label`）。
+
+## 各界面如何展示卡片
+
+| 界面 | 如何回答 |
+|---|---|
+| CLI（`bin/squad`） | `[Y]` = 主选项，`n` = 拒绝 / 取消，`e` = 编辑（输入修改内容），或输入选项编号 |
+| Admin UI → 聊天与发件箱（Chat & Outbox） | 按钮（`POST /api/chat/click`）或直接回复✅ / 📝 / ❌ |
+| 聊天插件 | 在平台支持的情况下，适配器的`present_card`钩子会渲染原生按钮 |
+
+<Aside type="tip">
+`bin/squad run … --yes`会用主选项回答每一张卡片——适合脚本化运行和CI。
+</Aside>
+
+## 自动审批（默认关闭）
+
+对于需要的团队，提供一种有时间窗口限制的自动审批：如果在时间窗口内没有人回答某个挂起的关卡，清理任务会批准它**并明确告知**（“X分钟后已自动批准——回复‘cancel’可撤销”）。该功能默认**禁用**，必须由操作员显式开启。

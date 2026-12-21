@@ -1,0 +1,43 @@
+{"text":"I'd like to kick off a project for a loyalty points system","label":"project_new","lang":"en"}
+{"text":"new project please: customer feedback widget","label":"project_new","lang":"en"}
+{"text":"can you start a new project called Invoice OCR?","label":"project_new","lang":"en"}
+{"text":"We want to open a new project — partner API for resellers. github.com/acme-org/partner-api","label":"project_new","lang":"en"}
+{"text":"بدنا نبدأ مشروع جديد لنظام الحجوزات","label":"project_new","lang":"ar"}
+{"text":"ممكن نفتح مشروع للتقارير المالية؟","label":"project_new","lang":"ar"}
+{"text":"افتحلي مشروع جديد: لوحة تحكم للمبيعات","label":"project_new","lang":"ar"}
+{"text":"what's the progress on payments refunds?","label":"project_status","lang":"en"}
+{"text":"status of the billing v2 project","label":"project_status","lang":"en"}
+{"text":"How's notes search going?","label":"project_status","lang":"en"}
+{"text":"وين صرنا بالمشروع؟","label":"project_status","lang":"ar"}
+{"text":"شو صار مع مشروع الإشعارات؟","label":"project_status","lang":"ar"}
+{"text":"لوين وصلنا بمشروع Billing v2؟","label":"project_status","lang":"ar"}
+{"text":"show my projects","label":"project_list","lang":"en"}
+{"text":"what projects are running?","label":"project_list","lang":"en"}
+{"text":"اعرضلي مشاريعي","label":"project_list","lang":"ar"}
+{"text":"is there anything waiting for me?","label":"project_waiting","lang":"en"}
+{"text":"في شي بدو موافقتي؟","label":"project_waiting","lang":"ar"}
+{"text":"ok approve the plan","label":"project_decide","lang":"en"}
+{"text":"update the plan: drop goal 3","label":"project_decide","lang":"en"}
+{"text":"موافق على ورقة المشروع","label":"project_decide","lang":"ar"}
+{"text":"resume the kickoff","label":"project_continue","lang":"en"}
+{"text":"يلا نكمل نقاش مشروع الحجوزات","label":"project_continue","lang":"ar"}
+{"text":"add a projects filter to the search page","label":"task","lang":"en"}
+{"text":"the new project form doesn't validate the name, fix it","label":"task","lang":"en"}
+{"text":"start the migration for the projects table","label":"task","lang":"en"}
+{"text":"create an endpoint that returns project status as JSON","label":"task","lang":"en"}
+{"text":"make the plan page load faster","label":"task","lang":"en"}
+{"text":"where are we storing the uploaded files?","label":"task","lang":"en"}
+{"text":"approve button should be green","label":"task","lang":"en"}
+{"text":"ضيف عمود مشروع لجدول المهام","label":"task","lang":"ar"}
+{"text":"شو صار بالـ deploy؟","label":"task","lang":"ar"}
+{"text":"بدي اعمل صفحة لعرض المشاريع","label":"task","lang":"ar"}
+{"text":"صلح الخطأ بصفحة المشاريع","label":"task","lang":"ar"}
+{"text":"thank you so much","label":"other","lang":"en"}
+{"text":"السلام عليكم","label":"other","lang":"ar"}
+{"text":"when will billing v2 be ready?","label":"project_timeline","lang":"en"}
+{"text":"ايمتى رح يخلص مشروع Notes search؟","label":"project_timeline","lang":"ar"}
+{"text":"when will the build be done?","label":"task","lang":"en"}
+{"text":"now what?","label":"project_next","lang":"en"}
+{"text":"what happens next?","label":"project_next","lang":"en"}
+{"text":"شو الخطوة التالية؟","label":"project_next","lang":"ar"}
+{"text":"تمام شو بعدين","label":"project_next","lang":"ar"}

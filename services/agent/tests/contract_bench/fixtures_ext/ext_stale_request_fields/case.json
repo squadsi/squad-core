@@ -1,0 +1,45 @@
+{
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "POST",
+      "path": "/api/course-info"
+    },
+    "id": "ext_stale_request_fields",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "request_body": {
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "value"
+      ],
+      "type": "object"
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "DRIFT",
+  "id": "ext_stale_request_fields",
+  "kind": "stale_contract",
+  "note": "",
+  "partial": {},
+  "stack": "fastapi"
+}

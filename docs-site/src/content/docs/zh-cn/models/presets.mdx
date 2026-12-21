@@ -1,0 +1,46 @@
+---
+title: 预设
+description: cheapest、best-quality、all-chinese和fully-local——一条命令配置所有阶段。
+---
+
+**预设**将各个阶段层级分别映射到一个模型。预设是数据——`services/agent/model_presets/presets.json`——而不是代码。
+
+| 预设 | reasoning | coding | light | `.env`中的密钥 |
+|---|---|---|---|---|
+| `cheapest` | DeepSeek V4 Flash | DeepSeek V4 Flash | DeepSeek V4 Flash | `DEEPSEEK_API_KEY` |
+| `best-quality` | Claude Opus 5.5 | Claude Sonnet 5.5 | Claude Haiku 5.5 | `ANTHROPIC_API_KEY` |
+| `all-chinese` | DeepSeek V4 Pro | Kimi K2.7 Code | GLM-4.5-Air | `DEEPSEEK_API_KEY`、`MOONSHOT_API_KEY`、`ZHIPU_API_KEY` |
+| `fully-local` | Qwen3-Coder 30B | Qwen3-Coder 30B | Qwen3 8B | 无（`local_openai`：Ollama / vLLM / LM Studio） |
+
+`best-quality`还会设置可选的**vision**层级（Claude Sonnet 5.5）。
+
+## 应用预设
+
+**Admin UI：** **Setup → Pick a preset → Apply**。在你应用之前，卡片会列出该预设需要的提供商，以及服务器上仍缺少的密钥变量。
+
+**终端：**
+
+```bash
+docker compose exec agent python -m tools.first_run preset list
+docker compose exec agent python -m tools.first_run preset show cheapest
+docker compose exec agent python -m tools.first_run preset apply cheapest
+docker compose exec agent python -m tools.first_run check     # exit 0 = every required stage usable
+```
+
+**API**（管理员token）：`GET /api/setup/presets`和`POST /api/setup/presets/{name}/apply`（审计记录为`models.preset_apply`）。
+
+应用预设会写入`stage_model_config`——**每个阶段一个模型，没有回退链**。只要有任何必需阶段没有可用模型（例如缺少预设所需的密钥），设置就会拒绝完成（退出码1，`complete: false`）：
+
+```text
+missing API key env: DEEPSEEK_API_KEY
+30 stage(s) have no usable model: planning, analysis, … atlas_glossary
+setup is NOT finished - pick a preset (…) or set the missing API key(s) in .env
+```
+
+## 完全本地
+
+`fully-local`不会向本机之外发送任何数据。在宿主机上运行一个兼容OpenAI的服务器——例如使用`ollama pull qwen3-coder:30b && ollama pull qwen3:8b`的Ollama——并确保容器可以通过`http://host.docker.internal:11434/v1`访问它（这是`local_openai`提供商的默认API base；可在Admin UI → Models → Providers中修改）。配合`SQ_EMBEDDINGS_PROVIDER=local`即可实现本地[语义搜索](/zh-cn/guides/atlas/)。
+
+## 自定义预设
+
+复制`presets.json`中的一个条目，修改`tiers`（每个值都是`models.json`中的`provider_id/model`），列出它的`keys`并重新构建——或者在Admin UI → Models中手动设置各个阶段。

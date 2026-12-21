@@ -1,0 +1,148 @@
+---
+title: Kendi sunucunuzda barındırma ve işletim
+description: Bir squad-core kurulumunu kurun, GitHub'a bağlayın, çevrimdışı çalıştırın, yedekleyin, yükseltin, ölçeklendirin ve sorunlarını giderin.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+## Gereksinimler
+
+| | Asgari | Rahat |
+|---|---|---|
+| CPU / RAM | 2 vCPU / 8 GB | 4+ vCPU / 16 GB |
+| Disk | 15 GB (builder imajı ~6 GB) | 40 GB+ (çalışma alanları, Postgres, önbellekler) |
+| Yazılım | Docker + Compose v2 (veya Podman compose) | — |
+| Ağ | model sağlayıcınız ve git barındırıcınız (`fully-local` + yerel git barındırıcısı için hiçbiri) | — |
+
+## Kurulum
+
+[Hızlı başlangıç](/tr/quickstart/) sayfasını izleyin. Yığın şunlardan oluşur: `postgres` (pgvector), `redis`,
+`migrate` (tek seferlik `alembic upgrade head`), `agent` (API), `worker`, `admin` ve isteğe bağlı `builder`.
+Her port `127.0.0.1` adresine bağlanır (`AGENT_PORT` varsayılanı 8000, `ADMIN_PORT` varsayılanı 3002).
+
+## GitHub'ı bağlama
+
+<Steps>
+
+1. `github-app-manifest.json` dosyasından bir GitHub App oluşturun (GitHub → Settings → Developer settings →
+   GitHub Apps → *New* veya manifest akışı).
+2. Uygulamayı Squad'ın değiştirebileceği depolara kurun — yalnızca onlara.
+3. `.env` içinde `GITHUB_APP_ID` ve `GITHUB_APP_NAME` (App'in kısa adı) değerlerini ayarlayın;
+   `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` ve `GITHUB_APP_WEBHOOK_SECRET` isteğe bağlıdır. Özel
+   anahtarı `secrets/github-app.pem` olarak kaydedin (git tarafından yok sayılır), `agent` ve `worker`
+   konteynerlerine bağlayın, konteyner kullanıcısının (uid 999) okuyabilmesini sağlayın ve
+   `GITHUB_APP_PRIVATE_KEY_FILE=/run/secrets/github-app.pem` değerini ayarlayın:
+
+   ```yaml
+   # docker-compose.override.yml (next to docker-compose.yml; compose reads it automatically)
+   services:
+     agent:
+       volumes: ["./secrets/github-app.pem:/run/secrets/github-app.pem:ro"]
+     worker:
+       volumes: ["./secrets/github-app.pem:/run/secrets/github-app.pem:ro"]
+   ```
+
+   ```bash
+   sudo chown 999:999 secrets/github-app.pem && sudo chmod 0400 secrets/github-app.pem
+   ```
+4. `docker compose up -d` çalıştırın ve Admin UI → **Setup** → *Git host* bölümünü kontrol edin.
+5. Kurulumu çalışma alanınıza bağlayın. İlk komut App'inizin kurulumlarını listeler (App olarak, özel
+   anahtarıyla); ikincisi birini bağlar — squad-core'dan önce kurulmuş bir App için de çalışır:
+
+   ```bash
+   docker compose exec agent python -m tools.first_run github-install
+   docker compose exec agent python -m tools.first_run github-install --installation-id N
+   ```
+
+</Steps>
+
+## Çevrimdışı / ağdan yalıtılmış (air-gapped)
+
+`SQ_GIT_HOST=local`, GitHub'ın yerine diskteki çıplak (bare) depoları kullanır (`SQ_LOCAL_GIT_ROOT`, örneğin
+`/app/data/git`). Çekme istekleri yerel kayıtlara dönüşür (`local://owner/repo/pull/N` artı
+`refs/pull/N/head`) ve birleştirmeler düz git ile yapılır. Makineden hiç dışarı çıkmayan bir kurulum için bunu
+`fully-local` ön ayarıyla ve `SQ_EMBEDDINGS_PROVIDER=off` veya `local` ile birleştirin. CI'daki uçtan uca
+çalıştırma tam olarak bu şekilde işler.
+
+Ana makinedeki model sunucularına (Ollama, vLLM, LM Studio) konteynerlerden
+`http://host.docker.internal:<port>/v1` adresiyle erişilebilir — agent ve worker bu adı ana makine ağ geçidine eşler.
+
+## TLS ve dışa açma
+
+Portları `127.0.0.1` üzerinde tutun ve Admin UI'ın (`/ops`) ve gerekirse API'nin (`/api`, `/auth`) önüne bir
+TLS ters vekil sunucusu (Caddy, nginx, Traefik) koyun. `CORS_ORIGINS` değerini genel kaynağa (origin) ayarlayın.
+`nginx/` klasörü bir başlangıç noktası sunar.
+
+## Yedekleme ve geri yükleme
+
+Saklanması gerekenler:
+
+| Öğe | Nasıl |
+|---|---|
+| Postgres (tüm durum, Atlas, maliyetler) | `pg_dump` (aşağıda) |
+| `.env` ve GitHub App özel anahtarı | sır deponuza kopyalayın |
+| `workspaces` birimi | gerekmez — çalışma kopyaları yeniden klonlanır |
+| `builder-cache` birimi | gerekmez — yalnızca bir önbellek |
+
+```bash
+# backup (compressed SQL dump)
+docker compose exec -T postgres pg_dump -U squad -d squad | gzip > squad-$(date +%F).sql.gz
+
+# restore into a fresh stack (stop the writers first)
+docker compose stop agent worker
+gunzip -c squad-2026-12-21.sql.gz | docker compose exec -T postgres psql -U squad -d squad -v ON_ERROR_STOP=1
+docker compose start agent worker
+```
+
+Değiştirdiyseniz kendi `POSTGRES_USER` / `POSTGRES_DB` değerlerinizi kullanın. Geri yüklemeyi **boş** bir
+veritabanına yapın. Ana makine dışı yedeklemeler için `scripts/backup.sh` dökümü doğrular (gzip bütünlüğü,
+sonlandırıcı, asgari boyut) ve bir sağlama toplamıyla birlikte yükler; `scripts/restore.sh` hedefe dokunmadan
+önce dökümü doğrular ve tek bir işlem (transaction) içinde geri yükler.
+
+## Yükseltme
+
+<Steps>
+
+1. Yedek alın (yukarıda).
+2. `git pull` çalıştırın (veya sürüm etiketine geçin).
+3. `docker compose --profile builder up -d --build` — `migrate` servisi yeni geçişleri (migration) API ve
+   worker başlamadan önce uygular.
+4. `docker compose exec agent python -m tools.first_run check` çalıştırın ve Admin UI → **Setup** sayfasına göz atın.
+
+</Steps>
+
+Geçişler yalnızca ekleme yapar; geri almak için 1. adımda aldığınız yedeği geri yükleyin ve önceki sürüme geçin.
+
+## Ölçeklendirme
+
+| Ayar | Varsayılan | Etkisi |
+|---|---|---|
+| `AGENT_WORKERS` | 2 | API için uvicorn worker süreçleri |
+| `ARQ_MAX_JOBS` | 5 | worker konteyneri başına eşzamanlı iş sayısı |
+| `docker compose up -d --scale worker=N` | 1 | daha fazla worker konteyneri (Redis üzerinden koordine olurlar) |
+| builder kaynakları | Docker varsayılanları | `builder` üzerinde `deploy.resources.limits` |
+
+Bir kurulum tek bir kuruluşa göre boyutlandırılmıştır; küçük bir ekip varsayılan ayarlarla rahatça çalışır.
+İlk tavan genellikle model sağlayıcısının hız sınırlarıdır.
+
+## Sorun giderme
+
+| Belirti | Neden / çözüm |
+|---|---|
+| `ModelNotConfigured … pick a preset` | bir aşama için model yok — `first_run preset apply <name>` |
+| `missing API key env: DEEPSEEK_API_KEY` | ön ayarın anahtarı `.env` içinde yok — ekleyin, `docker compose up -d` |
+| `ModelCapabilityMissing` | aşama, modelde bulunmayan araç / görsel yeteneğine ihtiyaç duyuyor — bkz. [Yetenekler](/tr/models/capabilities/) |
+| Admin UI'da oturum açılamıyor | `ADMIN_JWT_SECRET` ayarlanmamış veya `ADMIN_WEB_TOKEN` ile aynı |
+| `squad: cannot reach http://127.0.0.1:8000` | yığın çalışmıyor — `docker compose ps`, `docker compose logs agent` |
+| PR taslak olarak kalıyor | PR başlığını okuyun: başarısız derleme, test yok veya derleme komutu yok — bkz. [Doğrulama](/tr/concepts/verification/) |
+| builder `401` | `SQ_BUILDER_TOKEN` agent/worker ile builder arasında farklı (veya boş) |
+| yerel modele ulaşılamıyor | sağlayıcının API tabanı olarak `http://host.docker.internal:11434/v1` kullanın |
+| `returned N dims; the schema needs M` | `SQ_EMBEDDINGS_DIM=N` ayarlayın ve `python -m tools.embeddings reindex` çalıştırın |
+
+Günlükler: `docker compose logs -f worker` (işlem hattı), `docker compose logs -f agent` (API). Admin UI
+→ **Attention**, başarısız işleri, takılı kalmış istekleri ve sağlayıcı hatalarını her biri için tek bir eylemle listeler.
+
+<Aside type="tip">
+`docker compose exec agent python -m tools.first_run check` yapılandırılması gereken eksikleri yazdırır —
+bir şeyler ters göründüğünde işe buradan başlayın.
+</Aside>

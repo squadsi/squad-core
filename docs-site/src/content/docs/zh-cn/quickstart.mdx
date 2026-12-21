@@ -1,0 +1,110 @@
+---
+title: 快速开始
+description: 从全新克隆到第一个拉取请求，只需五条命令。
+---
+
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+**要求：** 带Compose v2的Docker、约15 GB可用磁盘空间（builder镜像约6 GB），以及一个模型API密钥——或一个本地模型服务器。`bin/squad`客户端在主机上只需要`python3`；密钥用`openssl`生成。
+
+## 五条命令
+
+<Steps>
+
+1. 克隆仓库。
+
+   ```bash
+   git clone https://github.com/squadsi/squad-core.git && cd squad-core
+   ```
+
+2. 创建`.env`，填入四个密钥、一个模型密钥、操作员和一个git主机。
+
+   ```bash
+   cp .env.example .env && $EDITOR .env
+   ```
+
+   | 变量 | 值 |
+   |---|---|
+   | `ADMIN_WEB_TOKEN` | `openssl rand -hex 32` |
+   | `ADMIN_JWT_SECRET` | `openssl rand -hex 32`（与token不同） |
+   | `POSTGRES_PASSWORD` | `openssl rand -hex 32` |
+   | `SQ_BUILDER_TOKEN` | `openssl rand -hex 24` |
+   | 一个模型密钥 | 例如用于`cheapest`预设的`DEEPSEEK_API_KEY` |
+   | `SQ_OPERATOR_EMAIL` | `you@example.com` — 第一个操作员，启动时创建 |
+   | git主机 | 一个GitHub App（`GITHUB_APP_*`），或用于离线试用的`SQ_GIT_HOST=local` |
+
+3. 构建并启动整个栈，包括沙箱化的builder。
+
+   ```bash
+   docker compose --profile builder up -d --build
+   ```
+
+4. 选择一个模型预设（在每个阶段都有可用模型之前，设置不会完成）。
+
+   ```bash
+   docker compose exec agent python -m tools.first_run preset apply cheapest
+   ```
+
+   `cheapest`在每个阶段都使用DeepSeek，因此只需要`DEEPSEEK_API_KEY`
+   （[所有预设](/zh-cn/models/presets/)）。如果使用GitHub App，还要绑定它的安装：第一条命令列出你的App的安装，
+   第二条绑定其中一个（[详情](/zh-cn/guides/self-hosting/#连接-github)）。
+
+   ```bash
+   docker compose exec agent python -m tools.first_run github-install
+   docker compose exec agent python -m tools.first_run github-install --installation-id N
+   ```
+
+5. 发送你的第一个任务。
+
+   ```bash
+   SQUAD_TOKEN=<ADMIN_WEB_TOKEN> bin/squad run "Add a GET /health endpoint" --repos my-api
+   ```
+
+</Steps>
+
+`bin/squad run`会展示计划、询问`[Y/n/e]`、跟踪工作进度，并打印拉取请求链接。
+
+<Aside type="note" title="先注册项目">
+`my-api`是一个**项目**——在第5步之前，先在Admin UI（**Projects**）中或通过API注册一次你的仓库：
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/projects \
+  -H "X-Admin-Token: $ADMIN_WEB_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name": "my-api", "repos": {"api": "you/my-api"}, "workspace_id": "default"}'
+```
+</Aside>
+
+## 检查安装
+
+| 内容 | 位置 |
+|---|---|
+| API健康状态 | [http://localhost:8000/health](http://localhost:8000/health)和[http://localhost:8000/ready](http://localhost:8000/ready) |
+| 设置清单（不含密钥） | [http://localhost:8000/api/setup/status](http://localhost:8000/api/setup/status) |
+| Admin UI | [http://localhost:3002/ops](http://localhost:3002/ops) — 使用`ADMIN_WEB_TOKEN`登录，从**Setup**开始 |
+| 还剩什么 | `docker compose exec agent python -m tools.first_run check`（退出码0 = 就绪） |
+
+## 先离线试用
+
+整个流程——请求 → 计划 → 审批 → 代码 + 测试 → **已验证**的拉取请求——可以在没有网络、没有GitHub、没有模型密钥的情况下运行，使用脚本化的模拟模型和本地git主机。这也是CI在每次变更时执行的运行：
+
+<Tabs>
+<TabItem label="无需sudo的Docker">
+```bash
+scripts/ci/e2e_mock.sh
+```
+</TabItem>
+<TabItem label="需要sudo的Docker">
+```bash
+DOCKER="sudo docker" DOCKER_COMPOSE="sudo docker compose" scripts/ci/e2e_mock.sh
+```
+</TabItem>
+</Tabs>
+
+运行结束时输出`RESULT pr=yes … verdict=VERIFIED`。设置`KEEP=1`会保留栈继续运行（compose项目`sqe2e`），以便你用Admin UI连接它。
+
+## 后续步骤
+
+- [选择合适的预设](/zh-cn/models/presets/)——或让每个阶段都指向同一个模型。
+- 通过GitHub App[连接GitHub](/zh-cn/guides/self-hosting/#连接-github)。
+- [浏览Admin UI](/zh-cn/guides/admin-ui/)。
+- 在信任一个绿色的PR之前，先阅读[验证的工作原理](/zh-cn/concepts/verification/)。

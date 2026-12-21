@@ -1,0 +1,35 @@
+{
+ "links": [
+  [
+   "GET",
+   "api/products",
+   "catalog_products",
+   "read"
+  ],
+  [
+   "POST",
+   "api/products",
+   "catalog_products",
+   "write"
+  ],
+  [
+   "GET",
+   "api/products/featured",
+   "catalog_products",
+   "read"
+  ],
+  [
+   "GET",
+   "api/categories",
+   "Categories",
+   "read"
+  ],
+  [
+   "POST",
+   "api/categories",
+   "Categories",
+   "write"
+  ]
+ ],
+ "none": []
+}

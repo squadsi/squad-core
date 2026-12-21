@@ -1,0 +1,40 @@
+---
+title: 채널과 애드온
+description: 엔진이 사람과 소통하는 방식 — ChannelAdapter 인터페이스, 내장 채널, 애드온.
+---
+
+squad-core의 엔진은 채팅 플랫폼과 직접 통신하지 않습니다. 진행 상황, 계획 카드, 질문, 최종 요약 등
+모든 메시지는 **채널 어댑터**를 거칩니다.
+
+## 내장 채널
+
+| 채널 | 역할 |
+|---|---|
+| `web` | Admin UI 채팅과 CLI가 읽는 **아웃박스**(Redis를 통해 API + 워커가 공유) |
+| `log` | 메시지를 서비스 로그(stdout)에 기록 |
+| `webhook` | 각 메시지를 JSON으로 `SQ_CHANNEL_WEBHOOK_URL`에 `POST`(선택적 HMAC: `SQ_CHANNEL_WEBHOOK_SECRET`을 사용한 `X-Squad-Signature: sha256=…`) |
+
+채널은 `SQ_CHANNELS`로 활성화합니다(기본값 `web,log`).
+
+## 어댑터 인터페이스
+
+`channels.ChannelAdapter`는 대화가 이루어지는 플랫폼이 무엇을 할 수 있는지 기술하므로, 코어는 플랫폼 이름에 따라
+분기하지 않습니다.
+
+- **기능(capabilities)** — `threads`, `reply_quotes`, `person_chat`, `inline_buttons`, `multi_select`,
+  `markup`(`MarkupDialect`), `max_message_chars`, 상태 / 단계 / 스테이지 리액션 테이블,
+  `display_name` …
+- **훅**(선택 사항) — `present_card`, `update_card`, `send_to_person`, `resolve_actor`,
+  `person_handles`, `format_links`.
+
+## 애드온
+
+채팅 플랫폼은 **애드온**입니다. 애드온은 `squad_core.channels` 엔트리 포인트를 노출하는 패키지(또는
+`services/agent/addons/` 안의 모듈)이며, 이름을 `SQ_CHANNELS`에 추가하면 활성화됩니다. 저장소에는
+참고용으로 `services/agent/addons/slack`에 Slack 어댑터와 렌더러가 포함되어 있습니다.
+
+두 개의 테스트가 이 경계를 지킵니다.
+
+- `tests/test_core_addon_boundary.py` — 코어는 애드온을 절대 import하지 않습니다.
+- `tests/test_core_no_platform_names.py` — 코어의 문자열, SQL, 식별자, 모듈 이름에
+  플랫폼 이름이 없어야 합니다.

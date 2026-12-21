@@ -1,0 +1,35 @@
+{
+  "name": "squad-core-docs",
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "node scripts/gen-config.mjs --check && astro build",
+    "preview": "astro preview",
+    "gen": "node scripts/gen-config.mjs",
+    "check": "node scripts/gen-config.mjs --check && node scripts/docs-check.mjs",
+    "check:links": "node scripts/check-links.mjs dist",
+    "serve": "node scripts/serve.mjs",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/starlight": "^0.43.3",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/noto-sans-jp": "^5.3.2",
+    "@fontsource-variable/noto-sans-kr": "^5.3.2",
+    "@fontsource-variable/noto-sans-sc": "^5.3.2",
+    "@fontsource-variable/readex-pro": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "astro": "^7.3.6",
+    "astro-mermaid": "^2.2.2",
+    "mermaid": "^12.4.1",
+    "sharp": "^0.35.3",
+    "starlight-links-validator": "^0.27.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  }
+}

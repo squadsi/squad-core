@@ -1,0 +1,118 @@
+---
+title: Atlas 심층 분석
+description: Atlas가 인덱싱하는 대상, 요약 작성 방식, 임베딩 프로바이더, 벡터 크기, 키워드 전용 모드를 다룹니다. AWS는 필요하지 않습니다.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+[Atlas](/ko/concepts/atlas/)는 분석과 계획의 근거가 되는 코드 맵입니다. 이 페이지에서는 Atlas가 구축되는 방식과
+검색을 구성하는 방법을 설명합니다.
+
+<Aside type="tip" title="AWS는 필요하지 않습니다">
+Atlas는 AWS 없이 완전히 동작합니다. 임베딩은 기본적으로 **꺼져** 있으며, 켜면 OpenAI 호환
+엔드포인트나 로컬 Ollama를 사용할 수 있습니다. Bedrock은 선택 가능한 프로바이더 중 하나일 뿐입니다.
+</Aside>
+
+## 저장소가 인덱싱되는 방식
+
+```mermaid
+flowchart LR
+  C[checkout] --> X[extractors<br/>Python · TS/JS · C#]
+  X --> N[(project_atlas<br/>nodes)]
+  X --> L[(project_atlas_links)]
+  N --> S[summaries · glossary · clusters<br/>light-tier stage models]
+  N -. optional .-> E[embeddings provider]
+  E -. vectors .-> V[(pgvector columns)]
+```
+
+1. 워커가 프로젝트의 각 저장소를 `workspaces` 볼륨에 체크아웃합니다.
+2. **추출기**(Python, TypeScript / JavaScript, C#)가 노드 — `file`, `function`, `class`,
+   `endpoint`, `route`, `caller`, `db_table`, `db_query`, `env_var`, `config` — 와 링크 —
+   `imports`, `calls`, `extends`, `endpoint_reads_table`, `endpoint_writes_table`, `shares_table`,
+   `frontend_calls_endpoint`(저장소 간) — 를 생성합니다.
+3. **요약** — 모듈 / 프로젝트 서술, 도메인 **용어집**, **주제 클러스터** — 은 단계 모델
+   `atlas_summary`, `atlas_glossary`, `atlas_clustering`(사용 중인 [프리셋](/ko/models/presets/)의
+   **light** 티어)이 작성합니다. 이들의 토큰 사용량도 다른 단계와 마찬가지로 추적됩니다.
+4. 임베딩 프로바이더가 구성되어 있으면 노드와 코드 청크에 시맨틱 검색용 벡터가 생성됩니다.
+
+변경되지 않은 파일은 이후 실행에서 건너뛰므로(파일 해시 기준), 작은 변경 후 큰 저장소를 다시
+인덱싱하는 비용은 적습니다.
+
+## 임베딩 프로바이더
+
+`.env`에서 `SQ_EMBEDDINGS_PROVIDER`를 설정합니다(API와 워커는 같은 파일을 읽습니다).
+
+<Tabs>
+<TabItem label="off(기본값)">
+```ini
+SQ_EMBEDDINGS_PROVIDER=off
+```
+임베딩도, 추가 서비스도 없습니다. Atlas와 검색은 키워드 모드를 사용합니다.
+</TabItem>
+<TabItem label="openai_compatible">
+```ini
+SQ_EMBEDDINGS_PROVIDER=openai_compatible
+SQ_EMBEDDINGS_BASE_URL=https://api.openai.com/v1
+SQ_EMBEDDINGS_MODEL=text-embedding-3-small
+SQ_EMBEDDINGS_API_KEY=sk-...
+SQ_EMBEDDINGS_DIM=1024
+```
+모든 `/v1/embeddings` 엔드포인트를 사용할 수 있습니다: OpenAI, OpenRouter, vLLM, LM Studio, Ollama … `text-embedding-3-*`
+모델에는 정확히 `SQ_EMBEDDINGS_DIM` 차원을 요청합니다.
+</TabItem>
+<TabItem label="local (Ollama)">
+```ini
+SQ_EMBEDDINGS_PROVIDER=local
+# defaults: SQ_EMBEDDINGS_BASE_URL=http://ollama:11434/v1  SQ_EMBEDDINGS_MODEL=mxbai-embed-large
+SQ_EMBEDDINGS_DIM=1024
+```
+선택 사항인 Ollama 서비스를 시작하고 모델을 한 번 내려받습니다.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml exec ollama ollama pull mxbai-embed-large
+```
+호스트에서 이미 Ollama가 실행 중이라면 `SQ_EMBEDDINGS_BASE_URL=http://host.docker.internal:11434/v1`을 사용하십시오.
+</TabItem>
+<TabItem label="bedrock">
+```ini
+SQ_EMBEDDINGS_PROVIDER=bedrock
+AWS_BEDROCK_REGION=us-east-1
+# AWS credentials through the usual AWS_* variables or an instance profile
+```
+`atlas_embed` 단계를 통해 Amazon Titan Text Embeddings v2를 사용합니다. 선택 사항이며, 이미 AWS를 사용하는 경우에만 해당됩니다.
+</TabItem>
+</Tabs>
+
+## 벡터 크기: `SQ_EMBEDDINGS_DIM`
+
+모든 pgvector 컬럼의 크기는 `SQ_EMBEDDINGS_DIM`(기본값 **1024**)으로 정해집니다. 이 값은 모델이
+반환하는 크기와 같아야 합니다. 예를 들어 `mxbai-embed-large` / `bge-m3`는 1024, `nomic-embed-text`는 768,
+전체 크기의 `text-embedding-3-small`은 1536입니다. 다른 크기를 반환하는 모델은 명확한 로그 한 줄과 함께
+거부되며, 크기가 맞지 않는 값은 절대 저장되지 않습니다.
+
+모델이나 크기를 변경한 후에는 다음을 실행합니다.
+
+```bash
+docker compose exec agent python -m tools.embeddings status    # configured size, column sizes, model's real size, rows embedded
+docker compose exec agent python -m tools.embeddings reindex   # resize columns, re-embed Atlas nodes
+```
+
+`reindex`는 `--dim N`, `--project P`, `--limit N`, `--dry-run`을 받습니다. 이 명령은 (1) 모든 벡터 컬럼의
+크기를 조정하고(크기가 조정된 컬럼의 값은 지워집니다 — 크기가 다른 벡터끼리는 비교할 수 없기 때문입니다),
+(2) 현재 모델로 Atlas 노드를 다시 임베딩하며, (3) 벡터가 없는 코드 청크 행을 삭제하여 다음 저장소
+인덱싱 때 해당 파일이 다시 임베딩되도록 합니다. 구성된 모델이 다른 크기의 벡터를 반환하면 종료 코드 1로
+끝납니다. pgvector에서 검증되었습니다: 1024 → 768 → 1024.
+
+## 키워드 전용 모드: 장단점
+
+| | 키워드(`off`) | 시맨틱 |
+|---|---|---|
+| 설정 | 없음 | 프로바이더 + `SQ_EMBEDDINGS_DIM` |
+| 비용 | 무료 | 임베딩 토큰(로컬: 자체 하드웨어) |
+| 정확한 이름, 경로, 라우트, 오류 문자열 | ✅ 매우 좋음 | ✅ |
+| "인증 핸들러는 어디에 있나요?"(개념 질의) | ⚠️ 이름 짓기에 따라 다름 | ✅ 더 좋음 |
+| 데이터가 머신 밖으로 나감 | 아니요 | 원격 프로바이더를 사용할 때만 |
+
+키워드 모드는 규모가 작고 이름이 잘 지어진 코드베이스와 에어갭 설치에 좋은 기본값입니다. 개념 질의가
+중요하고 데이터가 머신 안에 머물러야 한다면 `local` 임베딩을 켜십시오.

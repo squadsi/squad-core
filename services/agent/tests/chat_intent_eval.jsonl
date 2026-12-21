@@ -1,0 +1,146 @@
+{"text":"I want a new project: Notes search & export — search notes by text with pagination, export to CSV and archive old ones. Repo: squadcode-projects-sandbox","label":"project_new","lang":"en"}
+{"text":"Let's start a new project for payments refunds","label":"project_new","lang":"en"}
+{"text":"I'd like to create a project called Customer portal: a self-service portal for invoices","label":"project_new","lang":"en"}
+{"text":"new project: onboarding emails — send a welcome sequence to new signups","label":"project_new","lang":"en"}
+{"text":"Can we start a project to rebuild the admin dashboard?","label":"project_new","lang":"en"}
+{"text":"Start a project: mobile app push notifications. repo=acme-org/mobile-app","label":"project_new","lang":"en"}
+{"text":"We need a new project for the reporting module, it's a new build","label":"project_new","lang":"en"}
+{"text":"Kick off a new project — inventory sync with Shopify","label":"project_new","lang":"en"}
+{"text":"بدي مشروع جديد: تصدير الملاحظات لملف CSV","label":"project_new","lang":"ar"}
+{"text":"خلينا نبلش مشروع للمدفوعات والاسترجاع","label":"project_new","lang":"ar"}
+{"text":"بدنا نفتح مشروع جديد اسمه بوابة العملاء","label":"project_new","lang":"ar"}
+{"text":"ابغى مشروع جديد لتطبيق الجوال","label":"project_new","lang":"ar"}
+{"text":"مشروع جديد: نظام الإشعارات — إرسال تنبيهات للمستخدمين. ريبو: mobile-app","label":"project_new","lang":"ar"}
+{"text":"يلا نبدأ مشروع لتحسين البحث","label":"project_new","lang":"ar"}
+{"text":"أريد إنشاء مشروع جديد لإدارة المخزون","label":"project_new","lang":"ar"}
+{"text":"اعملي مشروع جديد عن التقارير الشهرية","label":"project_new","lang":"ar"}
+{"text":"where are we on notes search?","label":"project_status","lang":"en"}
+{"text":"Where are we with the payments refunds project?","label":"project_status","lang":"en"}
+{"text":"what's the status of Billing v2?","label":"project_status","lang":"en"}
+{"text":"how is the onboarding emails project going?","label":"project_status","lang":"en"}
+{"text":"any update on notes search & export?","label":"project_status","lang":"en"}
+{"text":"project status","label":"project_status","lang":"en"}
+{"text":"where are we?","label":"project_status","lang":"en"}
+{"text":"how far along is billing v2?","label":"project_status","lang":"en"}
+{"text":"وين صرنا بمشروع البحث؟","label":"project_status","lang":"ar"}
+{"text":"شو صار بمشروع الدفع؟","label":"project_status","lang":"ar"}
+{"text":"شو وضع المشروع؟","label":"project_status","lang":"ar"}
+{"text":"وين وصلنا؟","label":"project_status","lang":"ar"}
+{"text":"طمني عن مشروع Billing v2","label":"project_status","lang":"ar"}
+{"text":"كيف ماشي مشروع notes search؟","label":"project_status","lang":"ar"}
+{"text":"حالة المشروع","label":"project_status","lang":"ar"}
+{"text":"شو الأخبار بمشروع التقارير؟","label":"project_status","lang":"ar"}
+{"text":"my projects","label":"project_list","lang":"en"}
+{"text":"show me all my projects","label":"project_list","lang":"en"}
+{"text":"what projects do we have?","label":"project_list","lang":"en"}
+{"text":"list projects","label":"project_list","lang":"en"}
+{"text":"Which projects are active?","label":"project_list","lang":"en"}
+{"text":"شو مشاريعي؟","label":"project_list","lang":"ar"}
+{"text":"وريني المشاريع","label":"project_list","lang":"ar"}
+{"text":"شو عنا مشاريع؟","label":"project_list","lang":"ar"}
+{"text":"مشاريعنا","label":"project_list","lang":"ar"}
+{"text":"المشاريع اللي عندي","label":"project_list","lang":"ar"}
+{"text":"anything waiting for me?","label":"project_waiting","lang":"en"}
+{"text":"what do I need to approve?","label":"project_waiting","lang":"en"}
+{"text":"do I have to approve anything?","label":"project_waiting","lang":"en"}
+{"text":"شو ناطرني؟","label":"project_waiting","lang":"ar"}
+{"text":"في شي مستنيني؟","label":"project_waiting","lang":"ar"}
+{"text":"شو لازم وافق عليه؟","label":"project_waiting","lang":"ar"}
+{"text":"approve the plan","label":"project_decide","lang":"en"}
+{"text":"go ahead with the plan","label":"project_decide","lang":"en"}
+{"text":"the plan looks good","label":"project_decide","lang":"en"}
+{"text":"change the plan: exactly 2 goals, keep each step small","label":"project_decide","lang":"en"}
+{"text":"approve the project sheet","label":"project_decide","lang":"en"}
+{"text":"approve the check-in please","label":"project_decide","lang":"en"}
+{"text":"اعتمد الخطة","label":"project_decide","lang":"ar"}
+{"text":"وافق على الخطة","label":"project_decide","lang":"ar"}
+{"text":"عدل الخطة: هدفين بس","label":"project_decide","lang":"ar"}
+{"text":"الخطة تمام","label":"project_decide","lang":"ar"}
+{"text":"continue the notes search kickoff","label":"project_continue","lang":"en"}
+{"text":"let's continue the kickoff","label":"project_continue","lang":"en"}
+{"text":"resume the payments refunds project","label":"project_continue","lang":"en"}
+{"text":"كمل نقاش المشروع","label":"project_continue","lang":"ar"}
+{"text":"خلينا نكمل مشروع البحث","label":"project_continue","lang":"ar"}
+{"text":"add pagination to GET /notes","label":"task","lang":"en"}
+{"text":"fix the login bug on the settings page","label":"task","lang":"en"}
+{"text":"create a project settings page with a dark mode toggle","label":"task","lang":"en"}
+{"text":"open the project in VS Code and run the tests","label":"task","lang":"en"}
+{"text":"update the README of the project","label":"task","lang":"en"}
+{"text":"rename the projects table to initiatives","label":"task","lang":"en"}
+{"text":"add a status endpoint to the payments service","label":"task","lang":"en"}
+{"text":"write tests for the export CSV function","label":"task","lang":"en"}
+{"text":"the build is failing on main, please check","label":"task","lang":"en"}
+{"text":"create a new Django project with a login page","label":"task","lang":"en"}
+{"text":"add an approve button to the plan page","label":"task","lang":"en"}
+{"text":"change the plan page title to 'Roadmap'","label":"task","lang":"en"}
+{"text":"where is the config file for the email service?","label":"task","lang":"en"}
+{"text":"what's the status code returned by /notes when empty?","label":"task","lang":"en"}
+{"text":"show the projects page on mobile","label":"task","lang":"en"}
+{"text":"migrate the projects list to React Query","label":"task","lang":"en"}
+{"text":"add a 'new project' button on the dashboard","label":"task","lang":"en"}
+{"text":"Create a project folder structure for the API","label":"task","lang":"en"}
+{"text":"start the dev server and check the project builds","label":"task","lang":"en"}
+{"text":"implement CSV export for notes with an archived column","label":"task","lang":"en"}
+{"text":"refactor the payments module to use the new API","label":"task","lang":"en"}
+{"text":"add search by tag to the notes API","label":"task","lang":"en"}
+{"text":"Please approve the PR for the login fix","label":"task","lang":"en"}
+{"text":"Continue with the refactor of the auth module","label":"task","lang":"en"}
+{"text":"list all the endpoints in the projects service","label":"task","lang":"en"}
+{"text":"Set up a new project board view in the admin UI","label":"task","lang":"en"}
+{"text":"صلّح مشكلة تسجيل الدخول","label":"task","lang":"ar"}
+{"text":"ضيف زر تصدير بصفحة الملاحظات","label":"task","lang":"ar"}
+{"text":"بدي صفحة جديدة للمشروع فيها إعدادات","label":"task","lang":"ar"}
+{"text":"عدّل الـ README تبع المشروع","label":"task","lang":"ar"}
+{"text":"اعمل اختبارات لدالة التصدير","label":"task","lang":"ar"}
+{"text":"ليش الـ build عم يفشل؟","label":"task","lang":"ar"}
+{"text":"زبط الترقيم بالـ API تبع الملاحظات","label":"task","lang":"ar"}
+{"text":"غيّر لون الزر بصفحة الخطة","label":"task","lang":"ar"}
+{"text":"أضف فلتر حسب الوسم للملاحظات","label":"task","lang":"ar"}
+{"text":"اعمل صفحة إعدادات للمشروع","label":"task","lang":"ar"}
+{"text":"سوي لي API للتقارير","label":"task","lang":"ar"}
+{"text":"بدي اعدل المشروع ليدعم الوضع الليلي","label":"task","lang":"ar"}
+{"text":"حدّث مكتبة الـ requests بالمشروع","label":"task","lang":"ar"}
+{"text":"hi","label":"other","lang":"en"}
+{"text":"thanks!","label":"other","lang":"en"}
+{"text":"good morning","label":"other","lang":"en"}
+{"text":"what can you do?","label":"other","lang":"en"}
+{"text":"ok thanks","label":"other","lang":"en"}
+{"text":"help","label":"other","lang":"en"}
+{"text":"how is the login page going to handle SSO?","label":"other","lang":"en"}
+{"text":"any updates on the CI pipeline fix?","label":"other","lang":"en"}
+{"text":"what's the status of the login fix?","label":"other","lang":"en"}
+{"text":"مرحبا","label":"other","lang":"ar"}
+{"text":"شكرا كتير","label":"other","lang":"ar"}
+{"text":"يعطيك العافية","label":"other","lang":"ar"}
+{"text":"كيفك؟","label":"other","lang":"ar"}
+{"text":"شو صار بالـ PR تبع البحث؟","label":"other","lang":"ar"}
+{"text":"وين وصل تسجيل الدخول؟","label":"other","lang":"ar"}
+{"text":"when will notes search be done?","label":"project_timeline","lang":"en"}
+{"text":"When will the payments refunds project be finished?","label":"project_timeline","lang":"en"}
+{"text":"what's the ETA for Billing v2?","label":"project_timeline","lang":"en"}
+{"text":"timeline for the payments refunds project","label":"project_timeline","lang":"en"}
+{"text":"what's blocking notes search & export?","label":"project_timeline","lang":"en"}
+{"text":"how long until billing v2 is ready?","label":"project_timeline","lang":"en"}
+{"text":"when will the login page be done?","label":"task","lang":"en"}
+{"text":"what is the deadline for the api migration task?","label":"task","lang":"en"}
+{"text":"متى رح يخلص مشروع الدفع؟","label":"project_timeline","lang":"ar"}
+{"text":"امتى بيخلص Billing v2؟","label":"project_timeline","lang":"ar"}
+{"text":"قديش باقي لمشروع Payments refunds؟","label":"project_timeline","lang":"ar"}
+{"text":"شو معطل مشروع Notes search & export؟","label":"project_timeline","lang":"ar"}
+{"text":"الجدول الزمني لمشروع الدفع","label":"project_timeline","lang":"ar"}
+{"text":"متى رح تخلص الصفحه تبع تسجيل الدخول؟","label":"task","lang":"ar"}
+{"text":"what's next?","label":"project_next","lang":"en"}
+{"text":"ok what now","label":"project_next","lang":"en"}
+{"text":"What should I do now?","label":"project_next","lang":"en"}
+{"text":"what's the next step?","label":"project_next","lang":"en"}
+{"text":"so what's next","label":"project_next","lang":"en"}
+{"text":"what do you need from me?","label":"project_next","lang":"en"}
+{"text":"شو بعدين؟","label":"project_next","lang":"ar"}
+{"text":"طيب شو بعدين","label":"project_next","lang":"ar"}
+{"text":"شو الخطوة الجاية؟","label":"project_next","lang":"ar"}
+{"text":"شو لازم اعمل هلق؟","label":"project_next","lang":"ar"}
+{"text":"وبعدين؟","label":"project_next","lang":"ar"}
+{"text":"شو المطلوب مني؟","label":"project_next","lang":"ar"}
+{"text":"what's next in the roadmap page? add a section for Q3","label":"task","lang":"en"}
+{"text":"show the next step button on the checkout page","label":"task","lang":"en"}
+{"text":"شو بعدين بصفحة الدفع؟ بدي زر جديد","label":"task","lang":"ar"}

@@ -1,0 +1,44 @@
+{
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "GET",
+      "path": "/api/badges"
+    },
+    "id": "ext_ts_wrong_service_unknown_routes",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "DRIFT",
+  "id": "ext_ts_wrong_service_unknown_routes",
+  "kind": "wrong_service",
+  "note": "",
+  "partial": {},
+  "projects": [
+    {
+      "id": "proj_prod",
+      "name": "gamification"
+    },
+    {
+      "id": "proj_cons",
+      "name": "web"
+    },
+    {
+      "id": "proj_forum",
+      "name": "forum"
+    }
+  ],
+  "stack": "angular-react"
+}

@@ -1,0 +1,44 @@
+# OPT-IN (recommended over the host socket): a ROOTLESS Docker daemon in a
+# sidecar for preview image builds. The builder talks to it over TLS on the
+# compose network; the host's Docker socket is never mounted.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.builder-dind.yml --profile builder up -d
+#
+# Tradeoffs (docs/builder-sandbox.md): rootless dind still needs
+# `privileged: true` on the SIDECAR for user namespaces + overlay (the daemon
+# itself runs as uid 1000; a container escape lands as that user, not host
+# root). It has its own image cache (slower first builds). On hosts with
+# Sysbox installed, set DIND_RUNTIME=sysbox-runc and drop privileged.
+services:
+  dind:
+    image: docker:27-dind-rootless
+    privileged: true
+    runtime: ${DIND_RUNTIME:-runc}
+    environment:
+      DOCKER_TLS_CERTDIR: "/certs"
+    volumes:
+      - dind-certs:/certs
+      - dind-data:/home/rootless/.local/share/docker
+      - workspaces:/workspaces
+    profiles: ["builder", "full"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "docker", "info"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  builder:
+    environment:
+      DOCKER_HOST: "tcp://dind:2376"
+      DOCKER_TLS_VERIFY: "1"
+      DOCKER_CERT_PATH: "/certs/client"
+    volumes:
+      - dind-certs:/certs:ro
+    depends_on:
+      dind:
+        condition: service_healthy
+
+volumes:
+  dind-certs:
+  dind-data:

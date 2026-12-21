@@ -1,0 +1,1429 @@
+{
+  "_comment": "Incident-witness ledger (RUFLO_HARVEST_PLAN W2). Every production incident fix registers: a load-bearing marker substring that must stay in its file, and the guard test that pins the behavior. test_incident_witnesses.py fails CI if a marker vanishes (fix silently removed) or a guard test stops defining tests (fix unguarded). Dead entries fail too — the ledger stays honest both ways. Moving a marker during a legit refactor = update the entry consciously, in the same PR, and say so in the PR body.",
+  "witnesses": [
+    {
+      "incident": "spec-gen died 6h on orphaned main._get_session_orchestrator import (P0.3 fallout)",
+      "date": "2026-07-03",
+      "pr": 78,
+      "file": "v2/orchestration/spec_orchestrator.py",
+      "marker_substring": "P0.3 hotfix: delegated via main._get_session_orchestrator",
+      "guard_test": "tests/test_main_import_contract.py"
+    },
+    {
+      "incident": "specs re-doing already-merged work — validator drop tier was dead letter",
+      "date": "2026-07-03",
+      "pr": 79,
+      "file": "v2/validators/repair.py",
+      "marker_substring": "Actuate the drop tier (2026-07-03)",
+      "guard_test": "tests/test_drop_tier_actuation.py"
+    },
+    {
+      "incident": "clarifying questions spawned 'Untitled task' + interrogated confident bug reports",
+      "date": "2026-07-03",
+      "pr": 80,
+      "file": "v2/orchestration/spec_orchestrator.py",
+      "marker_substring": "(_no_gap and _weak)",
+      "guard_test": "tests/test_clarify_not_a_new_task.py"
+    },
+    {
+      "incident": "replying 'Cancel' to a clarification question did nothing — Abandon tier never returned/handled",
+      "date": "2026-07-03",
+      "pr": 81,
+      "file": "clarification/gate.py",
+      "marker_substring": "Cancel escape (founder, 2026-07-03 evening)",
+      "guard_test": "tests/test_clarify_cancel_escape.py"
+    },
+    {
+      "incident": "planner ASK_USER auto-retried as a failed attempt (invented plan executed) + customer's answer bounced 'Still working' — spec_89e4290 / spec_66215abe",
+      "date": "2026-09-05",
+      "pr": 457,
+      "file": "v2/orchestration/spec_pipeline_v2.py",
+      "marker_substring": "_pp.park_and_ask(",
+      "guard_test": "tests/test_planner_ask_user_park.py"
+    },
+    {
+      "incident": "planner CONTRACTS block never rendered — todo_idx read from a non-existent milestone column / todo.data (column is top-level todos.order_idx); 0 '[planner] injected' lines in 7 days",
+      "date": "2026-09-05",
+      "pr": 457,
+      "file": "v2/orchestration/spec_pipeline.py",
+      "marker_substring": "_pp.contract_todo_idx(milestone, todo)",
+      "guard_test": "tests/test_planner_ask_user_park.py"
+    },
+    {
+      "incident": "auto-retry kept the rejected commit — cleanup_workspace blocked by the failed todo's OWN heartbeat → GATE 3 '0 file changes' ×3 → committed fix discarded ('no pull request was opened') — spec_808273e3 / spec_89e4290",
+      "date": "2026-09-05",
+      "pr": 458,
+      "file": "v2/workspace_pool.py",
+      "marker_substring": "AND (%s = '' OR m.todo_id <> %s)",
+      "guard_test": "tests/test_retry_reset_discards_failed_attempt.py"
+    },
+    {
+      "incident": "route_lock judged the frontend consumer on a garbage `GET /id` fact → CONTRACT_ROUTE_LOCK_VIOLATION burned the LAST attempt while finalize posted GREEN — spec_66215abea",
+      "date": "2026-09-05",
+      "pr": 459,
+      "file": "v2/contracts/route_lock.py",
+      "marker_substring": "is_related_drift((cm, cp), f.method, f.url)",
+      "guard_test": "tests/test_contract_false_mismatch_gates.py"
+    },
+    {
+      "incident": "TS consumer extractor collapsed `${base}/${id}` to '' and could not see calls through the endpoints constants file → garbage / invisible consumer facts — spec_66215abea (marker moved 2026-09-06: constants now resolve in the first-argument evaluator)",
+      "date": "2026-09-05",
+      "pr": 459,
+      "file": "v2/contracts/typescript.py",
+      "marker_substring": "_eval_url_expr(",
+      "guard_test": "tests/test_contract_false_mismatch_gates.py"
+    },
+    {
+      "incident": "spec-gen tagged every NEW endpoint `invented` (exact-title coverage match only) and grafted /api/national-day-offer/courses onto /api/courses/courses — spec_ad54d29ea + 4 siblings",
+      "date": "2026-09-05",
+      "pr": 459,
+      "file": "v2/agents/spec_generator.py",
+      "marker_substring": "_producer_creates(todos=todos",
+      "guard_test": "tests/test_contract_false_mismatch_gates.py"
+    },
+    {
+      "incident": "validator dropped a contract's PRODUCER todo (TODO_DUPLICATES_COMPLETE) without re-binding parties → consumer shipped calling GET /v1/national-day-offer/current nobody built → customer 405 — spec_ba1c98a5e",
+      "date": "2026-09-05",
+      "pr": 459,
+      "file": "v2/validators/repair.py",
+      "marker_substring": "_veto_contract_producer_drops(spec_parsed, drop_idxs, repairs)",
+      "guard_test": "tests/test_contract_false_mismatch_gates.py"
+    },
+    {
+      "incident": "finalize verifier 'checked' a contract whose producer party bound to no todo and posted GREEN — spec_ba1c98a5e",
+      "date": "2026-09-05",
+      "pr": 459,
+      "file": "v2/contracts/verifier.py",
+      "marker_substring": "result.unresolved_producers.append(contract.id)",
+      "guard_test": "tests/test_contract_false_mismatch_gates.py"
+    },
+    {
+      "incident": "feedforward re-pinned the contract to the C# extractor's prefix-lost route (/package/{packageId} v2) — spec_d1e2435ae / spec_18e1fbb433c",
+      "date": "2026-09-05",
+      "pr": 459,
+      "file": "v2/contracts/feedforward.py",
+      "marker_substring": "if any(routes_agree(d_method, d_path, m, u) for (m, u) in norm):",
+      "guard_test": "tests/test_contract_false_mismatch_gates.py"
+    },
+    {
+      "incident": "C# `[HttpGet(\"{id:int}\")]` extracted as `/admin/national-day-offers/{id{int}}` (Express `:x`→`{x}` sub applied to a route constraint) → route_lock false-failed a correct backend, redo burned every attempt — spec_274c27704",
+      "date": "2026-09-06",
+      "pr": 460,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "_normalize_dotnet_route(",
+      "guard_test": "tests/test_contract_residual_holes.py"
+    },
+    {
+      "incident": "finalize verifier skipped a contract whose producer todo was bound but delivered NO diff (exhausted retry) → `checked=[]` ok=True → 2 GREEN checks on a spec whose backend never built the route — spec_274c27704",
+      "date": "2026-09-06",
+      "pr": 460,
+      "file": "v2/contracts/verifier.py",
+      "marker_substring": "_judge_producer_without_diff(",
+      "guard_test": "tests/test_contract_residual_holes.py"
+    },
+    {
+      "incident": "DAG-parallel push block pushed an exhausted (not-ok) todo's rejected commit and wrote its milestone `complete`; the zombie sweeper opened v1API PR #275 for it and finalize reconciled mem_ok=False → db_ok=True — spec_274c27704",
+      "date": "2026-09-06",
+      "pr": 460,
+      "file": "v2/orchestration/spec_pipeline_v2.py",
+      "marker_substring": "_fc.dag_mark_todo_failed(todo_id, todo_result",
+      "guard_test": "tests/test_contract_residual_holes.py"
+    },
+    {
+      "incident": "single-project specs ran with zero contracts and no registry check (`contract_route_lock_no_contracts loc=None`) — a frontend-only spec that was literally 'paths don't match the backend' shipped unchecked; route_coherence had no siblings — spec_5bc72e4836e / spec_8d937e67519",
+      "date": "2026-09-06",
+      "pr": 460,
+      "file": "v2/orchestration/finalize_contracts.py",
+      "marker_substring": "async def zero_contract_route_pass(",
+      "guard_test": "tests/test_contract_residual_holes.py"
+    },
+    {
+      "incident": "route_lock/completeness redo directive NEVER reached a model: analyzer resumed on cached analysis, planner short-circuited on the stored plan, executor called with feedback='' → every redo re-ran the same task and produced the same route or 0 files — every contract redo since 2026-07",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/contract_redo.py",
+      "marker_substring": "def contract_redo_feedback(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "DAG driver never wrote auto_retry_count → every contract gate read attempt 1 and no redo budget ever engaged",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/contract_redo.py",
+      "marker_substring": "def enforcement_attempt_no(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "C# `[Route(\"api/[controller]\")]` tokens never expanded → every default-template controller yielded `/api/[controller]/x`, a route no agreement rule folds → false route_lock violations, feedforward re-pinned contracts onto the token path",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "def _expand_tokens(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "TS `.get('literal')` on ANY receiver was a consumer fact: paramMap.get('id') → `GET /id`, cache.delete('offers') → `DELETE /offers`; the treaty verifier and audit judged the frontend on facts[0]",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/typescript.py",
+      "marker_substring": "_NON_HTTP_RECEIVERS",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "`grounding: invented` contracts were injected as IMMUTABLE LAW and enforced by route_lock/completeness/feedforward/locks/plan gate/DAG/registry — only the finalize audits honoured the tag (105 invented vs 2 registry-grounded in 7 days)",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/schema.py",
+      "marker_substring": "def is_ungrounded(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "registry wrote every HTTP contract as `locked` (invented, unresolved, unbuilt) and a spec satisfied its OWN ghost check with the rows it just registered → later specs 'grounded_by_registry' on hallucinations",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/registry_lookup.py",
+      "marker_substring": "AND (%s = '' OR spec_id <> %s)",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "`contracts_ok` posted GREEN over a finalize-gate divergence whenever STEP C had repaired ANY other contract (attempted>=1, residual=[]); a crashed treaty verify read as resolved=True",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/verdict.py",
+      "marker_substring": "\"finalize_divergence\"",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "consumer audits judged a multi-call consumer on facts[0] → fabricated `no_registered_producer` ghosts and `wrong_endpoint` drift on the first unrelated call, up to 3 escalating re-executions",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/contract_registry.py",
+      "marker_substring": "_rel = [f for f in facts",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "validator re-shapes todos (title→data.title, edit_project_ids→data) but the party-project check, the derived shared_dto floor and the intent classifier read the raw keys → all three silently dead",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/rebind.py",
+      "marker_substring": "def todo_edit_ids(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "research-only todo drop compacted the list WITHOUT rebinding contract parties → producer=1/consumer=2 silently re-targeted onto the next todos",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/rebind.py",
+      "marker_substring": "def rebind_after_compaction(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "executor commit-time contract gate (lock check, per-todo verify, graft guard, realign) was dead in v2: it read `pr_meta['spec']`, which no caller sets — 0 gate lines in 7 days of prod logs",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/commit_gate.py",
+      "marker_substring": "def load_gate_inputs(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "contract verdict posted on the per-todo push sha BEFORE PR open; repair/self-heal commits moved the head → PR showed 'waiting for status' until the 90-min backfill painted a generic failure",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/finalize_contracts.py",
+      "marker_substring": "async def repost_contract_status_on_head(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "honest-state gate ran in shadow by default: a spec with 3 promised endpoints never built was reported 'completed' (2026-08 spec fa763085)",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/finalize_gate.py",
+      "marker_substring": "def contract_downgrade_verdict(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "spec-gen bounced whole specs on `:id`/`{id:int}`/trailing-slash paths and persisted un-canonical contracts (type missing, boundary vs endpoint diverging, lower-case verbs)",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/agents/spec_generator.py",
+      "marker_substring": "_canon_contracts(contracts_raw)",
+      "guard_test": "tests/test_contract_audit_specgen_grounding.py"
+    },
+    {
+      "incident": "repair_invented_endpoint grafted the model's verb onto a real path that never served it (a second invention) and could graft across resources",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/resolve.py",
+      "marker_substring": "different path AND different verb",
+      "guard_test": "tests/test_contract_audit_specgen_grounding.py"
+    },
+    {
+      "incident": "_best_match classified a REAL route as invented when the atlas held casing variants / identical rows of it",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/resolve.py",
+      "marker_substring": "Dedupe by (METHOD, cmp_key) BEFORE the uniqueness test",
+      "guard_test": "tests/test_contract_audit_specgen_grounding.py"
+    },
+    {
+      "incident": "duplicate-endpoint detection keyed on the raw (method, path) — folded-equal endpoints slipped through while spec-level duplicates bounced the spec instead of merging",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/schema.py",
+      "marker_substring": "endpoint_key = (c.endpoint.method.upper(), _cmp_key(c.endpoint.path))",
+      "guard_test": "tests/test_contract_audit_specgen_grounding.py"
+    },
+    {
+      "incident": "_ground_contracts lost a whole spec's grounding to one bad contract dict, returned silently on import failure, and tagged an endpoint invented on a one-sided atlas outage",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/agents/spec_generator.py",
+      "marker_substring": "one bad contract never loses the spec's grounding",
+      "guard_test": "tests/test_contract_audit_specgen_grounding.py"
+    },
+    {
+      "incident": "a grounded/repaired rewrite left no audit trail — finalize could not tell a repaired endpoint from the model's declaration",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/grounding.py",
+      "marker_substring": "c[\"grounding\"] = \"repaired\"",
+      "guard_test": "tests/test_contract_audit_specgen_grounding.py"
+    },
+    {
+      "incident": "bug-report low-confidence bypass shipped a spec without the customer-label scrub or endpoint grounding",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/agents/spec_generator.py",
+      "marker_substring": "The bypass ships a spec too (2026-09-06 audit)",
+      "guard_test": "tests/test_contract_audit_specgen_grounding.py"
+    },
+    {
+      "incident": "finalize registry lookup ran tenant-less / workspace-blind: an empty tenant scanned every tenant's contract rows and could ground one customer's ghost on another customer's producer",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/registry_lookup.py",
+      "marker_substring": "registry lookup refused: empty tenant_id for %s %s",
+      "guard_test": "tests/test_contract_audit_finalize_registry.py"
+    },
+    {
+      "incident": "finalize contract gate built its todo->project + idx->todo_id maps from branch-bearing milestones only: a first-on-project no-diff producer was unbound and failed producer_party_resolved instead of being judged via the atlas; superseded attempts merged their diffs over the retry",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/finalize_contracts.py",
+      "marker_substring": "def iter_finalize_milestones(completed_todos, milestones_per_project)",
+      "guard_test": "tests/test_contract_audit_finalize_registry.py"
+    },
+    {
+      "incident": "SquadCode wrote branch protection / required checks on customer repos (autoprotect) and sent a plan-limit owner notice; owner decision 2026-10-22: merge enforcement is not our business — status is information only, compliance seed reads the branch summary, never the protection API",
+      "date": "2026-10-22",
+      "pr": "chore/drop-merge-enforcement",
+      "file": "v2/contracts/compliance_seed.py",
+      "marker_substring": "never the branch-protection API",
+      "guard_test": "tests/test_contract_compliance_seed.py"
+    },
+    {
+      "incident": "compliance seed probed the required check on projects.default_branch (operator hint) instead of the repo's GitHub default branch -> 404 -> repo silently skipped, human PRs stuck 'waiting for status'",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/compliance_seed.py",
+      "marker_substring": "async def resolve_protected_branch(repo_full: str, token: str) -> str:",
+      "guard_test": "tests/test_contract_audit_finalize_registry.py"
+    },
+    {
+      "incident": "a zombie-opened PR (finalize died before PR open; sweeper opened it) carried NO contract-compliance status: 'Expected - waiting for status' with no owner until the 90-min backfill painted a generic failure",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/finalize_recovery.py",
+      "marker_substring": "ZOMBIE_PENDING_DESC = \"verdict not yet reported by finalize\"",
+      "guard_test": "tests/test_contract_audit_finalize_registry.py"
+    },
+    {
+      "incident": "dto_guard judged two DTOs 'the same' on ONE shared field (id/name/userId across different endpoints) -> every non-shared consumer field became a false field_drift redo",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/dto_guard.py",
+      "marker_substring": "def same_dto_overlap(n_overlap: int, n_producer: int, n_consumer: int) -> bool:",
+      "guard_test": "tests/test_contract_audit_finalize_registry.py"
+    },
+    {
+      "incident": "finalize receipt recorded ok=(not dto_mismatches): a ghost / never-built / diverged spec with zero DTO mismatches was receipted ok=True while the PR check was RED; the registry write swallowed its DB error silently",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/finalize_contracts.py",
+      "marker_substring": "def receipt_ok(verdict: dict) -> bool:",
+      "guard_test": "tests/test_contract_audit_finalize_registry.py"
+    },
+    {
+      "incident": "zero-contract route pass painted route_not_served RED on GitHub only; the customer read 'completed' and met the 404 alone",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/finalize_contracts.py",
+      "marker_substring": "def unserved_routes(catches: list) -> list[str]:",
+      "guard_test": "tests/test_contract_audit_finalize_registry.py"
+    },
+    {
+      "incident": "the model's dag[] edges and the degraded-spec marker (contracts_degraded / contracts_inferred=forced_serial) were never persisted — no specs column holds them — so the DAG driver read spec.get('dag') off the DB row (always None) and a multi-project spec shipped without contracts ran its cross-project todos in PARALLEL",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/persist_ids.py",
+      "marker_substring": "def dag_inputs(spec: Any) -> tuple[list, list, str]:",
+      "guard_test": "tests/test_contract_audit_specgen_persist_ids.py"
+    },
+    {
+      "incident": "contract parties carried only the authoring todo_idx in specs.contracts; the stable todo_id every matcher prefers was never stamped at persist time, and feedforward._todo_identity read only the legacy data.order_idx (absent on the hardened shape) so every todo fell through to the loop index",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/spec.py",
+      "marker_substring": "_stamped, _changed = stamp_contract_todo_ids(spec.get(\"contracts\"), created_todos)",
+      "guard_test": "tests/test_contract_audit_specgen_persist_ids.py"
+    },
+    {
+      "incident": "_strip_unsolicited_test_todos, the implicit forced-serial fallback, the multi-component gate and the contracts re-prompt read top-level title/todo_type/edit_project_ids AFTER _validate_spec_json hardened the todos into data.* — dead keys, so the unsolicited-test strip never fired and contracts_inferred was never annotated",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/agents/spec_generator.py",
+      "marker_substring": "def _todo_field(todo: Any, key: str, default: Any = \"\") -> Any:",
+      "guard_test": "tests/test_contract_audit_specgen_persist_ids.py"
+    },
+    {
+      "incident": "multi_project_requires_contracts returned BEFORE the dag range/cycle checks; the fast-path degrade ships a spec whose sole error is that token, so a degraded multi-project spec carried an out-of-range or cyclic dag[] into the DAG driver unvalidated",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/agents/spec_generator.py",
+      "marker_substring": "_n_edit_projects = len(_spec_distinct_edit_projects(d))",
+      "guard_test": "tests/test_contract_audit_specgen_persist_ids.py"
+    },
+    {
+      "incident": "repair._drop_todos_and_rebind re-indexed todos and rebound contract parties but left dag[] edges and coverage[] addressees on the OLD positions/dropped todos, so the DAG ordered the wrong todos and coverage_honesty could credit a phantom",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/validators/repair.py",
+      "marker_substring": "out[\"coverage\"] = rebind_coverage_after_drop(out.get(\"coverage\"), todos, kept_old)",
+      "guard_test": "tests/test_contract_audit_specgen_persist_ids.py"
+    },
+    {
+      "incident": "route_lock consumer bucket 'same resource, different action' flagged a legitimate sibling call (GET /national-day-offer/list vs contract GET /national-day-offer/current) as drift and burned a re-do",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/resolve.py",
+      "marker_substring": "# NO \"same resource, different action\" bucket",
+      "guard_test": "tests/test_contract_audit_per_todo_gates.py"
+    },
+    {
+      "incident": "route_lock corrective directive told a CONSUMER to 'change the route string' of what it wrote — the model rewrote an unrelated sibling call instead of adding the contract's call",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/route_lock.py",
+      "marker_substring": "ADD or CONFORM the call for THIS ",
+      "guard_test": "tests/test_contract_audit_per_todo_gates.py"
+    },
+    {
+      "incident": "feedforward adopted a lone prefix-lost producer fact (`/current` for `/api/NationalDayOffer/current`) wholesale and re-pinned the contract to a path that 404s",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/feedforward.py",
+      "marker_substring": "\"contract_feedforward_ambiguous\"",
+      "guard_test": "tests/test_contract_audit_per_todo_gates.py"
+    },
+    {
+      "incident": "finalize producer-impl audit used exact (method, cmp_key) membership, so a correct prefix-lost C# route read as 'never built' (no_producer_impl)",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/contract_registry.py",
+      "marker_substring": "_routes_agree_shared(t_method, t_path, m, p)",
+      "guard_test": "tests/test_contract_audit_per_todo_gates.py"
+    },
+    {
+      "incident": "CONTRACT_INVALID relock collected affected parties by todo_id only; idx-bound parties ({project_id, todo_idx}) yielded an empty list so _replan_affected never re-planned anyone",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/contract_invalid.py",
+      "marker_substring": "def _todo_ids_by_idx(",
+      "guard_test": "tests/test_contract_audit_per_todo_gates.py"
+    },
+    {
+      "incident": "multi-project todo judged as the FIRST milestone's project over a MERGED diff: consumer party in project B never matched, producer facts were extracted from B's files as A's, consumer lock scanned A's diff for B's calls",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/scopes.py",
+      "marker_substring": "def project_scopes(",
+      "guard_test": "tests/test_contract_audit_per_todo_gates.py"
+    },
+    {
+      "incident": "serial completion handler ran reconcile_shipped_milestones on a contract-REJECTED todo (ms.ok + commit_sha) and flipped the rejected commit `complete`; serial retry never sent the directive whole and never dropped the poisoned conversation",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/contract_redo.py",
+      "marker_substring": "def shipped_reconcile_allowed(",
+      "guard_test": "tests/test_contract_audit_per_todo_gates.py"
+    },
+    {
+      "incident": "per-todo contract gates early-out through four ad-hoc log vocabularies (feedforward disabled was silent): no single event said why enforcement did not fire",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/outcome.py",
+      "marker_substring": "EVENT = \"contract_enforcement_outcome\"",
+      "guard_test": "tests/test_contract_audit_per_todo_gates.py"
+    },
+    {
+      "incident": "consumer literal `/api/...` glued onto an apiUrl-like head resolves to `/api/api/...` at runtime; the LAW never warned and the extractor never tagged it",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/typescript.py",
+      "marker_substring": "double_prefix_suspect: bool = False",
+      "guard_test": "tests/test_contract_audit_per_todo_gates.py"
+    },
+    {
+      "incident": "contract_registry._routes_agree was a stale FORK of resolve.routes_agree still called by the live STEP C treaty verify: a `/{p}` fact agreed with every route and a v{p} template agreed with nothing; an all-param-only fact set read as conformance",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/contract_registry.py",
+      "marker_substring": "return _routes_agree_shared(m1, p1, m2, p2)",
+      "guard_test": "tests/test_contract_audit_per_todo_gates.py"
+    },
+    {
+      "incident": "resolve._segs_match rejected a dotted API version (`/api/v1.0/x` vs `api/v{version:apiVersion}/x`) and a bare `{version}` template against `v1`, so the same route read as drift",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/resolve.py",
+      "marker_substring": "_VERSION_SEG_RE = re.compile(",
+      "guard_test": "tests/test_contract_audit_per_todo_gates.py"
+    },
+    {
+      "incident": "ROUTE_/SELECTOR_COHERENCE_VIOLATION directives were retried as a GENERIC failure (400-char clip, cached plan, poisoned conversation kept) and the DAG conversation-drop only scanned milestone errors while the gate writes its directive on the TODO",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/contract_redo.py",
+      "marker_substring": "def wants_conversation_drop(",
+      "guard_test": "tests/test_contract_audit_per_todo_gates.py"
+    },
+    {
+      "incident": "a CONTRACT REDO / AUTO-RETRY directive was injected into the executor prompt as 'Revision feedback from customer ... on top of your previous work', so the model treated a binding redo as optional feedback on edits that were no longer on the branch",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/contract_redo.py",
+      "marker_substring": "def feedback_section(",
+      "guard_test": "tests/test_contract_audit_per_todo_gates.py"
+    },
+    {
+      "incident": "C# extractor read a non-literal [HttpX] template (nameof/const) as a bare attribute and collapsed the fact to the class prefix; multi-line attributes lost their template",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "def _attr_template(args: str | None) -> str | None:",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "C# extractor let a second controller inherit the first's [Route]/[Area] and adopted a helper DTO class as the [controller] token",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "def _enter_class(st: _CsState, decl: str, attrs_text: str, from_header: bool = False) -> None:",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "C# extractor emitted nothing for a body-only edit of an existing action, and named the action after a trailing comment or a sibling attribute",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "def _body_has_added(lines: list[tuple[str, str, int]], start: int, limit: int = 400) -> bool:",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "C# extractor emitted a literal {controller} route when the token was unresolved instead of skipping the fact",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "def _expand_tokens(path: str, controller: str, action: str, area: str) -> str | None:",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "C# minimal-API extractor dropped every nested MapGroup prefix but the last and missed a path literal wrapped onto the next line",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "def _minimal_api_facts(text: str, groups: dict[str, str]) -> list[tuple[str, str]]:",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "every adapter's whole-file fallback resurrected the removed calls of a DELETED file (+++ /dev/null) as consumer facts",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/diff_walk.py",
+      "marker_substring": "def added_lines_for(file_path: str, diff_text: str) -> list[tuple[int, str]]:",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "TS consumer extractor treated ctx/redis/router/app/req `.get('/x')` as HTTP calls, lost `?.` receivers, and accepted any unknown receiver handing over a slash",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/typescript.py",
+      "marker_substring": "def _looks_http(raw_recv: str) -> bool:",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "TS consumer extractor cut a nested `${a(`${b}`)}` template group at the first `}` and evaluated a ternary first argument as one garbage path",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/typescript.py",
+      "marker_substring": "def _sub_template_groups(raw: str, repl) -> str:",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "TS consumer extractor resolved a bare `url` identifier from another file's object-literal key and from spec-file fixtures",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/typescript.py",
+      "marker_substring": "def _local_decl_map(diff_text: str) -> dict[str, str]:",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "TS consumer extractor matched calls inside /* */ comment interiors and // tails, and read fetch's verb from a later `{ method }` in the blob",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/typescript.py",
+      "marker_substring": "def _blank_comments(blob: str) -> str:",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "TS extractor skipped feature folders named tests/ spec/ e2e/ as test files and prefixed NestJS methods with the LAST @Controller in the file instead of the one above them",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/typescript.py",
+      "marker_substring": "NestJS class prefix is POSITIONAL",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "TS consumer extractor turned a third-party absolute URL (maps.googleapis.com) into a route fact the gates judged the todo on",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/typescript.py",
+      "marker_substring": "_OWN_HOST_RE = re.compile(",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "Python extractor emitted a param-only /{id} for every APIRouter(prefix=...)/Blueprint(url_prefix=...) route and never wired Django urlpatterns",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/python.py",
+      "marker_substring": "def _router_prefixes(all_lines: list[str]) -> dict[str, str]:",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "routes_agree had no method wildcard, so a Django/Go producer fact carrying ANY matched nothing; the wildcard applies to the extracted side only",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/resolve.py",
+      "marker_substring": "ANY_METHOD = \"ANY\"",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "Java extractor lost a class-level @RequestMapping on a context line or on the class line itself and read a JAX-RS @Path after @GET as a class prefix",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/java.py",
+      "marker_substring": "def _class_prefix_from(text: str) -> str | None:",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "Go extractor ignored chi r.Route(...) nesting / Group vars opened above the hunk and never matched r.With(mw).Post(...)",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/go.py",
+      "marker_substring": "_CHI_ROUTE_RE = re.compile(",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "Ruby extractor yielded zero facts for a routes.rb whose feature was a `resources` macro under namespace/scope, and required a leading slash inside routes.rb",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/ruby.py",
+      "marker_substring": "def _rails_routes_line(text: str, prefix: str)",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "PHP extractor ignored Route::prefix(...)->group(...) prefixes and never expanded Route::resource / apiResource",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/php.py",
+      "marker_substring": "def _php_line_facts(text: str, prefix: str) -> list[tuple[str, str]]:",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "executor per-file diff capture inherited diff.noprefix / mnemonicPrefix / core.quotePath from the worker's gitconfig, so the `+++ b/<path>` header the extractors key on could vanish and the gate judged an empty diff",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/diff_capture.py",
+      "marker_substring": "GIT_DIFF_HEADER_CONFIG: tuple[str, ...] = (",
+      "guard_test": "tests/test_contract_audit_extractors_remaining.py"
+    },
+    {
+      "incident": "executor LAW fell back to PROJECT scope for a non-party todo / order_idx miss (sibling's contract as IMMUTABLE LAW)",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/compiler.py",
+      "marker_substring": "Todo scope is AUTHORITATIVE whenever the todo identity is known",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "real/net-new route tagged `invented` on consumer-only or all-stale evidence → every binding layer switched off",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/resolve.py",
+      "marker_substring": "Consumer calls never prove a",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "OTP class GREEN: producer diff with no route while a consumer calls it deferred to a gate that no longer binds",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/verifier.py",
+      "marker_substring": "check=\"producer_no_route\"",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "STEP C skipped demanded `invented` contracts unconditionally while the finalize verifier bound them (RED, no repair)",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/contract_registry.py",
+      "marker_substring": "_endpoint_demanded(c_raw, _demand())",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "diverged / never-built contract registered as locked (verifier marks checked before comparing); registry written before the audits",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/finalize_contracts.py",
+      "marker_substring": "def register_verified_contracts",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "repaired spec stayed RED on the stale pre-repair finalize divergence",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/finalize_contracts.py",
+      "marker_substring": "def reverify_after_repair",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "run_finalize_enforce_repair did not return its final diffs so nothing could re-verify the repair",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/contract_registry.py",
+      "marker_substring": "result[\"diffs\"] = diffs",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "zero-contract spec: no pending, no GREEN, no PR-head re-post → backfill painted a clean PR `failure`",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/finalize_contracts.py",
+      "marker_substring": "res[\"published\"] = \"red\" if catches else \"green\"",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "contract_registry fact helpers were project-first: js-tagged C# backend `unverifiable/no_facts` in STEP C",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/contract_registry.py",
+      "marker_substring": "return consumer_facts_for_diff(cons_diff, project)",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "feedforward re-pinned every contract onto a lone UNRELATED producer route (health endpoint)",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/feedforward.py",
+      "marker_substring": "contract_feedforward_lone_route_unrelated",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "route_existence own normalizer: versioned APIs `mismatch` → route_not_served RED; Ruby #{base} truncated",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/route_existence.py",
+      "marker_substring": "_VERSION_SEG = re.compile",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "per-todo commit gate single/project-first adapter: correct C# judged endpoint_registered FAIL + false graft",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/verifier.py",
+      "marker_substring": "def _verify_role_files_first",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "realign re-pointed a CORRECT different call in apply mode (substring relatedness, diff-only verdict)",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/realign.py",
+      "marker_substring": "def file_already_conforms",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "realign adapter was adapter_for_project-only (None on real rows) → apply path dead",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/realign.py",
+      "marker_substring": "def resolve_adapter",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "load_gate_inputs preferred the caller's todo_index (repair re-run sends 1 for every todo) over the durable order_idx",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/commit_gate.py",
+      "marker_substring": "gate_todo_index_disagrees_with_order_idx",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "_xspec_reexecute_todo read todo_idx from a DB milestone row that has none → idx 0 for every repair",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/spec_pipeline_v2.py",
+      "marker_substring": "the DURABLE order_idx (2026-09-06)",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "scope-lock drop rebound contracts but left dag[] at pre-lock indices (out-of-range / false cycle / retargeted edges)",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/agents/spec_generator.py",
+      "marker_substring": "rebind_after_compaction(d, kept_old, len(todos))",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "orchestrator duplicate-work drop compacted todos without rebinding contracts or dag",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/spec_orchestrator.py",
+      "marker_substring": "compact_todos(parsed, _drop_idx)",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "repair._drop_todos_and_rebind remapped contracts but not dag[]",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/validators/repair.py",
+      "marker_substring": "rebind_after_compaction(out, [i for i in range(len(todos)) if i not in drop_idxs], len(todos))",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "numeric-string todo_idx parties bypassed rebind (int-only _idx) — stale index survived compaction",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/rebind.py",
+      "marker_substring": "A numeric-string idx ('1')",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "research-only PRODUCER drop silently deleted the contract and shipped the consumer wired to a ghost route",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/rebind.py",
+      "marker_substring": "def producer_drop_rejection",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "validator swallowed the producer-drop rejection instead of returning it",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/agents/spec_generator.py",
+      "marker_substring": "d.pop(REJECTION_KEY, \"\")",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "coverage_names_todo substring match credited the wrong todo → invented endpoint escaped repair",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/intent.py",
+      "marker_substring": "_tokens(got) == _tokens(want)",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "multi_project_requires_contracts satisfied by a verifier-skipped derived shared_dto; zero-contract pass disabled",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/agents/spec_generator.py",
+      "marker_substring": "not _http_contracts(d[\"contracts\"])",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "HTTP-typed contract filter shared by the spec-gen gates and the finalize zero-contract branch",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/schema.py",
+      "marker_substring": "def http_contracts",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "derived reverse-direction shared_dto rejected valid specs as a cycle the model never emitted",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/derive.py",
+      "marker_substring": "model_reverse = ",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "re-validating an already-hardened spec dict mangled titles and dropped depends_on_todos/todo_type",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/agents/spec_generator.py",
+      "marker_substring": "hardened-shape fallbacks → idempotent re-validate",
+      "guard_test": "tests/test_contract_audit_refutations.py"
+    },
+    {
+      "incident": "the spec-gen fast-path degrade WAIVED multi_project_requires_contracts and promised 'enforcement moves to finalize', but the finalize route-existence pass was gated on the route_existence flag with default OFF — live 2026-09-06 spec_98b4aee9c25 (5 projects) ran with zero contracts, four contract_route_lock_no_contracts and no finalize check at all",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/contract_registry.py",
+      "marker_substring": "Default ON for every tenant (owner rule 2026-11-09, flagship2)",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "route_existence_check with an empty producer pool (cold atlas, no routes delivered) returned a clean result that finalize published as GREEN — a verification that could not run reported as verified",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/contract_registry.py",
+      "marker_substring": "out[\"skipped\"] = \"no_producer_routes\"",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "finalize could not tell a spec whose contracts were WAIVED by the degrade from a genuinely single-project spec, so it could not force the only enforcement that spec would ever get",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/finalize_contracts.py",
+      "marker_substring": "def spec_contracts_were_waived(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "an http contract whose parties carried todo_idx but NO project_id passed validation (validate_contract never required it; _party_serves_project returns True on an empty id) and then bound NOBODY — live 2026-09-06 contract_route_lock_no_parties with party_keys=[{prod:'',cons:['']}], so route_lock/completeness/feedforward/finalize all silently no-opped on a spec that looked enforced",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/canon.py",
+      "marker_substring": "def bind_party_projects(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "a spec with no http contract published NO contract-compliance status when the route_existence flag was off, and compliance_seed.should_backfill_squad then painted the Squad PR `failure` 90 minutes later — a false RED on correct single-project work (live: only 7 statuses posted across ~20 specs in 14 days)",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/finalize_contracts.py",
+      "marker_substring": "finalize_zero_contract_scope_green",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "verify_spec_finalize method-filtered BOTH sides before comparing, so a consumer calling the contract's path with ANOTHER verb produced an empty consumer set, took the 'consumer hasn't called it yet' branch and shipped GREEN on an integration that 405s on the first click",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/verifier.py",
+      "marker_substring": "def _verb_divergence(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "planner told to 'change your approach' on a CONTRACT REDO while the executor was told to re-apply the SAME change",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/contract_redo.py",
+      "marker_substring": "def planner_redo_section",
+      "guard_test": "tests/test_contract_audit2_redo.py"
+    },
+    {
+      "incident": "contract redo directive double-truncated (400 at the milestone write + 600 at the planner render) — the BUILD line naming the route was cut mid-path",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/contract_redo.py",
+      "marker_substring": "def planner_prior_failure_context(",
+      "guard_test": "tests/test_contract_audit2_redo.py"
+    },
+    {
+      "incident": "an internal CONTRACT REDO showed the customer '🔄 Revising' — feedback they never sent, being applied",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/spec_pipeline.py",
+      "marker_substring": "_credo.execution_action_label(feedback)",
+      "guard_test": "tests/test_contract_audit2_redo.py"
+    },
+    {
+      "incident": "DAG driver never wrote auto_retry_count, so plan_reuse_guard/planning_deescalation read attempt 1 on every retry while the contract gates read the true number",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/spec_pipeline_v2.py",
+      "marker_substring": "_cr.record_retry_attempt(session, idx, last_attempt_no)",
+      "guard_test": "tests/test_contract_audit2_redo.py"
+    },
+    {
+      "incident": "C# minimal-API chain whose RECEIVER sat on its own line (`var offers = app.MapGroup(\"/api/offers\");` / `offers` / `.MapGet(\"/current\", …)`) lost the group prefix and emitted `GET /current` — a prefix-lost fact feedforward refuses and route_lock reads as a foreign route",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "def _statement_unit(lines: list[tuple[str, str, int]], i: int) -> tuple[str, bool, int]:",
+      "guard_test": "tests/test_contract_audit2_csharp.py"
+    },
+    {
+      "incident": "C# class-level [Route] PREFIX-ONLY change with the action attributes on CONTEXT lines emitted zero facts → verify_producer failed `endpoint_registered` (non-advisory) on a todo that did exactly what the contract asked",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "prefix_added: bool = False",
+      "guard_test": "tests/test_contract_audit2_csharp.py"
+    },
+    {
+      "incident": "C# absolute method-level [Route(\"~/legacy/offers/{id}\")] was promoted into the class-prefix slot, where _combine_route never stripped the `~`, and the verb template was appended on top → `GET /~/legacy/offers/{id}/{id}`",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "def _is_absolute_template(tpl: str | None) -> bool:",
+      "guard_test": "tests/test_contract_audit2_csharp.py"
+    },
+    {
+      "incident": "C# [AcceptVerbs(...)] registrations were invisible to the extractor → a false `endpoint_registered` FAIL on every multi-verb MVC action",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "def _accept_verbs(args: str | None) -> tuple[list[str], str | None]:",
+      "guard_test": "tests/test_contract_audit2_csharp.py"
+    },
+    {
+      "incident": "C# app.MapMethods(\"/x\", new[] { \"GET\", \"POST\" }, handler) registered nothing in the extractor → the contract's route read as never registered",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "def _map_methods_verbs(rest: str) -> list[str]:",
+      "guard_test": "tests/test_contract_audit2_csharp.py"
+    },
+    {
+      "incident": "C# consumer GetStringAsync / GetStreamAsync / GetByteArrayAsync calls were not extracted → a false `endpoint_called` FAIL on a consumer that did call the contracted endpoint",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "_SLASH_REQUIRED_KINDS = frozenset(",
+      "guard_test": "tests/test_contract_audit2_csharp.py"
+    },
+    {
+      "incident": "C# consumer `new HttpRequestMessage { Method = …, RequestUri = new Uri(…) }` object initializer was not extracted (only the constructor spelling was) → a false `endpoint_called` FAIL",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "def _init_request_fact(blob: str) -> tuple[str, str] | None:",
+      "guard_test": "tests/test_contract_audit2_csharp.py"
+    },
+    {
+      "incident": "C# CLR `…Attribute` spelling ([HttpGetAttribute(\"x\")] / [RouteAttribute(\"api/x\")]) matched no attribute regex → the action's route went missing entirely",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "_ATTR_SUFFIX = r\"(?:Attribute)?\"",
+      "guard_test": "tests/test_contract_audit2_csharp.py"
+    },
+    {
+      "incident": "Django urlconf producer served the WRONG verb and passed every per-todo gate (the fact's ANY method was a blanket wildcard)",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/python.py",
+      "marker_substring": "_django_route_verbs(m.group(\"target\"), view_index)",
+      "guard_test": "tests/test_contract_audit2_verbs.py"
+    },
+    {
+      "incident": "a Django producer whose view is outside the diff kept ANY silently - the verdict never said the method was unchecked",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/python.py",
+      "marker_substring": "VERB NOT CHECKED",
+      "guard_test": "tests/test_contract_audit2_verbs.py"
+    },
+    {
+      "incident": "a DRF router.register producer emitted zero routes, so producer_completeness read 'built nothing' on a correct diff",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/python.py",
+      "marker_substring": "_DRF_REGISTER_RE.finditer(joined_blob)",
+      "guard_test": "tests/test_contract_audit2_verbs.py"
+    },
+    {
+      "incident": "Go net/http trailing-slash SUBTREE handler lost its child route, so a correct handler tripped route_lock as drift",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/go.py",
+      "marker_substring": "if pat.endswith(\"/\") and pat.strip(\"/\")",
+      "guard_test": "tests/test_contract_audit2_verbs.py"
+    },
+    {
+      "incident": "Go HandleFunc verb was never read from the handler in the same diff, so any verb matched the ANY wildcard",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/go.py",
+      "marker_substring": "_go_handler_verbs(diff_files)",
+      "guard_test": "tests/test_contract_audit2_verbs.py"
+    },
+    {
+      "incident": "producer_completeness passed a contract on an unchecked-verb ANY fact with no trace that the method was never verified",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/producer_completeness.py",
+      "marker_substring": "producer_completeness_verb_unverified",
+      "guard_test": "tests/test_contract_audit2_verbs.py"
+    },
+    {
+      "incident": "block-comment INTERIOR emitted consumer facts: the comment-only pre-filter dropped the bare `/*` opener before the blob was built, so a commented-out call became a false route_lock violation + finalize DIVERGENCE (the pre-filter is now NARROW: a line carrying a block delimiter always reaches _blank_comments)",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/typescript.py",
+      "marker_substring": "_is_doc_continuation(t)",
+      "guard_test": "tests/test_contract_audit2_typescript.py"
+    },
+    {
+      "incident": "an UNTERMINATED /* in the added lines blanked the rest of the blob to EOF, erasing every real call below it",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/typescript.py",
+      "marker_substring": "_unterminated_block_end(blob, i) if j < 0 else j + 2",
+      "guard_test": "tests/test_contract_audit2_typescript.py"
+    },
+    {
+      "incident": "consumer double base prefix shipped GREEN: `${environment.apiUrl}/api/offers` with apiUrl='https://host/api' folded the base to '' so the fact matched the contract while the browser requested /api/api/offers (404)",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/typescript.py",
+      "marker_substring": "if pre and url.startswith(\"/\"):",
+      "guard_test": "tests/test_contract_audit2_typescript.py"
+    },
+    {
+      "incident": "paths_agree cannot tell a doubled base from a dropped controller prefix, so route_lock passed the double-prefix consumer; a resolved base now yields a real violation",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/route_lock.py",
+      "marker_substring": "double_prefix_violation(canonical, facts)",
+      "guard_test": "tests/test_contract_audit2_typescript.py"
+    },
+    {
+      "incident": "producer_completeness — the only gate that catches 'the producer built NOTHING' — collected ONE merged diff under ONE pid while route_lock iterated project_scopes, so on a multi-project todo result a route built in project B satisfied project A's contract and which contracts bound at all depended on milestone order",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/producer_completeness.py",
+      "marker_substring": "def _judge_scope(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "Django/Go verb narrowing fired on PARTIAL evidence (a class-based view being edited, a lone `request.method ==` guard, a handler seen only as context), turning correct producers into route_lock violations and CONTRACT_PRODUCER_MISSING redos",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/python.py",
+      "marker_substring": "if verbs and e.get(\"closed\")",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "the Go handler-verb index carried the current function across hunk boundaries, crediting one handler's method guard to another — a false GREEN on one route and a false RED on the other",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/go.py",
+      "marker_substring": "def _go_closed_handlers(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "a Go subtree registration emits the root plus a synthetic /{p} child; counting them as two routes made feedforward's lone-route re-pin refuse a producer that registered exactly one thing",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/resolve.py",
+      "marker_substring": "def collapse_param_children(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "feedforward wrote the ANY wildcard into a contract endpoint as its METHOD, telling consumers to call a verb that does not exist",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/feedforward.py",
+      "marker_substring": "chosen = (declared[0], chosen[1]) if chosen[0] == ANY_METHOD else chosen",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "the DAG driver recorded its contract-redo attempts in `auto_retry_count` — the per-spec retry BUDGET, the plan-reuse lever and the model-rung ladder — with no success-clear, so six successful DAG redos exhausted a spec's budget and stamped a resumed todo attempt 3, which silenced BOTH per-todo contract gates past _MAX_REDOS",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/contract_redo.py",
+      "marker_substring": "DAG_ATTEMPT_KEY = \"contract_redo_attempts\"",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "the redo predicate scanned for the SUBSTRING CONTRACT_, so a build failure naming a CONTRACT_* symbol and contract_invalid's own relock both told the planner 'your change was correct, keep the same files' — the opposite of what those failures need",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/contract_redo.py",
+      "marker_substring": "def is_gate_redo_directive(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "every pipeline-authored AUTO-RETRY still showed the customer '🔄 Revising' — feedback they never sent, on a spec that from their side had not moved",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/contract_redo.py",
+      "marker_substring": "_PIPELINE_FEEDBACK_MARKERS",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "the C# changed-prefix licence armed on ANY added class attribute, so adding [Authorize]/[Produces] to a controller turned every untouched action into a producer fact — false facts that re-pin contracts and raise route_lock violations",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "def _route_attr_added(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "adding one fluent modifier line to an existing minimal-API chain marked the WHOLE statement added, so every untouched .MapX registration in it became a producer fact",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "PER-CALL added-ness",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "removing the TypeScript comment pre-filter made JSDoc `*` continuation lines live code — a documented route became a consumer fact, and an apostrophe in that prose desynced the quote scanner so a genuinely commented-out call below it went live too",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/typescript.py",
+      "marker_substring": "def _is_doc_continuation(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "bases_from_diff read every file of the diff, so a .spec.ts / .cy.ts fixture's mock apiUrl resolved a PRODUCTION call and route_lock raised a false double-prefix violation",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/base_url.py",
+      "marker_substring": "def _is_test_file(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "treating any leading `/` as 'never a class prefix' dropped the idiomatic [Route(\"/api/[controller]\")], so [HttpGet(\"{id}\")] under it emitted /api/Users and the {id} vanished into a false route_lock violation",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "def _refuses_class_prefix(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "MapMethods read only the new[] { \"GET\" } spelling, so a C# 12 collection expression and HttpMethods.* constants read as 'never registered' — a non-advisory endpoint_registered failure on a real registration",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "_MAP_VERB_TOKEN_RE",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "the HttpRequestMessage object initializer defaulted an UNREADABLE Method to GET, so new HttpMethod(\"PATCH\") became a positively wrong GET fact and HttpMethod.Parse(\"PATCH\") became the verb PARSE",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "def _init_verb(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "a comment-only, blank or #region line inside a C# fluent chain terminated the join, so the MapGroup prefix was lost on the registration below it",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/csharp.py",
+      "marker_substring": "a comment-only / blank / #region line does not END the chain",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "the TypeScript PRODUCER walk dropped comment-ONLY lines but never blanked block interiors, so a route inside /* */ passed endpoint_registered and finalized GREEN on a route nothing serves",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/typescript.py",
+      "marker_substring": "def _blank_producer_comments(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "base resolution handled only a literal, so `private baseUrl = environment.apiUrl` and `axios.create({ baseURL: environment.apiUrl })` — the dominant Angular/React shapes — left the base unknown and the doubled call shipped a GREEN 404",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/base_url.py",
+      "marker_substring": "def _resolve_aliases(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "a second Go `switch` on something other than r.Method kept feeding its case labels into the handler's verb set, fabricating a verb AND marking it CHECKED",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/go.py",
+      "marker_substring": "_GO_SWITCH_ANY_RE",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "the layers SPLIT on the double-prefix shape: route_lock said RED and burned two paid re-dos while finalize, STEP C and the contract status all said GREEN (paths_agree absorbs the doubled head), so the 404 shipped anyway",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/verifier.py",
+      "marker_substring": "def _record_double_prefix(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "double_prefix_violation had no conforming-sibling short-circuit (check_party does), so it ordered a rewrite of a call that already existed and the re-run's only available edit was an unrelated sibling",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/route_lock.py",
+      "marker_substring": "A CONFORMING sibling call in the same diff settles it",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "a DRF mixin-composed ViewSet lost every inherited route as soon as one action was overridden, so a correct producer got a route_lock violation and a CONTRACT_PRODUCER_MISSING redo",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/python.py",
+      "marker_substring": "def _mixin_in(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "http_method_names was ignored and @action sub-routes were never emitted, so a ModelViewSet restricted to GET reported a DELETE route it 405s and a contract on /items/{id}/activate read as never registered",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/python.py",
+      "marker_substring": "def _action_route(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "every DRF router's routes were emitted under the FIRST include()'s prefix, so a project with a v1 and a v2 router got a false RED on the v2 contract and a false GREEN on a v1 route that does not exist",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/python.py",
+      "marker_substring": "def _router_include_prefixes(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "a FAILED producer todo's REJECTED diff was collected at finalize and read as proof the endpoint was built — the whole chain went GREEN and the registry was poisoned with a route nothing serves",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/orchestration/finalize_contracts.py",
+      "marker_substring": "_REJECTED_MILESTONE_STATUSES",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "base_url.bases_from_workspace and roots_for had NO caller in any production path, so a consumer whose environment.ts is not in THIS todo's diff had an unknown API base and the doubled ${apiUrl}/api/x shipped a GREEN 404",
+      "date": "2026-09-06",
+      "pr": 461,
+      "file": "v2/contracts/registry.py",
+      "marker_substring": "def _consumer_kwargs(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "a failed contract-registry read was indistinguishable from 'no spec has ever produced this endpoint', so a DB outage became a blocking no_registered_producer ghost catch and the customer was told their endpoints were not built",
+      "date": "2026-09-07",
+      "pr": 461,
+      "file": "v2/contracts/registry_lookup.py",
+      "marker_substring": "def lookup_catch(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "the registry lookup matched paths by EXACT cmp-key while every other layer uses paths_agree, so a contract that passed finalize through prefix tolerance registered a path no later consumer could find — a false ghost",
+      "date": "2026-09-07",
+      "pr": 461,
+      "file": "v2/contracts/registry_lookup.py",
+      "marker_substring": "def agreeing_producer_rows(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "a net-new endpoint this spec verifiably BUILT was never registered because spec-gen had tagged it grounding=invented (no existing route matched), so every later consumer of that shipped endpoint was condemned as a ghost",
+      "date": "2026-09-07",
+      "pr": 461,
+      "file": "v2/contracts/verifier.py",
+      "marker_substring": "def _stamp_built_verified(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "STEP C's diff-vs-diff net pointed a CORRECT consumer at the producer's route even when the producer itself had already been flagged as diverging from the treaty — two contradictory directives in one result",
+      "date": "2026-09-07",
+      "pr": 461,
+      "file": "v2/contracts/contract_registry.py",
+      "marker_substring": "not _producer_diverged",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "a numeric-STRING todo_idx (\"0\") never equalled the integer loop index in the raw-dict party comparison, so the party bound NOBODY and every todo-scoped layer silently no-opped on a spec that looked enforced",
+      "date": "2026-09-07",
+      "pr": 461,
+      "file": "v2/contracts/feedforward.py",
+      "marker_substring": "def party_todo_idx(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "the unsolicited-test-todo strip re-indexed the todo list AFTER validation with no rebind, so every contract party, dag edge and coverage addressee kept its OLD position and bound the WRONG todo",
+      "date": "2026-09-07",
+      "pr": 461,
+      "file": "v2/agents/spec_generator.py",
+      "marker_substring": "rebind_after_compaction(parsed, kept_old, len(todos))",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "invented-endpoint repair picked variants[0] from unordered DB rows, so the same spec could ground to a different HTTP verb run to run",
+      "date": "2026-09-07",
+      "pr": 461,
+      "file": "v2/contracts/resolve.py",
+      "marker_substring": "variants = sorted(variants)",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "feedforward could re-pin contract A onto the endpoint contract B already declares, making two contracts share one route — a shape schema.validate_contracts rejects — after which the pair fight over it forever",
+      "date": "2026-09-07",
+      "pr": 461,
+      "file": "v2/contracts/feedforward.py",
+      "marker_substring": "def _taken_endpoints(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "the CONTRACT_INVALID escape hatch relocked contracts and re-planned committed parties with NO attempt budget — the one enforcement path that could escalate forever",
+      "date": "2026-09-07",
+      "pr": 461,
+      "file": "v2/contracts/contract_invalid.py",
+      "marker_substring": "contract_invalid_budget_exhausted",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "the zero-contract route pass told the customer 'Marked partial' while the spec was recorded completed: its catches never reached the honest-state gate, route_not_served was not an unbuilt reason, and a catch with no contract id was dropped",
+      "date": "2026-09-07",
+      "pr": 461,
+      "file": "v2/contracts/finalize_gate.py",
+      "marker_substring": "\"route_not_served\")",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "the atlas-routing coercion read the raw edit_project_ids key, which a validated (hardened) todo never has, so the atlas-grounded project correction silently did nothing at both post-validation call sites",
+      "date": "2026-09-07",
+      "pr": 461,
+      "file": "v2/contracts/rebind.py",
+      "marker_substring": "def set_todo_edit_ids(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "route_lock told a producer to 'change the route string to the required value verbatim' even when what it wrote was a DIFFERENT endpoint rather than a rename — deleting a route the customer asked for, and suppressing producer_completeness's correct ADD directive because route_lock returns first",
+      "date": "2026-09-07",
+      "pr": 461,
+      "file": "v2/contracts/route_lock.py",
+      "marker_substring": "\"unrelated\": bool(role == \"producer\"",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "the spec-first persist path passed per_project_analysis ALONE, dropping the model's dag edges and the degraded marker, so a degraded multi-project spec ran its cross-project todos in parallel with no ordering at all",
+      "date": "2026-09-07",
+      "pr": 461,
+      "file": "v2/contracts/persist_ids.py",
+      "marker_substring": "def analysis_with_extras(",
+      "guard_test": "tests/test_contract_audit_specgen_persist_ids.py"
+    },
+    {
+      "incident": "the finalize atlas lookup used `fresh or rows`, so ONE re-indexed sibling route dropped every 72h-old row — including the row proving this contract's route is served — and a correct no-diff producer flipped to 'promised but never built'",
+      "date": "2026-09-07",
+      "pr": 461,
+      "file": "v2/orchestration/finalize_contracts.py",
+      "marker_substring": "Evidence of PRESENCE is never discarded",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    },
+    {
+      "incident": "spec-gen stamped declared_endpoint and grounding=repaired on every contract it moved onto a real route, and NOTHING read either field — the promised audit of every rewrite did not exist",
+      "date": "2026-09-07",
+      "pr": 461,
+      "file": "v2/contracts/verifier.py",
+      "marker_substring": "def _record_grounding_rewrite(",
+      "guard_test": "tests/test_contract_enforcement_audit.py"
+    }
+  ]
+}

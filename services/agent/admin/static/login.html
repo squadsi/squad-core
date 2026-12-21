@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SquadCode — AI-Powered Code Fixes</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --card: #12121a;
+  --border: rgba(255,255,255,0.08);
+  --primary: #7c3aed;
+  --primary-light: #a78bfa;
+  --primary-glow: rgba(124,58,237,0.3);
+  --green: #10b981;
+  --text: #ffffff;
+  --text2: #a1a1aa;
+  --text3: #71717a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Hero */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 800px;
+  height: 800px;
+  background: radial-gradient(circle, var(--primary-glow) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.logo {
+  font-size: 48px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 16px;
+}
+
+.tagline {
+  font-size: 20px;
+  color: var(--text2);
+  max-width: 500px;
+  margin-bottom: 60px;
+}
+
+/* Plans */
+.plans {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 1100px;
+  margin-bottom: 40px;
+}
+
+.plan {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 32px;
+  width: 260px;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.3s;
+  position: relative;
+}
+
+.plan:hover {
+  border-color: var(--primary);
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+}
+
+.plan.selected {
+  border-color: var(--primary);
+  background: linear-gradient(135deg, rgba(124,58,237,0.1), rgba(99,102,241,0.05));
+}
+
+.plan.selected::after {
+  content: '✓';
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 24px;
+  height: 24px;
+  background: var(--primary);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.plan.popular::before {
+  content: 'MOST POPULAR';
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, var(--primary), #6366f1);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 20px;
+  letter-spacing: 0.05em;
+}
+
+.plan-name {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.plan-price {
+  font-size: 36px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.plan-price span {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text3);
+}
+
+.plan-desc {
+  font-size: 13px;
+  color: var(--text3);
+  margin-bottom: 24px;
+}
+
+.plan-features {
+  list-style: none;
+  font-size: 13px;
+  color: var(--text2);
+}
+
+.plan-features li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.plan-features li:last-child {
+  border-bottom: none;
+}
+
+.plan-features li::before {
+  content: '✓';
+  color: var(--green);
+  font-weight: 600;
+}
+
+/* CTA */
+.cta-section {
+  text-align: center;
+}
+
+.google-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  background: white;
+  color: #333;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 16px 32px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+
+.google-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(255,255,255,0.1);
+}
+
+.google-btn img {
+  width: 24px;
+  height: 24px;
+}
+
+.legal {
+  font-size: 12px;
+  color: var(--text3);
+  margin-top: 16px;
+}
+
+.legal a {
+  color: var(--text2);
+}
+
+/* Features */
+.features {
+  padding: 100px 20px;
+  background: linear-gradient(180deg, var(--bg) 0%, #0d0d14 100%);
+}
+
+.features-grid {
+  max-width: 1000px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 32px;
+}
+
+.feature {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+}
+
+.feature-icon {
+  font-size: 32px;
+  margin-bottom: 16px;
+}
+
+.feature h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.feature p {
+  font-size: 14px;
+  color: var(--text2);
+  line-height: 1.6;
+}
+
+/* Footer */
+.footer {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text3);
+  font-size: 13px;
+}
+
+/* MVP Banner */
+.mvp-banner {
+  background: linear-gradient(90deg, var(--primary), #6366f1);
+  color: white;
+  text-align: center;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .plans { flex-direction: column; align-items: center; }
+  .plan { width: 100%; max-width: 320px; }
+  .logo { font-size: 36px; }
+}
+</style>
+</head>
+<body>
+
+<div class="mvp-banner">
+  🚀 MVP Mode — All plans are free during beta!
+</div>
+
+<section class="hero">
+  <div class="logo">⚡ SquadCode</div>
+  <p class="tagline">AI-powered code fixes delivered through your favorite messaging app. Say goodbye to context switching.</p>
+
+  <div class="plans" id="plans">
+    <div class="plan" data-plan="free">
+      <div class="plan-name">Free</div>
+      <div class="plan-price">$0<span>/mo</span></div>
+      <div class="plan-desc">For trying out SquadCode</div>
+      <ul class="plan-features">
+        <li>1 repository</li>
+        <li>50 AI requests/month</li>
+        <li>Web channel only</li>
+        <li>7-day audit log</li>
+      </ul>
+    </div>
+
+    <div class="plan" data-plan="pro">
+      <div class="plan-name">Pro</div>
+      <div class="plan-price">$29<span>/mo</span></div>
+      <div class="plan-desc">For individual developers</div>
+      <ul class="plan-features">
+        <li>3 repositories</li>
+        <li>500 AI requests/month</li>
+        <li>All channels</li>
+        <li>Jira & Linear</li>
+        <li>30-day audit log</li>
+      </ul>
+    </div>
+
+    <div class="plan popular selected" data-plan="team">
+      <div class="plan-name">Team</div>
+      <div class="plan-price">$99<span>/mo</span></div>
+      <div class="plan-desc">For growing teams</div>
+      <ul class="plan-features">
+        <li>10 team members</li>
+        <li>10 repositories</li>
+        <li>2,000 AI requests/month</li>
+        <li>Workspaces & Roles</li>
+        <li>All integrations</li>
+        <li>90-day audit log</li>
+      </ul>
+    </div>
+
+    <div class="plan" data-plan="enterprise">
+      <div class="plan-name">Enterprise</div>
+      <div class="plan-price">Custom</div>
+      <div class="plan-desc">For large organizations</div>
+      <ul class="plan-features">
+        <li>Unlimited everything</li>
+        <li>SSO/SAML</li>
+        <li>99.9% SLA</li>
+        <li>Dedicated support</li>
+        <li>Custom integrations</li>
+        <li>1-year audit log</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="cta-section">
+    <a href="#" class="google-btn" id="googleBtn">
+      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
+      Continue with Google
+    </a>
+
+    <div style="margin-top:32px;padding-top:32px;border-top:1px solid var(--border)">
+      <p style="color:var(--text3);font-size:13px;margin-bottom:12px">Or sign in with admin token</p>
+      <form id="tokenForm" style="display:flex;gap:8px;justify-content:center;max-width:400px;margin:0 auto">
+        <input type="password" id="tokenInput" placeholder="Admin token"
+          style="flex:1;padding:12px 16px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:14px;outline:none">
+        <button type="submit"
+          style="padding:12px 24px;border-radius:10px;border:none;background:var(--primary);color:white;font-weight:600;cursor:pointer;font-size:14px">
+          Sign In
+        </button>
+      </form>
+      <p id="tokenError" style="color:#ef4444;font-size:13px;margin-top:8px;display:none">Invalid token</p>
+    </div>
+
+    <p class="legal" style="margin-top:24px">By signing up, you agree to our <a href="https://squad.example.com/terms">Terms</a> and <a href="https://squad.example.com/privacy">Privacy Policy</a></p>
+  </div>
+</section>
+
+<section class="features">
+  <div class="features-grid">
+    <div class="feature">
+      <div class="feature-icon">💬</div>
+      <h3>Chat-First Interface</h3>
+      <p>Use WhatsApp, Slack, Telegram, or Discord. Just describe what you need fixed — SquadCode handles the rest.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🤖</div>
+      <h3>AI-Powered Analysis</h3>
+      <p>Claude analyzes your codebase, understands context, and generates production-ready fixes with proper testing.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">✅</div>
+      <h3>Human Approval</h3>
+      <p>Every change goes through risk assessment. High-risk changes require your explicit approval before deployment.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🔄</div>
+      <h3>Automatic PRs</h3>
+      <p>Changes are submitted as pull requests with clear descriptions, diff previews, and rollback capability.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🔗</div>
+      <h3>Deep Integrations</h3>
+      <p>Connect Jira, Linear, Sentry, and GitHub. SquadCode can pick up issues automatically and fix them.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">📊</div>
+      <h3>ROI Dashboard</h3>
+      <p>Track time saved, issues resolved, and value delivered. Justify the investment with real numbers.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <p>© 2024 SquadCode. Built for developers who value their time.</p>
+</footer>
+
+<script>
+let selectedPlan = 'team';
+
+// Plan selection
+document.querySelectorAll('.plan').forEach(plan => {
+  plan.addEventListener('click', () => {
+    document.querySelectorAll('.plan').forEach(p => p.classList.remove('selected'));
+    plan.classList.add('selected');
+    selectedPlan = plan.dataset.plan;
+  });
+});
+
+// Google login
+document.getElementById('googleBtn').addEventListener('click', (e) => {
+  e.preventDefault();
+  window.location.href = `/auth/google?plan=${selectedPlan}`;
+});
+
+// Check if admin token exists in localStorage — auto-redirect
+const savedToken = localStorage.getItem('admin_token');
+if (savedToken) {
+  fetch('/api/workspaces', { headers: { 'x-admin-token': savedToken } })
+    .then(r => {
+      if (r.ok) {
+        document.cookie = `admin_token=${savedToken};path=/;max-age=${86400*7}`;
+        window.location.href = '/app';
+      } else {
+        localStorage.removeItem('admin_token');
+      }
+    });
+}
+
+// Token login
+document.getElementById('tokenForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const token = document.getElementById('tokenInput').value.trim();
+  if (!token) return;
+  try {
+    const res = await fetch('/api/workspaces', { headers: { 'x-admin-token': token } });
+    if (res.ok) {
+      localStorage.setItem('admin_token', token);
+      document.cookie = `admin_token=${token};path=/;max-age=${86400*7}`;
+      window.location.href = '/app';
+    } else {
+      document.getElementById('tokenError').style.display = 'block';
+    }
+  } catch {
+    document.getElementById('tokenError').style.display = 'block';
+  }
+});
+
+// Check if already logged in
+fetch('/auth/me', { credentials: 'include' })
+  .then(r => r.json())
+  .then(data => {
+    if (data.authenticated) {
+      if (data.tenant.status === 'onboarding') {
+        window.location.href = '/onboarding';
+      } else {
+        window.location.href = '/app';
+      }
+    }
+  });
+</script>
+</body>
+</html>

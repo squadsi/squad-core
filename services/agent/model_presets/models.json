@@ -1,0 +1,116 @@
+{
+  "_comment": "Per-model capabilities squad-core relies on. tools = native tool/function calling; json_mode = response_format JSON; context_tokens / max_output_tokens from the vendor model card (source + verified date). null = not verified here — check the vendor card before relying on it.",
+  "version": 1,
+  "models": {
+    "deepseek_direct/deepseek-v4-flash": {
+      "provider_id": "deepseek_direct",
+      "model": "deepseek-v4-flash",
+      "tools": true,
+      "json_mode": true,
+      "vision": false,
+      "context_tokens": 1000000,
+      "max_output_tokens": 384000,
+      "source": "api-docs.deepseek.com/quick_start/pricing (verified 2026-05-26, contracts/model_limits.py)"
+    },
+    "deepseek_direct/deepseek-v4-pro": {
+      "provider_id": "deepseek_direct",
+      "model": "deepseek-v4-pro",
+      "tools": true,
+      "json_mode": true,
+      "vision": false,
+      "context_tokens": 1000000,
+      "max_output_tokens": 384000,
+      "source": "api-docs.deepseek.com/quick_start/pricing (verified 2026-05-26)"
+    },
+    "moonshot_direct/kimi-k2.7-code": {
+      "provider_id": "moonshot_direct",
+      "model": "kimi-k2.7-code",
+      "tools": true,
+      "json_mode": true,
+      "vision": false,
+      "context_tokens": 262144,
+      "max_output_tokens": 128000,
+      "source": "Moonshot /models + max_tokens probe (2026-06-13)"
+    },
+    "zhipu_direct/glm-5.1": {
+      "provider_id": "zhipu_direct",
+      "model": "glm-5.1",
+      "tools": true,
+      "json_mode": true,
+      "vision": false,
+      "context_tokens": null,
+      "max_output_tokens": 128000,
+      "source": "Z.AI model card (output cap); context not verified here"
+    },
+    "zhipu_direct/glm-4.5-air": {
+      "provider_id": "zhipu_direct",
+      "model": "glm-4.5-air",
+      "tools": true,
+      "json_mode": true,
+      "vision": false,
+      "context_tokens": null,
+      "max_output_tokens": null,
+      "source": "not verified here — check docs.z.ai"
+    },
+    "anthropic_api/claude-opus-5-5": {
+      "provider_id": "anthropic_api",
+      "model": "claude-opus-5-5",
+      "tools": true,
+      "json_mode": false,
+      "vision": true,
+      "context_tokens": 1000000,
+      "max_output_tokens": 128000,
+      "source": "Anthropic models overview (verified 2026-10-27); JSON via tool schema, not response_format"
+    },
+    "anthropic_api/claude-sonnet-5-5": {
+      "provider_id": "anthropic_api",
+      "model": "claude-sonnet-5-5",
+      "tools": true,
+      "json_mode": false,
+      "vision": true,
+      "context_tokens": 1000000,
+      "max_output_tokens": 128000,
+      "source": "Anthropic models overview (verified 2026-10-27)"
+    },
+    "anthropic_api/claude-haiku-5-5": {
+      "provider_id": "anthropic_api",
+      "model": "claude-haiku-5-5",
+      "tools": true,
+      "json_mode": false,
+      "vision": true,
+      "context_tokens": 1000000,
+      "max_output_tokens": 128000,
+      "source": "Anthropic models overview (verified 2026-10-27)"
+    },
+    "xai_direct/grok-4.5": {
+      "provider_id": "xai_direct",
+      "model": "grok-4.5",
+      "tools": true,
+      "json_mode": true,
+      "vision": false,
+      "context_tokens": 500000,
+      "max_output_tokens": null,
+      "source": "docs.x.ai (verified 2026-07-09)"
+    },
+    "local_openai/qwen3-coder:30b": {
+      "provider_id": "local_openai",
+      "model": "qwen3-coder:30b",
+      "tools": true,
+      "json_mode": true,
+      "vision": false,
+      "context_tokens": null,
+      "max_output_tokens": 16000,
+      "source": "Ollama tag; context depends on your num_ctx (set >= 65536 for planning)"
+    },
+    "local_openai/qwen3:8b": {
+      "provider_id": "local_openai",
+      "model": "qwen3:8b",
+      "tools": true,
+      "json_mode": true,
+      "vision": false,
+      "context_tokens": null,
+      "max_output_tokens": 8000,
+      "source": "Ollama tag; context depends on your num_ctx"
+    }
+  }
+}

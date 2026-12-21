@@ -1,0 +1,73 @@
+# CLA Assistant Lite — asks every new contributor to sign CLA.md (Part A) once, on their first PR.
+# Signatures are stored in the repository itself: signatures/version1/cla.json on the
+# `cla-signatures` branch (created by the first run if it is missing; keep it unprotected).
+#
+# Secrets / variables (all optional):
+#   GITHUB_TOKEN                 — built-in; enough when signatures live in this repository.
+#   secrets.PERSONAL_ACCESS_TOKEN — only if you move signatures to another repo/organization
+#                                  (remote-organization-name / remote-repository-name below).
+#   vars.CLA_ENFORCE = 'true'    — run the check while the repository is still private.
+#                                  Public repositories are always checked.
+#   vars.CLA_ALLOWLIST           — comma-separated logins that never need to sign: set it to the
+#                                  maintainers' / owner's own logins (bots are built in).
+# While the repo is private and CLA_ENFORCE is unset the job is skipped (never red), and the
+# bots (plus CLA_ALLOWLIST) are allowlisted, so the workflow cannot fail for lack of secrets.
+name: cla
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, closed, synchronize, reopened]
+
+permissions:
+  actions: write
+  contents: write # commits signatures to the cla-signatures branch
+  pull-requests: write
+  statuses: write
+
+concurrency:
+  group: cla-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  cla:
+    name: CLA signed
+    if: >-
+      (github.event.repository.private == false || vars.CLA_ENFORCE == 'true') &&
+      (github.event_name == 'pull_request_target' ||
+       (github.event.issue.pull_request &&
+        (github.event.comment.body == 'recheck' ||
+         github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # No checkout of PR code (pull_request_target): this job only reads/writes signatures.
+      - name: Ensure the signatures branch exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          if gh api "repos/$REPO/branches/cla-signatures" --silent 2>/dev/null; then exit 0; fi
+          dir="$RUNNER_TEMP/cla-signatures"; mkdir -p "$dir" && cd "$dir"
+          git init -q -b cla-signatures
+          printf '# CLA signatures\n\nWritten by .github/workflows/cla.yml (CLA Assistant Lite). Do not edit by hand.\n' > README.md
+          git add README.md
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'cla: signatures branch'
+          git push -q "https://x-access-token:$GH_TOKEN@github.com/$REPO.git" HEAD:refs/heads/cla-signatures
+      - name: CLA Assistant Lite
+        uses: contributor-assistant/github-action@ca4a40a7d1004f18d9960b404b97e5f30a505a08 # v2.6.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PERSONAL_ACCESS_TOKEN: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
+        with:
+          path-to-document: https://github.com/${{ github.repository }}/blob/main/CLA.md
+          path-to-signatures: signatures/version1/cla.json
+          branch: cla-signatures
+          allowlist: dependabot[bot],github-actions[bot],renovate[bot],bot*${{ vars.CLA_ALLOWLIST && format(',{0}', vars.CLA_ALLOWLIST) || '' }}
+          custom-notsigned-prcomment: >-
+            Thanks for your contribution! Before we can merge it, please read the
+            [squad-core Contributor License Agreement](https://github.com/${{ github.repository }}/blob/main/CLA.md)
+            and sign it by replying with the sentence below. Contributing for a company? Your
+            company also signs Part B of the same document.
+          lock-pullrequest-aftermerge: false

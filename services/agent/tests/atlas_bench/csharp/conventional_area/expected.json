@@ -1,0 +1,28 @@
+{
+ "routes": [
+  [
+   "ANY",
+   "home/index/{id?}"
+  ],
+  [
+   "ANY",
+   "home/about/{id?}"
+  ],
+  [
+   "POST",
+   "home/contact/{id?}"
+  ],
+  [
+   "GET",
+   "sitemap.xml"
+  ],
+  [
+   "ANY",
+   "admin/dashboard/index/{id?}"
+  ],
+  [
+   "ANY",
+   "admin/dashboard/stats/{id?}"
+  ]
+ ]
+}

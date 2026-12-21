@@ -1,0 +1,76 @@
+---
+title: Builder & security
+description: How builds and tests are isolated, what is not isolated by default, and the Docker options.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+The **builder** (`services/builder`, compose service `builder`, profile `builder`) is the only place
+where code from a repository runs: installs, builds, tests and linters go to `POST /run`. It is
+built locally from `services/builder/Dockerfile`; nothing is pulled from a private registry.
+
+## What isolates a run
+
+| Layer | What it does |
+|---|---|
+| Container | separate filesystem and process namespace; only the `workspaces` volume is shared with the agent |
+| Path clamp | `cwd` (and Dockerfile paths) must resolve inside `WORKSPACES_ROOT` |
+| Demoted user | the server is root, but every `/run` child runs as uid `runner` with **no supplementary groups** — not in `docker`, cannot read a Docker socket even if one is mounted |
+| Allow-listed env | children get a fixed environment; `SQ_BUILDER_TOKEN`, `AWS_*` and other server secrets never reach them |
+| Limits | timeouts kill the whole process group; output capped, secret-shaped strings redacted; concurrency + memory admission; `ulimit core 0` |
+| Auth | every endpoint except `/healthz` needs `Authorization: Bearer <SQ_BUILDER_TOKEN>`; with no token the builder **fails closed** (401) unless `SQ_ALLOW_UNSAFE_BUILDER=true` (local testing only) |
+
+## Not isolated by default
+
+- **Network egress** — package installs need it. Put the builder on an egress-filtered network if
+  your policy requires.
+- **CPU / RAM** beyond Docker's defaults — set `deploy.resources.limits` on the service.
+- **The kernel** — a container escape is a kernel bug away. See gVisor / Sysbox below.
+
+## Docker inside the builder (opt-in)
+
+Running tests needs no Docker. Building **preview images** does. Pick one; the default is **none**.
+
+| Option | File | Security | Cost |
+|---|---|---|---|
+| **None** (default) | — | no Docker daemon reachable | no preview images |
+| **Rootless DinD sidecar** (recommended) | `docker-compose.builder-dind.yml` | separate daemon as uid 1000 in a sidecar; host socket never mounted; `privileged` can be dropped with Sysbox (`DIND_RUNTIME=sysbox-runc`) | own image cache, ~200 MB RAM |
+| **Host Docker socket** | `docker-compose.builder-docker.yml` | `/var/run/docker.sock` is **root-equivalent on the host**; only the server uses it, children are demoted | shares the host cache (fastest) |
+
+```bash
+# rootless sidecar
+docker compose -f docker-compose.yml -f docker-compose.builder-dind.yml --profile builder up -d
+# host socket (understand the risk first)
+docker compose -f docker-compose.yml -f docker-compose.builder-docker.yml --profile builder up -d
+```
+
+<Aside type="danger">
+Mounting the host Docker socket gives anything that can talk to it root on the host. Use it only on
+a single-purpose machine you trust.
+</Aside>
+
+**Podman:** run with `podman compose` and mount the rootless Podman socket
+(`$XDG_RUNTIME_DIR/podman/podman.sock`) the way the host-socket file mounts `docker.sock` — a rootless
+Podman socket is equivalent to your user, not root. **gVisor:** set `runtime: runsc` on the builder
+for a user-space kernel (slower I/O; DinD does not work under gVisor).
+
+## Claude Code CLI
+
+Not in the image. The single-agent executor needs it:
+`--build-arg INSTALL_CLAUDE_CODE=1` (Anthropic commercial terms apply). It then runs as a demoted
+`/run` child with no cloud credentials.
+
+## Hardening checklist
+
+- [ ] All four secrets set and different (`ADMIN_WEB_TOKEN`, `ADMIN_JWT_SECRET`, `POSTGRES_PASSWORD`, `SQ_BUILDER_TOKEN`).
+- [ ] Ports stay on `127.0.0.1`; a TLS reverse proxy in front of anything exposed.
+- [ ] GitHub App limited to the repositories Squad should touch.
+- [ ] No host Docker socket unless you need preview images.
+- [ ] Builder on an egress-filtered network if required by policy.
+- [ ] Regular [backups](/guides/self-hosting/#backup--restore).
+
+## Proving it
+
+`scripts/ci/builder_smoke.sh` builds the image and runs a real build + test through `POST /run`,
+checking: 401 without a token, build + pytest green, demoted uid without the docker group, no token
+in the child environment, `cwd` clamp, no `docker.sock`, and the timeout kill.

@@ -1,0 +1,52 @@
+---
+title: Projeler ve çoklu depo
+description: Depoları bir projede gruplayın, tek bir istekle hepsi üzerinde çalışın ve aralarındaki sözleşmeleri senkron tutun.
+---
+
+**Proje**, birlikte değişen depolardan oluşan adlandırılmış bir gruptur — örneğin bir API ve onu çağıran
+web uygulaması. İstekler bir proje kapsamında yapılır (CLI'da `--repos my-api` ya da Admin UI sohbetindeki depo
+seçici).
+
+## Proje kaydetme
+
+Admin UI → **Projects** → *Add* ya da API:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/projects \
+  -H "X-Admin-Token: $ADMIN_WEB_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name": "shop", "repos": {"api": "acme/shop-api", "web": "acme/shop-web"}, "workspace_id": "default"}'
+```
+
+`repos`, kısa bir rol adını git sunucunuzdaki `owner/repo` ile eşler. Adlar her çalışma alanında benzersizdir
+ve bir depo yalnızca bir projeye aittir.
+
+## Tek istek, birden çok depo
+
+Şartname, hangi projelerin **düzenlendiğini** ve hangilerinin yalnızca **referans alındığını** (bağlam için okunduğunu) belirtir.
+Depolar arasındaki yapılacaklar bir bağımlılık grafiğine göre sıralanır — bir uç noktanın üreticisi, tüketicisinden
+önce gelir — ve düzenlenen her depo kendi dalını ve çekme isteğini alır.
+
+```mermaid
+flowchart LR
+  R[Request:<br/>add discount codes] --> S[Spec]
+  S --> T1[todo 1 · api<br/>POST /discounts]
+  S --> T2[todo 2 · web<br/>call POST /discounts]
+  T1 -->|contract| T2
+  T1 --> P1[PR · shop-api]
+  T2 --> P2[PR · shop-web]
+```
+
+## Sözleşme kontrolü
+
+Bir yapılacak bir arayüz **ürettiğinde** (genellikle bir HTTP uç noktası) ve bir başkası onu **tükettiğinde**,
+şartname dilden bağımsız bir **sözleşme** kaydeder: metot, yol, kimlik doğrulama, istek ve yanıt biçimleri.
+Sonraki her katman bunu okur:
+
+- planlayıcı, sözleşmeyi her iki yapılacağa da enjekte eder;
+- commit anındaki kontroller kodu sözleşmeyle karşılaştırır (dile özel bağdaştırıcılar: TypeScript, C#,
+  Python, Dart …);
+- son bir yapılacaklar arası doğrulayıcı, üretici ve tüketiciyi birlikte kontrol eder.
+
+Aralarında sapma olursa squad-core **neyin** farklı olduğunu, **nerede** olduğunu ve **ne yapılması gerektiğini** söyler — adım notunda,
+son özette, PR yorumunda ve kırmızı bir kontrolde. Sapma bırakan bir adım
+*⚠️ dikkat gerektiriyor* olarak işaretlenir (asla ✅ değil) ve ilgili her PR "henüz birleştirmeyin" etiketiyle işaretlenir.

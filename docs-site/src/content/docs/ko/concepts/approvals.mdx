@@ -1,0 +1,46 @@
+---
+title: 승인과 카드
+description: squad-core가 모든 채널에서 계획 승인, 질문, 옵션 카드로 결정을 요청하는 방식입니다.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+squad-core는 사람이 내려야 할 결정을 대신 내리지 않습니다. 결정이 필요할 때마다 **카드**를 보냅니다.
+
+## 계획 카드
+
+```text
+Here's my plan for: Add a GET /health endpoint that returns {"ok": true}
+🎯 Will change: demo-api (demo/api)
+  1. 🛠️ Add GET /health — Done when: GET /health returns 200 {"ok": true}
+✅ Looks good — go / 📝 Tweak something / ❌ Cancel
+```
+
+| 응답 | 결과 |
+|---|---|
+| ✅ *Looks good — go*(좋습니다, 진행) | 스펙이 승인되고 실행이 시작됩니다 |
+| 📝 *Tweak something*(일부 수정) + 변경 내용 | 계획이 수정되어 다시 전송됩니다 |
+| ❌ *Cancel*(취소) | 요청이 종료되며, 아무것도 작성되지 않았습니다 |
+
+## 질문과 옵션 카드
+
+계획을 안전하게 작성할 수 없을 때 squad-core는 근거에 기반한 질문을 한 번에 **하나씩** 합니다. 옵션이 있는
+카드에는 `action_id`와 `options` 목록(`key` + `label`)이 포함됩니다.
+
+## 각 화면에서 카드를 표시하는 방식
+
+| 화면 | 응답 방법 |
+|---|---|
+| CLI(`bin/squad`) | `[Y]` = 기본 옵션, `n` = 거부 / 취소, `e` = 편집(변경 내용 입력), 또는 옵션 번호 |
+| Admin UI → Chat & Outbox | 버튼(`POST /api/chat/click`) 또는 일반 답장 ✅ / 📝 / ❌ |
+| 채팅 애드온 | 플랫폼이 지원하는 경우 어댑터의 `present_card` 훅이 네이티브 버튼을 렌더링합니다 |
+
+<Aside type="tip">
+`bin/squad run … --yes`는 모든 카드에 기본 옵션으로 응답합니다. 스크립트 실행과 CI에 유용합니다.
+</Aside>
+
+## 자동 승인(기본적으로 꺼짐)
+
+원하는 팀을 위해 제한된 시간 창 방식의 자동 승인 기능이 있습니다. 대기 중인 게이트에 시간 창 안에 아무도 응답하지 않으면
+스윕이 이를 승인하고 **그 사실을 알립니다**("auto-approved after X min — say 'cancel' to
+undo", 즉 X분 후 자동 승인됨 — 되돌리려면 'cancel'이라고 말하십시오). 이 기능은 기본적으로 **비활성화**되어 있으며, 운영자가 명시적으로 켜야 합니다.

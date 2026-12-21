@@ -1,0 +1,52 @@
+{
+  "atlas": {
+    "proj_x": [
+      [
+        "GET",
+        "/api/invoices"
+      ]
+    ]
+  },
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "GET",
+      "path": "/api/streaks"
+    },
+    "id": "ext_py_generic_base_unbound",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "MATCH",
+  "id": "ext_py_generic_base_unbound",
+  "kind": "",
+  "note": "",
+  "partial": {},
+  "projects": [
+    {
+      "id": "proj_prod",
+      "name": "engagement"
+    },
+    {
+      "id": "proj_cons",
+      "name": "bot"
+    },
+    {
+      "id": "proj_x",
+      "name": "billing"
+    }
+  ],
+  "stack": "python-consumer"
+}

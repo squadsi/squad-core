@@ -1,0 +1,18 @@
+---
+title: 단일 테넌트 모델
+description: 하나의 설치, 하나의 조직 — 데이터, 사람, 프로젝트 측면에서 이것이 의미하는 바를 설명합니다.
+---
+
+하나의 squad-core 설치는 **하나의 조직**을 지원합니다. 모든 데이터는 마이그레이션이 생성하는 단일 워크스페이스인
+`tenant_default`에 저장됩니다.
+
+- **운영자**는 Squad를 운영하는 사람입니다. 첫 번째 운영자(부팅 시 `SQ_OPERATOR_EMAIL`, 또는
+  `bin/squad admin create --email …`)가 워크스페이스를 소유하며, 계획을 승인하고 질문에 답하고
+  모든 프로젝트를 볼 수 있습니다.
+- **관리자 접근**은 정적 `ADMIN_WEB_TOKEN`, 범위가 지정되고 폐기 가능한 토큰
+  (`python -m tools.first_run admin-token --name me` — 해시만 저장됨), 또는 `SQ_SUPER_ADMIN_EMAILS`에
+  나열된 OAuth 최고 관리자(기본값 없음)로 이루어집니다.
+- **팀 간 격리** = 별도의 설치입니다. 각 설치는 자체 데이터베이스, 키, 빌더를 가집니다.
+
+데이터베이스는 멀티 테넌트 컬럼(`tenant_id`)과 행 수준 보안 정책을 그대로 유지하므로, 데이터는
+호스팅 제품과 호환됩니다. 단지 값이 항상 `tenant_default`(`SQ_DEFAULT_TENANT_ID`)일 뿐입니다.

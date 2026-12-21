@@ -1,0 +1,75 @@
+---
+title: CLI リファレンス
+description: bin/squad — ターミナルから稼働中の squad-core と対話するクライアント — とサーバー側の管理ツール。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`bin/squad` は、稼働中の squad-core 用のターミナルクライアントです。必要なのは Python 3（標準ライブラリ）のみで、組み込みの `web` チャネルを通じて `/api/chat/*` 経由で API と通信します。これは Admin UI → **Chat & Outbox** に表示される会話と同じものです。
+
+## グローバル
+
+```text
+squad [--no-color] {admin,whoami,chat,run} ...
+```
+
+| オプション／変数 | 意味 |
+|---|---|
+| `--no-color` | プレーンな出力。`NO_COLOR` が設定されている場合や出力先がターミナルでない場合も色はオフになります |
+| `SQUAD_URL` | API のベース URL。デフォルトは `http://127.0.0.1:8000` |
+| `SQUAD_TOKEN` | 管理者トークン（`ADMIN_WEB_TOKEN` またはサービストークン）。`~/.config/squad/token` からも読み込まれます |
+| `SQUAD_OPERATOR` | オペレーターが複数いる場合のオペレーターのメールアドレス（任意） |
+| `NO_COLOR` | 任意の値を設定すると色がオフになります |
+
+## `squad run`
+
+タスクを 1 つ送信し、その進行（ステージ、承認、PR のリンク）を追跡します。
+
+```bash
+squad run "<task>" [--repos a,b] [--wait 600] [--yes]
+```
+
+| フラグ | デフォルト | 意味 |
+|---|---|---|
+| `task` | — | 自然言語で書いたリクエスト |
+| `--repos` | なし | リクエストの範囲を限定するプロジェクト名／リポジトリ名（カンマ区切り） |
+| `--wait` | `600` | 戻るまでに追跡する秒数 |
+| `--yes` | オフ | すべてのカードに主要な選択肢で回答します（スクリプト、CI 向け） |
+
+カードには `[Y]`（主要な選択肢）、`n`（却下／キャンセル）、`e`（編集 — 変更内容を入力）、または選択肢の番号で回答します。プルリクエストのリンクは出現するたびに表示され（`🔀 PR: …`）、最後にまとめて表示されます。
+
+## `squad chat`
+
+Squad との対話型チャットです。`Ctrl-D` で終了します。カードへの回答方法は `run` と同じです。
+
+## `squad admin create`
+
+```bash
+squad admin create --email you@example.com [--name "You"]
+```
+
+最初のオペレーター（ワークスペースのオーナー）を作成します。冪等です。既存のオペレーターがいる場合はそれが報告され、重複して作成されることはありません。`.env` の `SQ_OPERATOR_EMAIL` と同等です。
+
+## `squad whoami`
+
+トークンが代理するオペレーター（メールアドレス、ユーザー ID、ロール、会話）を JSON で出力します。
+
+## サーバー側ツール
+
+これらはエージェントコンテナの**内部**で実行します：`docker compose exec agent python -m <tool> …`
+
+| コマンド | 役割 |
+|---|---|
+| `tools.first_run check` | 設定が残っている項目を表示します。終了コード 0 = 必要なすべてのステージが使用可能 |
+| `tools.first_run preset list` · `show NAME` · `apply NAME` | [モデルプリセット](/ja/models/presets/) |
+| `tools.first_run use-model --provider P --model M [--stages all]` | ステージを 1 つのモデルに向けます |
+| `tools.first_run admin-token [--name N] [--scope read\|super_admin\|webhook] [--expires-days D]` | スコープ付きで失効可能なトークンを作成します（保存されるのはハッシュのみ） |
+| `tools.first_run operator --email E [--name N]` | オペレーターを作成します（`squad admin create` と同じ） |
+| `tools.first_run github-install [--installation-id N]` | GitHub App のインストール一覧を表示します。id を指定するとワークスペースに紐付けます |
+| `tools.embeddings status` | 設定されたベクトルサイズ、カラムのサイズ、モデルの実際のサイズ、埋め込み済みの行数 |
+| `tools.embeddings reindex [--dim N] [--project P] [--limit N] [--dry-run]` | ベクトルカラムのサイズを変更し、再埋め込みします（[Atlas](/ja/guides/atlas/)） |
+| `tools.telemetry status\|preview\|enable\|disable\|send-now` | [テレメトリー](/ja/guides/telemetry/)の制御と、送信されるペイロードそのもの |
+
+<Aside type="tip">
+`docs-site/scripts/docs-check.mjs` は、このページのすべてのコマンドとフラグがコード内に存在することを CI で検証します。
+</Aside>

@@ -1,0 +1,72 @@
+{
+  "atlas": {
+    "proj_prod": [
+      [
+        "GET",
+        "v2/websites"
+      ],
+      [
+        "DELETE",
+        "v2/website/{noteId}"
+      ],
+      [
+        "POST",
+        "api/scorm/runtime/terminate"
+      ],
+      [
+        "GET",
+        "api/scorm/reports/course/{courseId}/stats"
+      ],
+      [
+        "GET",
+        "v2/socials"
+      ],
+      [
+        "GET",
+        "/v1/courses"
+      ],
+      [
+        "GET",
+        "/v1/mylecturevideo"
+      ]
+    ]
+  },
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "POST",
+      "path": "/v1/mylecturecontents"
+    },
+    "id": "ext_cs_route_beyond_atlas_absent",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "DRIFT",
+  "id": "ext_cs_route_beyond_atlas_absent",
+  "kind": "missing_endpoint",
+  "note": "twin: the producer checkout is scanned and the atlas both miss POST /v1/mylecturecontents -> never built.",
+  "partial": {},
+  "projects": [
+    {
+      "id": "proj_prod",
+      "name": "Backend v1"
+    },
+    {
+      "id": "proj_cons",
+      "name": "Student Portal"
+    }
+  ],
+  "stack": "dotnet"
+}

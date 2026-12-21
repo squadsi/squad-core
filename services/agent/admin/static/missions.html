@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SquadCode — Mission Control</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+:root {
+
+  --bg:#0f1117; --s1:#16171f; --s2:#1c1d28; --card:#1a1b26;
+  --b0:rgba(255,255,255,0.06); --b1:rgba(255,255,255,0.10); --b2:rgba(255,255,255,0.18);
+  --v:#7c3aed; --vi:#7c3aed; --vl:var(--purple);
+  --vg:linear-gradient(135deg,#7c3aed,#7c3aed);
+  --vglow:rgba(124,58,237,.35);
+  --green:#10b981; --red:#ef4444; --yellow:#f59e0b;
+  --blue:#3b82f6; --purple:var(--purple); --cyan:#06b6d4; --orange:#f97316;
+  --t1:#ffffff; --t2:#a1a1aa; --t3:#71717a; --t4:#3f3f46;
+
+  --mono:'JetBrains Mono','Fira Code',monospace;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html,body { height:100%; overflow:hidden; }
+body {
+  background:#0f1117; color:var(--t1);
+  font-family:'Inter',system-ui,sans-serif; font-size:14px;
+  -webkit-font-smoothing:antialiased;
+}
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.08); border-radius:2px; }
+
+/* ── Auth ── */
+#auth-screen {
+  display:flex; align-items:center; justify-content:center;
+  height:100vh; flex-direction:column; gap:14px;
+  background:radial-gradient(ellipse 60% 50% at 50% 0%, rgba(124,58,237,0.1) 0%, transparent 70%);
+}
+#auth-screen h2 { font-size:20px; font-weight:700; letter-spacing:-.02em; }
+#auth-screen p  { font-size:12px; color:var(--t2); }
+#auth-form { display:flex; gap:8px; }
+#auth-form input {
+  background:#1a1b26; border:1px solid var(--b0); color:var(--t1);
+  padding:10px 16px; border-radius:9px; font-size:14px; width:270px; outline:none;
+  transition:border-color .2s; font-family:'Inter',sans-serif;
+}
+#auth-form input:focus { border-color:var(--vi); box-shadow:0 0 0 3px rgba(124,58,237,.25); }
+#auth-form button {
+  background:var(--vg); color:#fff; box-shadow:0 2px 14px var(--vglow); border:none; padding:10px 22px;
+  border-radius:9px; cursor:pointer; font-size:14px; font-weight:600;
+  transition:all .15s; font-family:'Inter',sans-serif;
+}
+#auth-form button:hover { background:var(--vl); box-shadow:0 0 20px rgba(124,58,237,.25); }
+#auth-error { color:var(--red); font-size:12px; display:none; }
+
+/* ── App ── */
+#app { display:none; height:100vh; flex-direction:column; }
+
+/* ── Topbar ── */
+.topbar {
+  height:48px; background:rgba(9,9,26,0.9); border-bottom:1px solid var(--b0);
+  display:flex; align-items:center; padding:0 20px; gap:12px; flex-shrink:0;
+  backdrop-filter:blur(20px);
+}
+.topbar-logo { font-size:14px; font-weight:700; }
+.topbar-logo .sq { color:var(--vl); }
+.topbar-logo .pg { color:var(--t2); font-weight:400; margin-left:4px; font-size:13px; }
+.ws-pill {
+  display:flex; align-items:center; gap:5px; font-size:11px; font-weight:600;
+  letter-spacing:.06em; padding:4px 12px; border-radius:20px;
+  border:1px solid var(--b0); color:var(--dim); transition:all .3s;
+}
+.ws-pill.live   { color:var(--green); border-color:rgba(52,211,153,0.3); background:rgba(52,211,153,0.07); }
+.ws-pill.offline{ color:var(--red);   border-color:rgba(248,113,113,0.3); background:rgba(248,113,113,0.07); }
+.ws-dot { width:6px; height:6px; border-radius:50%; background:currentColor; flex-shrink:0; }
+.ws-pill.live .ws-dot { box-shadow:0 0 6px var(--green); animation:blink 1.5s infinite; }
+.topbar-right { margin-left:auto; display:flex; align-items:center; gap:12px; }
+.back-link { font-size:12px; color:var(--t2); text-decoration:none; padding:5px 12px; border:1px solid var(--b0); border-radius:7px; transition:all .15s; font-weight:500; }
+.back-link:hover { color:var(--vl); border-color:rgba(124,58,237,0.3); }
+
+/* ── Split ── */
+.split { flex:1; display:flex; overflow:hidden; }
+
+/* ── LEFT: Mission list ── */
+.mission-list {
+  width:300px; flex-shrink:0; background:#16171f;
+  border-right:1px solid var(--b0); display:flex; flex-direction:column;
+}
+.list-header { padding:16px 16px 12px; border-bottom:1px solid var(--b0); flex-shrink:0; }
+.list-header h3 { font-size:11px; font-weight:700; letter-spacing:.1em; color:var(--t2); text-transform:uppercase; }
+.list-header .counts { font-size:12px; color:var(--dim); margin-top:4px; }
+.list-scroll { flex:1; overflow-y:auto; padding:8px; }
+
+/* ── Mission item ── */
+.mission-item {
+  padding:12px 14px; border-radius:10px; cursor:pointer; margin-bottom:3px;
+  border:1px solid transparent; transition:all .15s;
+}
+.mission-item:hover   { background:rgba(255,255,255,0.04); }
+.mission-item.selected{ background:rgba(124,58,237,0.1); border-color:rgba(124,58,237,0.25); }
+.mission-item.running { border-color:rgba(52,211,153,0.15); }
+
+.mi-top { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.mi-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.mi-dot.running { background:var(--green); box-shadow:0 0 8px var(--green); animation:blink 1.2s infinite; }
+.mi-dot.done    { background:var(--cyan); }
+.mi-dot.failed  { background:var(--red); }
+.mi-dot.pending { background:var(--yellow); }
+.mi-project { font-size:13px; font-weight:600; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:-.01em; }
+.mi-time { font-size:10px; color:var(--dim); flex-shrink:0; }
+.mi-task { font-size:12px; color:var(--t2); line-height:1.4; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+.mi-action { font-family:var(--mono); font-size:10px; color:var(--yellow); margin-top:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; opacity:.8; }
+.mi-progress { height:2px; background:rgba(255,255,255,0.06); border-radius:1px; margin-top:8px; }
+.mi-progress-fill { height:100%; border-radius:1px; transition:width .4s; }
+
+/* ── RIGHT: Editor ── */
+.editor-pane { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+.editor-empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--dim); gap:12px; }
+.editor-empty .icon { font-size:44px; opacity:.15; }
+.editor-empty p { font-size:13px; color:var(--t2); }
+
+/* ── Editor topbar ── */
+.editor-topbar {
+  height:44px; background:#16171f; border-bottom:1px solid var(--b0);
+  display:flex; align-items:center; padding:0 18px; gap:14px; flex-shrink:0;
+}
+.editor-breadcrumb { font-family:var(--mono); font-size:12px; color:var(--t2); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.editor-breadcrumb .hl { color:var(--t1); }
+.editor-status { display:flex; align-items:center; gap:8px; }
+.status-badge { font-size:10px; font-weight:700; letter-spacing:.08em; padding:3px 9px; border-radius:20px; text-transform:uppercase; }
+.progress-mini { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--dim); }
+.progress-mini-bar { width:64px; height:3px; background:rgba(255,255,255,0.07); border-radius:2px; }
+.progress-mini-fill { height:100%; border-radius:2px; transition:width .4s; }
+
+/* ── Editor body ── */
+.editor-body { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+.file-viewer { flex:1; overflow-y:auto; background:#0f1117; padding:16px 0; font-family:var(--mono); font-size:12.5px; line-height:1.7; }
+.file-path-bar { padding:6px 20px; font-size:11px; color:var(--t2); border-bottom:1px solid var(--b0); margin-bottom:8px; display:flex; align-items:center; gap:8px; }
+.file-path-bar .fp-name { color:var(--t1); }
+.code-line { display:flex; align-items:flex-start; padding:0 20px; position:relative; }
+.ln { color:rgba(255,255,255,0.12); width:40px; flex-shrink:0; text-align:right; padding-right:16px; user-select:none; font-size:11px; padding-top:1px; }
+.lc { flex:1; white-space:pre-wrap; word-break:break-all; color:#c9d1f0; }
+.code-line.add { background:rgba(52,211,153,0.06); }
+.code-line.add .lc { color:var(--green); }
+.code-line.add .ln { color:rgba(52,211,153,0.3); }
+.code-line.del { background:rgba(248,113,113,0.06); }
+.code-line.del .lc { color:var(--red); }
+.code-line.del .ln { color:rgba(248,113,113,0.3); }
+.code-line.add::before { content:'+'; color:var(--green); position:absolute; left:8px; font-size:11px; }
+.code-line.del::before { content:'−'; color:var(--red); position:absolute; left:8px; font-size:11px; }
+.fv-placeholder { display:flex; align-items:center; justify-content:center; height:100%; color:var(--t2); flex-direction:column; gap:10px; }
+.fv-placeholder .pi { font-size:36px; opacity:.15; }
+
+/* ── Terminal ── */
+.terminal-panel { height:210px; flex-shrink:0; background:#030308; border-top:1px solid var(--b0); display:flex; flex-direction:column; }
+.terminal-topbar { height:32px; background:#16171f; border-bottom:1px solid var(--b0); display:flex; align-items:center; padding:0 14px; gap:8px; flex-shrink:0; }
+.term-tab { font-size:11px; font-weight:600; color:var(--dim); padding:0 12px; cursor:pointer; border-bottom:2px solid transparent; height:100%; display:flex; align-items:center; transition:color .15s; }
+.term-tab.active { color:var(--t1); border-bottom-color:var(--vi); }
+.term-tab:hover  { color:var(--t2); }
+.terminal-body { flex:1; overflow-y:auto; padding:10px 16px; font-family:var(--mono); font-size:11.5px; line-height:1.7; }
+.term-line { display:flex; gap:8px; align-items:flex-start; margin-bottom:1px; }
+.term-ts   { color:rgba(255,255,255,0.12); flex-shrink:0; min-width:64px; }
+.term-text { color:#64748b; word-break:break-all; flex:1; }
+.term-text.bash-out   { color:#94a3b8; }
+.term-text.commit-txt { color:var(--orange); }
+.term-text.pr-txt     { color:var(--purple); }
+.term-text.done-txt   { color:var(--cyan); }
+.term-text.error-txt  { color:var(--red); }
+.term-text.clone-txt  { color:var(--blue); }
+.term-prompt { color:var(--green); }
+.resize-handle { height:4px; background:transparent; cursor:ns-resize; flex-shrink:0; border-top:1px solid var(--b0); transition:background .15s; }
+.resize-handle:hover { background:rgba(124,58,237,0.3); }
+
+@keyframes blink    { 0%,100%{opacity:1} 50%{opacity:.3} }
+@keyframes slideIn  { from{opacity:0;transform:translateX(-6px)} to{opacity:1;transform:translateX(0)} }
+</style>
+</head>
+<body>
+
+<!-- Auth -->
+<div id="auth-screen">
+  <h2>🚀 Mission Control</h2>
+  <p>SquadCode — Live Agent Monitor</p>
+  <div id="auth-form">
+    <input type="password" id="token-input" placeholder="Admin token…" onkeydown="if(event.key==='Enter')login()">
+    <button onclick="login()">Enter</button>
+  </div>
+  <div id="auth-error">❌ Invalid token</div>
+</div>
+
+<!-- App -->
+<div id="app">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="topbar-logo"><span class="sq">🚀 SquadCode</span><span class="pg"> / Mission Control</span></div>
+    <div class="topbar-sep"></div>
+    <div class="ws-pill" id="ws-pill">
+      <div class="ws-dot"></div>
+      <span id="ws-label">CONNECTING…</span>
+    </div>
+    <div class="topbar-right">
+      <span id="top-counts" style="font-size:11px;color:var(--dim)"></span>
+      <a href="/" class="back-link">← Admin</a>
+    </div>
+  </div>
+
+  <!-- Split -->
+  <div class="split">
+
+    <!-- LEFT: Mission list -->
+    <div class="mission-list">
+      <div class="list-header">
+        <h3>MISSIONS</h3>
+        <div class="counts" id="list-counts">Loading…</div>
+      </div>
+      <div class="list-scroll" id="mission-list-scroll"></div>
+    </div>
+
+    <!-- RIGHT: Editor pane -->
+    <div class="editor-pane" id="editor-pane">
+      <div class="editor-empty" id="editor-empty">
+        <div class="icon">⚡</div>
+        <p>Select a mission to watch it live</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+let TOKEN     = localStorage.getItem('sq_token') || '';
+let missions  = {};          // id → mission
+let selected  = null;        // selected mission id
+let activeTab = 'terminal';  // 'file' | 'terminal'
+let ws        = null;
+
+// Per-mission terminal lines (array of {ts, type, text})
+let termLines = {};   // id → []
+// Per-mission file view: last read/write content
+let fileViews = {};   // id → {path, lines, isDiff, addLines, delLines}
+
+// ─── Auth ─────────────────────────────────────────────────────────────────────
+function login() {
+  TOKEN = document.getElementById('token-input').value.trim();
+  verifyToken();
+}
+async function verifyToken() {
+  if (!TOKEN) return;
+  try {
+    const r = await fetch('/api/users', { headers: { 'x-admin-token': TOKEN } });
+    if (r.ok) {
+      localStorage.setItem('sq_token', TOKEN);
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'flex';
+      init();
+    } else {
+      document.getElementById('auth-error').style.display = 'block';
+    }
+  } catch {
+    document.getElementById('auth-error').style.display = 'block';
+  }
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+async function init() {
+  await loadHistory();
+  connectWS();
+  setInterval(tickTimers, 1000);
+}
+
+// ─── Load history ─────────────────────────────────────────────────────────────
+async function loadHistory() {
+  try {
+    const headers = TOKEN !== '__session__' ? { 'x-admin-token': TOKEN } : {};
+    const r = await fetch('/api/missions', { headers, credentials: 'include' });
+    const rows = await r.json();
+    for (const row of rows) {
+      if (!missions[row.id]) {
+        missions[row.id] = { ...row, events: [], round: 0 };
+        termLines[row.id] = [];
+        fileViews[row.id]  = null;
+      }
+    }
+    renderList();
+  } catch(e) { console.error(e); }
+}
+
+// ─── WebSocket ────────────────────────────────────────────────────────────────
+// The unauthenticated missions websocket was removed (W1 security): nothing
+// ever published on it. The page shows the /api/missions snapshot only.
+function connectWS() {
+  setBadge('offline');
+}
+function setBadge(s) {
+  const p = document.getElementById('ws-pill');
+  const l = document.getElementById('ws-label');
+  p.className = 'ws-pill ' + (s === 'live' ? 'live' : s === 'offline' ? 'offline' : '');
+  l.textContent = s === 'live' ? 'LIVE' : s === 'offline' ? 'RECONNECTING…' : 'CONNECTING…';
+}
+
+// ─── Event handler ────────────────────────────────────────────────────────────
+function handleEvent(ev) {
+  const tid = ev.task_id;
+  if (!tid) return;
+
+  // Create mission if new
+  if (!missions[tid]) {
+    missions[tid] = {
+      id: tid, project_id: ev.project_id, project_name: ev.project_name,
+      phone: ev.phone, task_text: '', status: 'running',
+      created_at: ev.ts, started_at: ev.ts, finished_at: null,
+      error: null, events: [], round: 0,
+    };
+    termLines[tid] = [];
+    fileViews[tid]  = null;
+  }
+  const m = missions[tid];
+  m.events.push(ev);
+
+  // Update terminal lines
+  const tl = termLines[tid] = (termLines[tid] || []);
+  const d  = ev.data || {};
+
+  switch (ev.type) {
+    case 'clone_start':
+      m.status = 'running';
+      m.current_tool = 'clone';
+      m.current_file = d.repo || '';
+      tl.push({ ts: ev.ts, type: 'clone', text: `⬇️  Cloning ${d.repo}  →  ${d.branch || ''}` });
+      break;
+    case 'clone_done':
+      tl.push({ ts: ev.ts, type: 'clone', text: `✅  Repository ready` });
+      break;
+    case 'tool_start':
+      m.status = 'running';
+      m.current_tool = ev.data.tool;
+      m.current_file = d.file || '';
+      m.round = d.round || m.round;
+      if (d.tool === 'bash') {
+        const cmd = (d.input && d.input.command) ? d.input.command : d.file || '';
+        tl.push({ ts: ev.ts, type: 'bash_cmd', text: `$ ${cmd}` });
+      } else if (d.tool === 'write_file') {
+        tl.push({ ts: ev.ts, type: 'write', text: `✏️  Writing  ${d.file || ''}` });
+        // Build diff view
+        const inp = d.input || {};
+        if (inp.old_str !== undefined && inp.new_str !== undefined) {
+          const delLines = inp.old_str.split('\n');
+          const addLines = inp.new_str.split('\n');
+          fileViews[tid] = { path: d.file || inp.path || '', isDiff: true, delLines, addLines };
+        } else if (inp.content !== undefined) {
+          const lines = inp.content.split('\n');
+          fileViews[tid] = { path: d.file || inp.path || '', isDiff: false, lines };
+        }
+      } else if (d.tool === 'read_file') {
+        tl.push({ ts: ev.ts, type: 'read', text: `📖  Reading  ${d.file || ''}` });
+      } else if (d.tool === 'list_dir') {
+        tl.push({ ts: ev.ts, type: 'read', text: `📂  Listing  ${d.file || '.'}` });
+      }
+      break;
+    case 'tool_done':
+      m.round = d.round || m.round;
+      if (d.tool === 'bash' && d.output) {
+        // Show first few lines of bash output
+        const outLines = d.output.split('\n').filter(l => l.trim()).slice(0, 6);
+        outLines.forEach(line => tl.push({ ts: ev.ts, type: 'bash_out', text: line }));
+      } else if (d.tool === 'read_file' && d.output) {
+        // Show file content in editor
+        const lines = d.output.split('\n');
+        fileViews[tid] = { path: d.file || '', isDiff: false, lines };
+      }
+      break;
+    case 'commit':
+      m.current_tool = 'commit';
+      m.current_file = d.branch || '';
+      tl.push({ ts: ev.ts, type: 'commit', text: `📦  Committed  →  ${d.branch || ''}  (${(d.files||[]).length} file${(d.files||[]).length!==1?'s':''})` });
+      (d.files || []).forEach(f => tl.push({ ts: ev.ts, type: 'commit', text: `   ± ${f}` }));
+      break;
+    case 'pr':
+      m.pr_url = d.pr_url;
+      m.files_changed = d.files;
+      tl.push({ ts: ev.ts, type: 'pr', text: `🔀  Pull Request: ${d.pr_url || ''}` });
+      break;
+    case 'done':
+      m.status       = 'done';
+      m.finished_at  = ev.ts;
+      m.current_file = '';
+      m.files_changed = d.files_changed || m.files_changed;
+      tl.push({ ts: ev.ts, type: 'done', text: `🏁  Done — ${d.rounds||0} rounds · ${d.tokens||0} tokens` });
+      break;
+    case 'error':
+      m.status      = 'failed';
+      m.error       = d.msg;
+      m.finished_at = ev.ts;
+      tl.push({ ts: ev.ts, type: 'error', text: `❌  ${d.msg || 'Error'}` });
+      break;
+  }
+
+  // Keep terminal lines capped
+  if (tl.length > 200) termLines[tid] = tl.slice(-200);
+
+  renderList();
+  if (selected === tid) renderEditor(tid);
+}
+
+// ─── Render list (left panel) ─────────────────────────────────────────────────
+function renderList() {
+  const all     = Object.values(missions).sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+  const running = all.filter(m => m.status === 'running');
+  const done    = all.filter(m => m.status !== 'running');
+
+  document.getElementById('list-counts').textContent =
+    `${running.length} live · ${done.length} completed`;
+  document.getElementById('top-counts').textContent =
+    running.length ? `${running.length} agent${running.length!==1?'s':''} running` : '';
+
+  const container = document.getElementById('mission-list-scroll');
+
+  // Smart update: add/update items without full rebuild
+  const rendered = new Set();
+
+  [...running, ...done].forEach(m => {
+    rendered.add(m.id);
+    let el = document.getElementById('mi-' + m.id);
+    const prog = Math.min(100, ((m.round||0)/40)*100);
+    const progColor = prog > 80 ? '#ff4455' : '#00e676';
+
+    let actionLabel = '';
+    if (m.current_tool === 'bash')       actionLabel = `$ ${(m.current_file||'').slice(0,55)}`;
+    else if (m.current_tool === 'read_file')  actionLabel = `📖 ${m.current_file||''}`;
+    else if (m.current_tool === 'write_file') actionLabel = `✏️ ${m.current_file||''}`;
+    else if (m.current_tool === 'list_dir')   actionLabel = `📂 ${m.current_file||''}`;
+    else if (m.current_tool === 'clone')      actionLabel = `⬇️ ${m.current_file||''}`;
+    else if (m.current_tool === 'commit')     actionLabel = `📦 committing…`;
+
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'mi-' + m.id;
+      el.className = `mission-item ${m.status}${selected===m.id?' selected':''}`;
+      el.dataset.id = m.id;
+      el.innerHTML = `
+        <div class="mi-top">
+          <div class="mi-dot ${m.status}"></div>
+          <div class="mi-project">${esc(m.project_name)}</div>
+          <div class="mi-time">${fmtTime(m.created_at)}</div>
+        </div>
+        <div class="mi-task">${esc(m.task_text||'—')}</div>
+        ${m.status==='running' ? `<div class="mi-action" id="mi-action-${m.id}">${esc(actionLabel)}</div>` : ''}
+        ${m.status==='running' ? `<div class="mi-progress"><div class="mi-progress-fill" id="mi-prog-${m.id}" style="width:${prog}%;background:${progColor}"></div></div>` : ''}
+      `;
+      el.style.animation = 'slideIn .25s ease';
+      // Add to correct position: running first
+      if (m.status === 'running') {
+        const firstDone = container.querySelector('.mission-item:not(.running)');
+        if (firstDone) container.insertBefore(el, firstDone);
+        else container.appendChild(el);
+      } else {
+        container.appendChild(el);
+      }
+    } else {
+      // Lightweight update — only dynamic parts
+      el.className = `mission-item ${m.status}${selected===m.id?' selected':''}`;
+      const dot = el.querySelector('.mi-dot');
+      if (dot) dot.className = `mi-dot ${m.status}`;
+      const actionEl = document.getElementById(`mi-action-${m.id}`);
+      if (actionEl) actionEl.textContent = actionLabel;
+      const progEl = document.getElementById(`mi-prog-${m.id}`);
+      if (progEl) { progEl.style.width = prog + '%'; progEl.style.background = progColor; }
+    }
+  });
+
+  // Remove stale items
+  container.querySelectorAll('.mission-item').forEach(el => {
+    if (!rendered.has(el.dataset.id)) el.remove();
+  });
+}
+
+// ─── Click on mission item ────────────────────────────────────────────────────
+document.addEventListener('click', e => {
+  const item = e.target.closest('.mission-item');
+  if (!item) return;
+  const tid = item.dataset.id;
+  if (!tid) return;
+  selected = tid;
+  renderList();
+  renderEditor(tid);
+});
+
+// ─── Render editor (right panel) ──────────────────────────────────────────────
+function renderEditor(tid) {
+  const m    = missions[tid];
+  const pane = document.getElementById('editor-pane');
+  if (!m) { pane.innerHTML = ''; pane.appendChild(emptyEl()); return; }
+
+  const prog = Math.min(100, ((m.round||0)/40)*100);
+  const progColor = prog > 80 ? '#ff4455' : '#00e676';
+  const [sc, sbg] = statusStyle(m.status);
+
+  let html = `
+    <!-- Editor top bar -->
+    <div class="editor-topbar">
+      <div class="editor-breadcrumb">
+        <span class="hl">${esc(m.project_name)}</span>
+        ${m.current_file ? ` <span style="color:var(--dim)">›</span> <span class="hl">${esc(m.current_file.split('/').pop())}</span>` : ''}
+        ${m.current_file && m.current_file.includes('/') ? `<span style="color:var(--dim);font-size:10px"> (${esc(m.current_file)})</span>` : ''}
+      </div>
+      <div class="editor-status">
+        <span class="status-badge" style="color:${sc};background:${sbg};border:1px solid ${sc}44">
+          ${m.status}
+        </span>
+        ${m.status==='running' ? `
+        <div class="progress-mini">
+          <span>${m.round||0}/40</span>
+          <div class="progress-mini-bar">
+            <div class="progress-mini-fill" style="width:${prog}%;background:${progColor}"></div>
+          </div>
+        </div>` : ''}
+        ${m.pr_url ? `<a href="${esc(m.pr_url)}" target="_blank" style="font-size:11px;color:var(--purple);text-decoration:none">🔀 PR</a>` : ''}
+      </div>
+    </div>
+
+    <!-- Body: file view + terminal -->
+    <div class="editor-body">
+
+      <!-- File viewer -->
+      <div class="file-viewer" id="ev-file-${tid}">
+        ${buildFileView(tid)}
+      </div>
+
+      <!-- Resize handle -->
+      <div class="resize-handle" id="rh-${tid}"></div>
+
+      <!-- Terminal -->
+      <div class="terminal-panel">
+        <div class="terminal-topbar">
+          <div class="term-tab active" id="tt-terminal-${tid}" onclick="setTab('terminal','${tid}')">TERMINAL</div>
+          <div class="term-tab" id="tt-info-${tid}" onclick="setTab('info','${tid}')">INFO</div>
+        </div>
+        <div class="terminal-body" id="ev-term-${tid}">
+          ${buildTerminal(tid)}
+        </div>
+      </div>
+    </div>
+  `;
+
+  pane.innerHTML = html;
+  scrollTermToBottom(tid);
+}
+
+// ─── Build file viewer HTML ───────────────────────────────────────────────────
+function buildFileView(tid) {
+  const fv = fileViews[tid];
+  if (!fv) {
+    return `<div class="fv-placeholder"><div class="pi">📄</div><span style="font-size:12px;color:var(--dim)">Waiting for file activity…</span></div>`;
+  }
+  let html = `<div class="file-path-bar">📄 <span class="fp-name">${esc(fv.path)}</span>${fv.isDiff?' <span style="color:var(--orange);font-size:10px;margin-left:8px">DIFF</span>':''}</div>`;
+
+  if (fv.isDiff) {
+    fv.delLines.forEach((l,i) => {
+      html += `<div class="code-line del"><span class="ln">${i+1}</span><span class="lc">${esc(l)||'&nbsp;'}</span></div>`;
+    });
+    html += `<div style="height:6px"></div>`;
+    fv.addLines.forEach((l,i) => {
+      html += `<div class="code-line add"><span class="ln">${i+1}</span><span class="lc">${esc(l)||'&nbsp;'}</span></div>`;
+    });
+  } else {
+    (fv.lines||[]).slice(0,300).forEach((l,i) => {
+      html += `<div class="code-line"><span class="ln">${i+1}</span><span class="lc">${esc(l)||'&nbsp;'}</span></div>`;
+    });
+    if ((fv.lines||[]).length > 300) {
+      html += `<div style="padding:6px 20px;font-size:10px;color:var(--dim)">… ${fv.lines.length - 300} more lines</div>`;
+    }
+  }
+  return html;
+}
+
+// ─── Build terminal HTML ──────────────────────────────────────────────────────
+function buildTerminal(tid) {
+  const m  = missions[tid];
+  const tl = termLines[tid] || [];
+
+  if (activeTab === 'info') {
+    return buildInfo(m);
+  }
+
+  if (!tl.length) {
+    return `<div style="color:var(--dim);font-size:11px">Waiting for agent output…</div>`;
+  }
+  return tl.map(line => {
+    const cls = termLineCls(line.type);
+    const prompt = line.type === 'bash_cmd' ? `<span class="term-prompt">❯ </span>` : '';
+    return `<div class="term-line">
+      <span class="term-ts">${fmtTime(line.ts)}</span>
+      <span class="term-text ${cls}">${prompt}${esc(line.text)}</span>
+    </div>`;
+  }).join('');
+}
+
+function termLineCls(type) {
+  if (type === 'bash_out') return 'bash-out';
+  if (type === 'commit')   return 'commit-txt';
+  if (type === 'pr')       return 'pr-txt';
+  if (type === 'done')     return 'done-txt';
+  if (type === 'error')    return 'error-txt';
+  if (type === 'clone')    return 'clone-txt';
+  return '';
+}
+
+// ─── Build info tab ───────────────────────────────────────────────────────────
+function buildInfo(m) {
+  if (!m) return '';
+  const rows = [
+    ['Mission ID', m.id],
+    ['Project',    m.project_name],
+    ['Status',     m.status],
+    ['Created',    m.created_at ? new Date(m.created_at+'Z').toLocaleString() : '—'],
+    ['Started',    m.started_at ? new Date(m.started_at+'Z').toLocaleString() : '—'],
+    ['Finished',   m.finished_at ? new Date(m.finished_at+'Z').toLocaleString() : '—'],
+    ['Rounds',     (m.round||0) + ' / 40'],
+    ['PR',         m.pr_url ? `<a href="${esc(m.pr_url)}" target="_blank" style="color:var(--purple)">${esc(m.pr_url)}</a>` : '—'],
+  ];
+  let html = rows.map(([k,v]) =>
+    `<div style="display:flex;gap:12px;margin-bottom:6px;font-size:11px">
+      <span style="color:var(--dim);min-width:80px;flex-shrink:0">${k}</span>
+      <span style="color:var(--t1)">${v}</span>
+    </div>`
+  ).join('');
+
+  if (m.files_changed && m.files_changed.length) {
+    html += `<div style="margin-top:10px;font-size:10px;color:var(--dim);letter-spacing:.1em;margin-bottom:6px">FILES CHANGED</div>`;
+    html += m.files_changed.map(f =>
+      `<div style="font-family:var(--mono);font-size:11px;color:var(--green);margin-bottom:3px">± ${esc(f)}</div>`
+    ).join('');
+  }
+
+  if (m.task_text) {
+    html += `<div style="margin-top:10px;font-size:10px;color:var(--dim);letter-spacing:.1em;margin-bottom:6px">TASK</div>`;
+    html += `<div style="font-size:12px;color:var(--t2);line-height:1.5">${esc(m.task_text)}</div>`;
+  }
+  return html;
+}
+
+function setTab(tab, tid) {
+  activeTab = tab;
+  ['terminal','info'].forEach(t => {
+    const el = document.getElementById(`tt-${t}-${tid}`);
+    if (el) el.className = `term-tab${t===tab?' active':''}`;
+  });
+  const tbody = document.getElementById(`ev-term-${tid}`);
+  if (tbody) { tbody.innerHTML = buildTerminal(tid); scrollTermToBottom(tid); }
+}
+
+function scrollTermToBottom(tid) {
+  const el = document.getElementById(`ev-term-${tid}`);
+  if (el) el.scrollTop = el.scrollHeight;
+}
+
+function emptyEl() {
+  const d = document.createElement('div');
+  d.className = 'editor-empty';
+  d.id = 'editor-empty';
+  d.innerHTML = `<div class="icon">⚡</div><p>Select a mission to watch it live</p>`;
+  return d;
+}
+
+// ─── Tick timers (no full rebuild) ───────────────────────────────────────────
+function tickTimers() {
+  // Update elapsed on running mission items
+  Object.values(missions).filter(m => m.status === 'running').forEach(m => {
+    const el = document.getElementById('mi-' + m.id);
+    if (el) {
+      const timeEl = el.querySelector('.mi-time');
+      if (timeEl && m.started_at) timeEl.textContent = elapsed(m.started_at);
+    }
+  });
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+function statusStyle(s) {
+  if (s === 'running') return ['#00e676','rgba(0,230,118,.1)'];
+  if (s === 'done')    return ['#00bcd4','rgba(0,188,212,.1)'];
+  if (s === 'failed')  return ['#ff4455','rgba(255,68,85,.1)'];
+  return ['#ffcc00','rgba(255,204,0,.1)'];
+}
+function fmtTime(iso) {
+  if (!iso) return '';
+  try {
+    const d = new Date(iso.endsWith('Z') ? iso : iso + 'Z');
+    return d.toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  } catch { return iso.slice(11,19); }
+}
+function elapsed(start) {
+  if (!start) return '';
+  const s = Math.floor((Date.now() - new Date(start.endsWith('Z')?start:start+'Z').getTime())/1000);
+  return s < 60 ? `${s}s` : `${Math.floor(s/60)}m ${s%60}s`;
+}
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+(async function boot() {
+  // First try session-based auth
+  try {
+    const authRes = await fetch('/auth/me', { credentials: 'include' });
+    const authData = await authRes.json();
+    if (authData.authenticated) {
+      TOKEN = '__session__';
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'flex';
+      init();
+      return;
+    }
+  } catch (e) { console.log('Session auth failed:', e); }
+
+  // Fall back to token auth
+  if (TOKEN && TOKEN !== '__session__') {
+    verifyToken();
+    return;
+  }
+
+  // Not authenticated - redirect to login
+  window.location.href = '/login';
+})();
+</script>
+</body>
+</html>

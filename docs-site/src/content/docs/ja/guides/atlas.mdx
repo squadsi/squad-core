@@ -1,0 +1,109 @@
+---
+title: Atlas の詳細
+description: Atlas がインデックスする対象、要約の生成方法、埋め込みプロバイダー、ベクトルサイズ、キーワード専用モードについて説明します。AWS は不要です。
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+[Atlas](/ja/concepts/atlas/) は、分析と計画の根拠となるコードマップです。このページでは、Atlas の構築方法と検索の設定方法を説明します。
+
+<Aside type="tip" title="AWS は不要です">
+Atlas は AWS なしで完全に動作します。埋め込みはデフォルトで**オフ**です。有効にする場合は、OpenAI 互換のエンドポイントやローカルの Ollama のいずれでも利用できます。Bedrock は任意のプロバイダーの 1 つにすぎません。
+</Aside>
+
+## リポジトリのインデックス方法
+
+```mermaid
+flowchart LR
+  C[checkout] --> X[extractors<br/>Python · TS/JS · C#]
+  X --> N[(project_atlas<br/>nodes)]
+  X --> L[(project_atlas_links)]
+  N --> S[summaries · glossary · clusters<br/>light-tier stage models]
+  N -. optional .-> E[embeddings provider]
+  E -. vectors .-> V[(pgvector columns)]
+```
+
+1. ワーカーがプロジェクトの各リポジトリを `workspaces` ボリュームにチェックアウトします。
+2. **エクストラクター**（Python、TypeScript / JavaScript、C#）がノード（`file`、`function`、`class`、
+   `endpoint`、`route`、`caller`、`db_table`、`db_query`、`env_var`、`config`）と、リンク
+   （`imports`、`calls`、`extends`、`endpoint_reads_table`、`endpoint_writes_table`、`shares_table`、
+   `frontend_calls_endpoint`（リポジトリ横断））を出力します。
+3. **要約**（モジュール／プロジェクトの説明、ドメインの**用語集**、**トピッククラスター**）は、
+   ステージモデル `atlas_summary`、`atlas_glossary`、`atlas_clustering`（[プリセット](/ja/models/presets/)の
+   **light** ティア）によって書かれます。トークン使用量は他のステージと同様に記録されます。
+4. 埋め込みプロバイダーが設定されている場合、セマンティック検索のためにノードとコードチャンクにベクトルが付与されます。
+
+変更のないファイルは以降のパスでスキップされる（ファイルハッシュ）ため、小さな変更の後に大きなリポジトリを再インデックスしても低コストで済みます。
+
+## 埋め込みプロバイダー
+
+`.env` で `SQ_EMBEDDINGS_PROVIDER` を設定します（API とワーカーは同じファイルを読み込みます）。
+
+<Tabs>
+<TabItem label="off（デフォルト）">
+```ini
+SQ_EMBEDDINGS_PROVIDER=off
+```
+埋め込みも追加サービスもありません。Atlas と検索はキーワードモードを使用します。
+</TabItem>
+<TabItem label="openai_compatible">
+```ini
+SQ_EMBEDDINGS_PROVIDER=openai_compatible
+SQ_EMBEDDINGS_BASE_URL=https://api.openai.com/v1
+SQ_EMBEDDINGS_MODEL=text-embedding-3-small
+SQ_EMBEDDINGS_API_KEY=sk-...
+SQ_EMBEDDINGS_DIM=1024
+```
+任意の `/v1/embeddings` エンドポイント（OpenAI、OpenRouter、vLLM、LM Studio、Ollama など）を利用できます。`text-embedding-3-*`
+モデルには、ちょうど `SQ_EMBEDDINGS_DIM` 次元を要求します。
+</TabItem>
+<TabItem label="local（Ollama）">
+```ini
+SQ_EMBEDDINGS_PROVIDER=local
+# defaults: SQ_EMBEDDINGS_BASE_URL=http://ollama:11434/v1  SQ_EMBEDDINGS_MODEL=mxbai-embed-large
+SQ_EMBEDDINGS_DIM=1024
+```
+任意の Ollama サービスを起動し、モデルを一度 pull します。
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml exec ollama ollama pull mxbai-embed-large
+```
+Ollama がすでにホスト上で動作している場合は、`SQ_EMBEDDINGS_BASE_URL=http://host.docker.internal:11434/v1` を使用してください。
+</TabItem>
+<TabItem label="bedrock">
+```ini
+SQ_EMBEDDINGS_PROVIDER=bedrock
+AWS_BEDROCK_REGION=us-east-1
+# AWS credentials through the usual AWS_* variables or an instance profile
+```
+`atlas_embed` ステージを通じて Amazon Titan Text Embeddings v2 を使用します。任意の選択肢であり、すでに AWS を利用している場合にのみ使います。
+</TabItem>
+</Tabs>
+
+## ベクトルサイズ：`SQ_EMBEDDINGS_DIM`
+
+すべての pgvector カラムのサイズは `SQ_EMBEDDINGS_DIM`（デフォルトは **1024**）で決まります。この値はモデルが返す次元数と一致している必要があります。たとえば `mxbai-embed-large` / `bge-m3` は 1024、`nomic-embed-text` は 768、
+`text-embedding-3-small` はフルサイズで 1536 です。異なるサイズを返すモデルは明確なログ行とともに拒否され、サイズの合わないベクトルが保存されることはありません。
+
+モデルまたはサイズを変更した後は、次を実行します。
+
+```bash
+docker compose exec agent python -m tools.embeddings status    # configured size, column sizes, model's real size, rows embedded
+docker compose exec agent python -m tools.embeddings reindex   # resize columns, re-embed Atlas nodes
+```
+
+`reindex` は `--dim N`、`--project P`、`--limit N`、`--dry-run` を受け付けます。このコマンドは (1) すべてのベクトルカラムのサイズを変更し（サイズが変わったカラムの値はクリアされます。異なるサイズのベクトルは比較できないためです）、
+(2) 現在のモデルで Atlas ノードを再埋め込みし、(3) ベクトルを持たないコードチャンク行を削除して、次回のリポジトリインデックスでそれらのファイルが再埋め込みされるようにします。設定されたモデルが異なるサイズのベクトルを返す場合は終了コード 1 で終了します。pgvector 上で 1024 → 768 → 1024 の変更を検証済みです。
+
+## キーワード専用モード：トレードオフ
+
+| | キーワード（`off`） | セマンティック |
+|---|---|---|
+| セットアップ | 不要 | プロバイダー＋`SQ_EMBEDDINGS_DIM` |
+| コスト | 無料 | 埋め込みトークン（ローカルの場合は自前のハードウェア） |
+| 正確な名前、パス、ルート、エラー文字列 | ✅ 非常に良い | ✅ |
+| 「認証ハンドラーはどこ？」（概念的なクエリ） | ⚠️ 命名次第 | ✅ より良い |
+| データがマシン外に出る | いいえ | リモートプロバイダーを使う場合のみ |
+
+キーワードモードは、小規模で命名が適切なコードベースや、エアギャップ環境へのインストールに適したデフォルトです。概念的なクエリが重要で、かつデータをマシン内に留める必要がある場合は、`local` 埋め込みを有効にしてください。

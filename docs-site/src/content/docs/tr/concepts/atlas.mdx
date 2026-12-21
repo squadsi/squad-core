@@ -1,0 +1,32 @@
+---
+title: Atlas kod dizini
+description: Analiz ve planlamayı gerçek koda dayandıran, kod tabanınızın haritası.
+---
+
+**Atlas**, squad-core'un depolarınız için tuttuğu dizindir. Analiz ve planlama onu okur; böylece planlar tahminler yerine
+var olan koda — gerçek sembollere, gerçek rotalara, gerçek tablolara — dayanır.
+
+## Neleri içerir
+
+- **Düğümler** — `file`, `function`, `class`, `endpoint`, `route`, `caller`, `db_table`, `db_query`,
+  `env_var` ve `config`; her biri dosyası, satır aralığı ve imzasıyla birlikte. Python, TypeScript / JavaScript ve
+  C# için çıkarıcılar mevcuttur.
+- **Bağlantılar** — `imports`, `calls`, `extends`, `endpoint_reads_table`, `endpoint_writes_table`,
+  `shares_table` ve depolar arası `frontend_calls_endpoint` (bir web istemcisinin başka bir depodaki
+  API rotasını çağırması).
+- **Özetler** — modüllerin ve projelerin kısa açıklamaları, alan terimlerinden oluşan bir **sözlük** ve
+  **konu kümeleri**; light katmanındaki `atlas_summary`, `atlas_glossary` ve `atlas_clustering` aşama
+  modelleri tarafından yazılır.
+- **Vektörler** (isteğe bağlı) — anlamsal arama için gömmeler (embedding), pgvector içinde saklanır.
+
+## Arama modları
+
+| Mod | Gereksinim | Güçlü olduğu alan |
+|---|---|---|
+| **Anahtar kelime** (varsayılan) | hiçbir şey | tam adlar, yollar, rotalar, hata dizeleri |
+| **Anlamsal** | bir gömme (embedding) sağlayıcısı | "kimlik doğrulama işleyicisi nerede?", bulanık kavramlar |
+
+Gömmeler varsayılan olarak **kapalıdır** (`SQ_EMBEDDINGS_PROVIDER=off`): Atlas ve arama, ek bir servis ve bulut hesabı
+olmadan anahtar kelime modunda çalışır. Anlamsal aramayı açmak, bir sağlayıcı seçmek
+(OpenAI uyumlu herhangi bir uç nokta, yerel bir Ollama ya da Bedrock) ve vektör boyutunu değiştirmek
+[Atlas ayrıntılı rehberinde](/tr/guides/atlas/) anlatılmaktadır.

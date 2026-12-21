@@ -1,0 +1,148 @@
+---
+title: الاستضافة الذاتية والتشغيل
+description: ثبّت تثبيت squad-core، واربط GitHub، وشغّله دون اتصال، وانسخه احتياطيًا، وحدّثه، ووسّعه، واستكشف أخطاءه.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+## المتطلبات
+
+| | الحد الأدنى | المريح |
+|---|---|---|
+| المعالج / الذاكرة | 2 vCPU / 8 GB | ‎4+ vCPU / 16 GB |
+| القرص | 15 GB (صورة الـ builder نحو 6 GB) | ‎40 GB+ (مساحات العمل، Postgres، الذاكرات المؤقتة) |
+| البرمجيات | Docker + Compose v2 (أو Podman compose) | — |
+| الشبكة | مزوّد النماذج ومستضيف git (لا شيء مع `fully-local` + مستضيف git المحلي) | — |
+
+## التثبيت
+
+اتبع [البدء السريع](/ar/quickstart/). تتكون الحزمة من `postgres` (pgvector)، و`redis`، و`migrate` (تشغيل لمرة واحدة لـ
+`alembic upgrade head`)، و`agent` (الـ API)، و`worker`، و`admin`، والخدمة الاختيارية `builder`. كل منفذ مربوط
+على `127.0.0.1` (`AGENT_PORT` الافتراضي 8000، `ADMIN_PORT` الافتراضي 3002).
+
+## ربط GitHub
+
+<Steps>
+
+1. أنشئ GitHub App من `github-app-manifest.json` (GitHub ← Settings ← Developer settings ←
+   GitHub Apps ← *New*، أو عبر تدفق الـ manifest).
+2. ثبّته على المستودعات التي يُسمح لـ Squad بتغييرها — تلك فقط.
+3. اضبط `GITHUB_APP_ID` و`GITHUB_APP_NAME` (الاسم المختصر للتطبيق) في `.env`؛ أما `GITHUB_APP_CLIENT_ID`
+   و`GITHUB_APP_CLIENT_SECRET` و`GITHUB_APP_WEBHOOK_SECRET` فاختيارية. احفظ المفتاح الخاص في
+   `secrets/github-app.pem` (يتجاهله git)، وركّبه في `agent` و`worker`، واجعله مقروءًا لمستخدم الحاويات
+   (uid 999)، واضبط `GITHUB_APP_PRIVATE_KEY_FILE=/run/secrets/github-app.pem`:
+
+   ```yaml
+   # docker-compose.override.yml (next to docker-compose.yml; compose reads it automatically)
+   services:
+     agent:
+       volumes: ["./secrets/github-app.pem:/run/secrets/github-app.pem:ro"]
+     worker:
+       volumes: ["./secrets/github-app.pem:/run/secrets/github-app.pem:ro"]
+   ```
+
+   ```bash
+   sudo chown 999:999 secrets/github-app.pem && sudo chmod 0400 secrets/github-app.pem
+   ```
+4. شغّل `docker compose up -d` وافحص Admin UI ← **Setup** ← *Git host*.
+5. اربط التثبيت بمساحة عملك. الأمر الأول يسرد تثبيتات تطبيقك (بصفة التطبيق، بمفتاحه الخاص)؛ والثاني
+   يربط واحدًا منها — ويعمل أيضًا مع تطبيق ثُبّت قبل وجود squad-core:
+
+   ```bash
+   docker compose exec agent python -m tools.first_run github-install
+   docker compose exec agent python -m tools.first_run github-install --installation-id N
+   ```
+
+</Steps>
+
+## دون اتصال / معزول عن الشبكة
+
+يستبدل `SQ_GIT_HOST=local` GitHub بمستودعات مجرّدة (bare) على القرص (`SQ_LOCAL_GIT_ROOT`، مثلًا
+`/app/data/git`). تصبح طلبات الدمج سجلات محلية (`local://owner/repo/pull/N` إضافةً إلى
+`refs/pull/N/head`) ويتم الدمج بـ git العادي. اجمعه مع الإعداد المسبق `fully-local` و
+`SQ_EMBEDDINGS_PROVIDER=off` أو `local` لتحصل على تثبيت لا يغادر الجهاز أبدًا. هكذا بالضبط
+يعمل التشغيل الكامل في CI.
+
+خوادم النماذج على المضيف (Ollama، vLLM، LM Studio) يمكن الوصول إليها من الحاويات على
+`http://host.docker.internal:<port>/v1` — يربط الوكيل والعامل هذا الاسم ببوابة المضيف.
+
+## TLS والكشف للخارج
+
+أبقِ المنافذ على `127.0.0.1` وضع وكيلًا عكسيًا بـ TLS (Caddy، nginx، Traefik) أمام Admin
+UI (`/ops`) وأمام الـ API عند الحاجة (`/api`، `/auth`). اضبط `CORS_ORIGINS` على الأصل العام. يحتوي
+المجلد `nginx/` على نقطة بداية.
+
+## النسخ الاحتياطي والاستعادة
+
+ما يجب الاحتفاظ به:
+
+| العنصر | الطريقة |
+|---|---|
+| Postgres (كل الحالة، Atlas، التكاليف) | `pg_dump` (أدناه) |
+| `.env` والمفتاح الخاص لـ GitHub App | انسخهما إلى مخزن أسرارك |
+| وحدة التخزين `workspaces` | غير مطلوبة — النسخ تُستنسخ من جديد |
+| وحدة التخزين `builder-cache` | غير مطلوبة — ذاكرة مؤقتة |
+
+```bash
+# backup (compressed SQL dump)
+docker compose exec -T postgres pg_dump -U squad -d squad | gzip > squad-$(date +%F).sql.gz
+
+# restore into a fresh stack (stop the writers first)
+docker compose stop agent worker
+gunzip -c squad-2026-12-21.sql.gz | docker compose exec -T postgres psql -U squad -d squad -v ON_ERROR_STOP=1
+docker compose start agent worker
+```
+
+استخدم `POSTGRES_USER` / `POSTGRES_DB` الخاصين بك إن غيّرتهما. استعد إلى قاعدة بيانات **فارغة**. للنسخ
+الاحتياطية خارج المضيف، يتحقق `scripts/backup.sh` من التفريغ (سلامة gzip، والخاتمة، والحد الأدنى للحجم)
+ويرفعه مع مجموع اختباري؛ ويتحقق `scripts/restore.sh` من التفريغ قبل لمس الهدف
+ويستعيده في معاملة واحدة.
+
+## التحديث
+
+<Steps>
+
+1. خذ نسخة احتياطية (أعلاه).
+2. `git pull` (أو انتقل إلى وسم الإصدار).
+3. `docker compose --profile builder up -d --build` — تطبّق خدمة `migrate` عمليات الترحيل الجديدة
+   قبل تشغيل الـ API والعامل.
+4. `docker compose exec agent python -m tools.first_run check` ونظرة على Admin UI ← **Setup**.
+
+</Steps>
+
+عمليات الترحيل إضافية فقط؛ وللتراجع، استعد النسخة الاحتياطية المأخوذة في الخطوة 1 وانتقل إلى الإصدار
+السابق.
+
+## التوسّع
+
+| المقبض | الافتراضي | الأثر |
+|---|---|---|
+| `AGENT_WORKERS` | 2 | عمليات عامل uvicorn للـ API |
+| `ARQ_MAX_JOBS` | 5 | المهام المتزامنة لكل حاوية عامل |
+| `docker compose up -d --scale worker=N` | 1 | مزيد من حاويات العمال (تتنسق عبر Redis) |
+| موارد الـ builder | افتراضيات Docker | `deploy.resources.limits` على `builder` |
+
+التثبيت الواحد مُحجَّم لمؤسسة واحدة؛ والفريق الصغير يعمل براحة على القيم الافتراضية. حدود المعدل لدى مزوّد
+النماذج هي عادةً أول سقف.
+
+## استكشاف الأخطاء
+
+| العَرَض | السبب / الحل |
+|---|---|
+| `ModelNotConfigured … pick a preset` | لا نموذج لمرحلة — `first_run preset apply <name>` |
+| `missing API key env: DEEPSEEK_API_KEY` | مفتاح الإعداد المسبق ليس في `.env` — أضفه، ثم `docker compose up -d` |
+| `ModelCapabilityMissing` | المرحلة تحتاج أدوات / رؤية لا يملكها النموذج — راجع [القدرات](/ar/models/capabilities/) |
+| فشل تسجيل الدخول إلى Admin UI | `ADMIN_JWT_SECRET` غير مضبوط أو يساوي `ADMIN_WEB_TOKEN` |
+| `squad: cannot reach http://127.0.0.1:8000` | الحزمة متوقفة — `docker compose ps`، `docker compose logs agent` |
+| طلب الدمج يبقى مسودة | اقرأ ترويسة طلب الدمج: بناء أحمر، أو لا اختبارات، أو لا أمر بناء — راجع [التحقق](/ar/concepts/verification/) |
+| `401` من الـ builder | `SQ_BUILDER_TOKEN` يختلف بين agent/worker والـ builder (أو فارغ) |
+| النموذج المحلي غير قابل للوصول | استخدم `http://host.docker.internal:11434/v1` عنوانًا أساسيًا لـ API المزوّد |
+| `returned N dims; the schema needs M` | اضبط `SQ_EMBEDDINGS_DIM=N` وشغّل `python -m tools.embeddings reindex` |
+
+السجلات: `docker compose logs -f worker` (خط المعالجة)، `docker compose logs -f agent` (الـ API). تعرض Admin UI
+← **Attention** المهام الفاشلة والطلبات العالقة وأخطاء المزوّدين مع إجراء واحد لكلٍّ منها.
+
+<Aside type="tip">
+يطبع `docker compose exec agent python -m tools.first_run check` ما تبقّى للضبط — ابدأ
+منه كلما بدا شيء غير طبيعي.
+</Aside>

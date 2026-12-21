@@ -1,0 +1,56 @@
+{
+  "atlas": {
+    "proj_pay": [
+      [
+        "POST",
+        "/api/payments"
+      ],
+      [
+        "GET",
+        "/api/payments/{id}"
+      ]
+    ]
+  },
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "GET",
+      "path": "/api/invoices/{id}"
+    },
+    "id": "ext_ts_wrong_service_environment",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "DRIFT",
+  "id": "ext_ts_wrong_service_environment",
+  "kind": "wrong_service",
+  "note": "",
+  "partial": {},
+  "projects": [
+    {
+      "id": "proj_prod",
+      "name": "billing-api"
+    },
+    {
+      "id": "proj_cons",
+      "name": "student-portal"
+    },
+    {
+      "id": "proj_pay",
+      "name": "payments-service"
+    }
+  ],
+  "stack": "angular-react"
+}

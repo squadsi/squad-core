@@ -1,0 +1,321 @@
+/* squad-core docs theme — Squad brand v2 "Slot · Prompt" (orange #F04E23 on warm ink),
+   Space Grotesk display + Inter body + JetBrains Mono; Readex Pro for Arabic; Noto Sans SC/KR/JP for CJK. Dark is the default (Starlight); light overrides below.
+   Motion: ease-out cubic-bezier(0.22,1,0.36,1), 150–300 ms, reduced-motion safe. */
+
+:root {
+	--sq-ease: cubic-bezier(0.22, 1, 0.36, 1);
+	--sq-brand: #f04e23;
+	--sq-brand-600: #c93c14;
+	--sq-brand-dark: #ff6a3d;
+	--sq-ink: #17130f;
+	--sq-cream: #faf7f2;
+	--sq-success: #32d583;
+	--sq-display: 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif;
+
+	--sl-font: 'Inter Variable', 'Readex Pro Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--sl-font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+	--sl-line-height: 1.7;
+	--sl-text-h1: 2.4rem;
+	--sl-content-width: 48rem;
+
+	/* dark (default) — warm ink neutrals, orange accent */
+	--sl-color-accent-low: #3a1609;
+	--sl-color-accent: #ff6a3d;
+	--sl-color-accent-high: #ffd2c2;
+	--sl-color-white: #f7f3ee;
+	--sl-color-gray-1: #e9e3dc;
+	--sl-color-gray-2: #c4bcb2;
+	--sl-color-gray-3: #968c82;
+	--sl-color-gray-4: #5c544c;
+	--sl-color-gray-5: #2e2924;
+	--sl-color-gray-6: #1d1915;
+	--sl-color-black: #12100e;
+	--sl-color-bg-nav: rgb(18 16 14 / 0.82);
+	--sl-color-bg-sidebar: #12100e;
+	--sl-color-hairline: #2a2520;
+	--sl-color-hairline-light: #342e28;
+}
+
+:root[data-theme='light'] {
+	--sl-color-accent-low: #fde6dc;
+	--sl-color-accent: #c93c14;
+	--sl-color-accent-high: #6e1f08;
+	--sl-color-white: #17130f;
+	--sl-color-gray-1: #2b2520;
+	--sl-color-gray-2: #463e37;
+	--sl-color-gray-3: #6b6158;
+	--sl-color-gray-4: #a39a90;
+	--sl-color-gray-5: #dcd5cc;
+	--sl-color-gray-6: #f3eee7;
+	--sl-color-gray-7: #faf7f2;
+	--sl-color-black: #fffdfa;
+	--sl-color-bg-nav: rgb(255 253 250 / 0.85);
+	--sl-color-bg-sidebar: #faf7f2;
+	--sl-color-hairline: #e8e1d8;
+	--sl-color-hairline-light: #efe9e1;
+}
+
+/* Arabic: Readex Pro first, roomier line height, no negative tracking */
+:root[lang='ar'] {
+	--sl-font: 'Readex Pro Variable', 'Inter Variable', system-ui, sans-serif;
+	--sl-line-height: 1.85;
+}
+:root[lang='ar'] { --sq-display: 'Readex Pro Variable', system-ui, sans-serif; }
+:root[lang='ar'] h1,
+:root[lang='ar'] h2,
+:root[lang='ar'] h3 {
+	letter-spacing: 0 !important;
+	line-height: 1.45;
+}
+
+/* Turkish: Inter, Space Grotesk and JetBrains Mono ship latin-ext (ğ ş ı İ ç ö ü) in their
+   variable fonts — no fallback font is needed. Keep the dotted/dotless i correct when CSS
+   upper-cases text (text-transform honours lang="tr"). */
+
+/* CJK: self-hosted Noto Sans SC / KR / JP variable fonts (unicode-range subsets, a browser only
+   downloads the slices a page uses). Latin runs keep Inter so code-adjacent words match the
+   English pages; real variable weights, never synthesized bold/italic. */
+:root[lang='zh-CN'] {
+	--sl-font: 'Inter Variable', 'Noto Sans SC Variable', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+	--sq-display: 'Space Grotesk Variable', 'Noto Sans SC Variable', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+:root[lang='ko'] {
+	--sl-font: 'Inter Variable', 'Noto Sans KR Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+	--sq-display: 'Space Grotesk Variable', 'Noto Sans KR Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+:root[lang='ja'] {
+	--sl-font: 'Inter Variable', 'Noto Sans JP Variable', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif;
+	--sq-display: 'Space Grotesk Variable', 'Noto Sans JP Variable', 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+}
+:root:is([lang='zh-CN'], [lang='ko'], [lang='ja']) {
+	--sl-line-height: 1.85;
+	font-synthesis: none;
+}
+:root:is([lang='zh-CN'], [lang='ko'], [lang='ja']) :is(h1, h2, h3, h4, .site-title, .hero h1) {
+	letter-spacing: 0 !important;
+	line-height: 1.4;
+}
+:root:is([lang='zh-CN'], [lang='ja']) .sl-markdown-content :is(p, li, td) {
+	line-break: strict;
+	overflow-wrap: anywhere;
+}
+:root[lang='ko'] .sl-markdown-content :is(p, li, td, h1, h2, h3) {
+	word-break: keep-all; /* Korean wraps between words, not inside them */
+	overflow-wrap: anywhere;
+}
+:root:is([lang='zh-CN'], [lang='ko'], [lang='ja']) :is(em, i) {
+	font-style: normal; /* no faux italic on CJK glyphs — emphasis by weight/colour instead */
+	font-weight: 500;
+	color: var(--sl-color-white);
+}
+
+/* Typography */
+.sl-markdown-content h1,
+.sl-markdown-content h2,
+.sl-markdown-content h3,
+h1#_top {
+	font-family: var(--sq-display);
+	font-weight: 600;
+	letter-spacing: -0.015em;
+}
+.sl-markdown-content h2 {
+	margin-top: 2.75rem;
+}
+/* Hero: brand gradient title */
+.hero h1 {
+	background: linear-gradient(120deg, var(--sl-color-white) 30%, var(--sl-color-accent) 100%);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	letter-spacing: -0.03em;
+}
+:root[lang='ar'] .hero h1 { letter-spacing: 0; }
+.sl-markdown-content :not(pre) > code {
+	border-radius: 6px;
+	padding: 0.1em 0.38em;
+	background: var(--sl-color-gray-6);
+	border: 1px solid var(--sl-color-hairline-light);
+	font-size: 0.86em;
+}
+/* code, URLs and env vars stay LTR inside RTL pages */
+:root[dir='rtl'] .sl-markdown-content code,
+:root[dir='rtl'] .expressive-code {
+	direction: ltr;
+	unicode-bidi: isolate;
+}
+:root[dir='rtl'] .expressive-code pre {
+	text-align: left;
+}
+/* RTL tables: a cell written in English (generated config/CLI reference) reads and aligns LTR,
+   an Arabic cell stays RTL — each cell takes the direction of its first strong character */
+:root[dir='rtl'] .sl-markdown-content td {
+	unicode-bidi: plaintext;
+	text-align: start;
+}
+
+/* Layout — Starlight's default splits all spare width between an empty gutter before the
+   content column (content is pinned to the "On this page" column with margin-inline: auto 0)
+   and an ever-wider TOC column. On wide screens that left a dead band between the sidebar and
+   the text (252px at 1920px). Here the TOC has a fixed width, the main pane takes the rest and
+   the reading column is centred in it and grows in steps with the viewport. Logical properties
+   only, so RTL mirrors itself. */
+:root {
+	--sq-toc-width: 16rem;
+}
+@media (min-width: 90rem) {
+	:root { --sl-content-width: 54rem; --sq-toc-width: 18rem; }
+}
+@media (min-width: 110rem) {
+	:root { --sl-content-width: 60rem; --sq-toc-width: 21rem; }
+}
+@media (min-width: 72rem) {
+	:root[data-has-sidebar][data-has-toc] .right-sidebar-container {
+		width: var(--sq-toc-width);
+		flex-shrink: 0;
+	}
+	:root[data-has-sidebar][data-has-toc] .main-pane {
+		--sl-content-margin-inline: auto;
+		width: calc(100% - var(--sq-toc-width));
+	}
+}
+/* Reference pages without a TOC (tableOfContents: false — the generated configuration
+   reference): wide layout, the content uses the whole pane between sidebar and window edge. */
+:root[data-has-sidebar]:not([data-has-toc]):not([data-has-hero]) {
+	--sl-content-width: 100rem;
+}
+
+/* Tables: tabular numbers, rounded frame; the frame is the scroll wrapper added by
+   rehypeTableWrap (astro.config.mjs) so wide tables scroll inside it on narrow screens. */
+.sl-markdown-content .sq-table-wrap {
+	overflow-x: auto;
+	-webkit-overflow-scrolling: touch;
+	border: 1px solid var(--sl-color-hairline);
+	border-radius: 10px;
+	max-width: 100%;
+}
+.sl-markdown-content .sq-table-wrap > table {
+	margin: 0;
+	border: 0;
+	border-radius: 0;
+}
+.sl-markdown-content table {
+	font-variant-numeric: tabular-nums;
+	border-collapse: separate;
+	border-spacing: 0;
+	border: 1px solid var(--sl-color-hairline);
+	border-radius: 10px;
+	display: table;
+	width: 100%;
+	font-size: 0.92rem;
+}
+.sl-markdown-content th {
+	background: var(--sl-color-gray-6);
+	font-weight: 600;
+	text-align: start;
+}
+.sl-markdown-content th,
+.sl-markdown-content td {
+	border-bottom: 1px solid var(--sl-color-hairline);
+	padding: 0.55rem 0.8rem;
+	vertical-align: top;
+}
+.sl-markdown-content tr:last-child td {
+	border-bottom: 0;
+}
+/* Identifiers in the first column (env vars, flags) never break mid-word — the table scrolls
+   inside its frame instead (sq-nowrap is set by rehypeTableWrap on single-token first-cell
+   code). Multi-word commands in a first cell wrap at spaces only. Long values in other cells
+   (defaults, URLs) may wrap at any point so they do not force the table wider than needed. */
+.sl-markdown-content td:first-child code {
+	white-space: normal;
+	overflow-wrap: normal;
+	word-break: normal;
+}
+.sl-markdown-content td code.sq-nowrap {
+	white-space: nowrap;
+}
+.sl-markdown-content td:not(:first-child) code {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.sl-markdown-content td:last-child:not(:first-child) {
+	min-width: 14rem; /* the description column never collapses to a sliver */
+}
+
+/* Screenshots */
+.sl-markdown-content img.sq-shot,
+.sl-markdown-content .sq-shot img {
+	border-radius: 12px;
+	border: 1px solid var(--sl-color-hairline-light);
+	box-shadow: 0 12px 32px -18px rgb(0 0 0 / 0.45);
+}
+.sq-theme-light { display: none; }
+:root[data-theme='light'] .sq-theme-light { display: block; }
+:root[data-theme='light'] .sq-theme-dark { display: none; }
+
+.sq-shot-fig { margin: 1.5rem 0 2rem; }
+.sq-shot-fig img {
+	border-radius: 12px;
+	border: 1px solid var(--sl-color-hairline-light);
+	box-shadow: 0 16px 40px -24px rgb(0 0 0 / 0.5);
+	width: 100%;
+}
+.sq-shot-fig figcaption { font-size: 0.85rem; color: var(--sl-color-gray-3); margin-top: 0.5rem; text-align: center; }
+
+/* Mermaid frame */
+.sl-markdown-content pre.mermaid,
+.sl-markdown-content .mermaid {
+	background: var(--sl-color-gray-6);
+	border: 1px solid var(--sl-color-hairline);
+	border-radius: 12px;
+	padding: 1.25rem;
+	text-align: center;
+	direction: ltr;
+}
+
+/* Links & focus */
+.sl-markdown-content a {
+	text-underline-offset: 3px;
+	text-decoration-thickness: 1px;
+	transition: color 150ms var(--sq-ease);
+}
+:focus-visible {
+	outline: 2px solid var(--sl-color-accent);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
+/* Header: glassy */
+header.header {
+	backdrop-filter: saturate(160%) blur(10px);
+	-webkit-backdrop-filter: saturate(160%) blur(10px);
+}
+.site-title {
+	font-family: var(--sq-display);
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+
+/* Sidebar active item */
+nav.sidebar a[aria-current='page'] {
+	font-weight: 600;
+}
+
+/* Cards */
+.card {
+	border-radius: 14px !important;
+	transition: border-color 200ms var(--sq-ease), transform 200ms var(--sq-ease);
+}
+.card:hover {
+	border-color: var(--sl-color-accent) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+}

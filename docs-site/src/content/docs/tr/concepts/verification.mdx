@@ -1,0 +1,87 @@
+---
+title: Doğrulama ve builder
+description: Bir squad-core çekme isteği neden "verified" der — derleme/test kapısı ve yalıtılmış builder.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Üretilmiş kod bir iddiadır. squad-core, bir **kapı** onu kanıtlayana kadar ona iddia olarak davranır.
+
+## Kapı
+
+Çekme isteği (**taslak** olarak) açıldıktan sonra squad-core'un kendi kapısı, projenin derleme ve testlerini
+**builder** içinde çalıştırır:
+
+1. **Derleme** — yığının derleme komutu (örn. Python için `compileall`, JS için paket derlemesi).
+2. **Testler** — test komutu (örn. `python -m pytest -q -x`).
+3. **Kanıt** — sonuçlar kapı kanıtı olarak kaydedilir ve PR'a yazılır.
+
+| Karar | PR | Başlık |
+|---|---|---|
+| **doğrulanmış (verified)** | taslak durumundan çıkar | ✅ *Ready for review — build verified* |
+| **doğrulanmamış (unverified)** | taslak olarak kalır | neden kanıtlanamadığı (kırmızı derleme, test yok, derleme komutu yok …) |
+
+**Düz Python depoları** (yalnızca `*.py` dosyaları; `pyproject.toml` / `setup.py` / `requirements.txt` yok) da doğrulanır: izlenen her `.py` dosyası `py_compile` ile bayt koduna derlenir (derleme adımı) ve her `test_*.py` / `*_test.py` dosyası `python -m pytest -q` ile çalışır — pytest kurulu değilse standart kütüphanenin `unittest` aracıyla. Hiç derleme çalışmadıysa ve deponun CI'ı yoksa, PR başlığı ⚠️ *Doğrulanmadı* der (asla "derlenemedi" demez) ve elle incelemenizi ister.
+
+**Atlanan** bir derleme (derleme komutu yok) asla yeşil kanıt olarak kaydedilmez. Sunucunun kendi CI'ı varsa
+squad-core kontrol çalıştırmalarını da okur; CI yoksa (örn. yerel git sunucusu) builder'ın derleme
++ test sonuçları kanıt olarak kullanılır.
+
+## Builder yalıtılmış ortamı
+
+**Builder** (`services/builder`, compose profili `builder`), bir depodaki kodun çalıştırıldığı tek
+yerdir. Agent, işleri `POST /run` adresine gönderir.
+
+```mermaid
+flowchart LR
+  W[worker] -- "POST /run<br/>Bearer SQ_BUILDER_TOKEN" --> B[builder server<br/>root]
+  B -- demoted uid, no groups,<br/>allow-listed env --> C[child: build / test]
+  C -. only .-> V[(workspaces volume)]
+```
+
+- ayrı bir konteynerdir; agent ile yalnızca `workspaces` birimi paylaşılır;
+- `cwd`, workspaces kök dizininin içine çözümlenmelidir;
+- her alt süreç, **ek grubu olmayan** (`docker` grubunda değil) ayrıcalıksız bir kullanıcı olarak çalışır;
+- alt süreçler sabit, izin listesine alınmış bir ortam alır — `SQ_BUILDER_TOKEN` ve diğer sunucu gizli değerleri
+  onlara asla ulaşmaz;
+- zaman aşımları tüm süreç grubunu sonlandırır; çıktı sınırlandırılır ve gizli değere benzeyen dizeler maskelenir;
+- `/healthz` dışındaki her uç nokta bearer token gerektirir — token yoksa builder **kapalı konumda
+  başarısız olur** (fail closed).
+
+<Aside type="caution">
+Ağ çıkışı varsayılan olarak **engellenmez** (paket kurulumları buna ihtiyaç duyar) ve sunucunun Docker soketi
+varsayılan olarak **bağlanmaz**. Bunlardan herhangi birini değiştirmeden önce [Builder ve güvenlik](/tr/guides/builder-security/) sayfasını okuyun.
+</Aside>
+
+## Kanıt
+
+CI'daki senaryolu uçtan uca çalıştırma **VERIFIED** ile biter: builder, PR head üzerinde `compileall` + `pytest`
+çalıştırdı, PR taslak durumundan çıktı ve PR head'in bağımsız bir kontrolü `GET /health` →
+`200 {"ok": true}` çağrısını yaptı. `scripts/ci/builder_smoke.sh`, yalıtılmış ortamın özelliklerini kanıtlar (7 kontrol).
+
+## İsteğe bağlı kalite kapıları
+
+Altı ek **plan kontrolü** yerleşik olarak gelir ancak **varsayılan olarak kapalıdır**. Kod yazılmadan önce
+plan üzerinde çalışırlar; bir kontrolden geçemeyen plan, gerekçesiyle birlikte planlayıcıya geri gönderilir
+ve yeniden planlanır. Bir kapının içindeki çökme çalıştırmayı asla durdurmaz. En çok tasarım sistemi ya da
+çevirileri olan ön yüz projelerinde işe yararlar.
+
+| Ayar | Şu planı reddeder… |
+|---|---|
+| `SQ_HEX_LITERAL_GATE_ENABLED` | projenin tasarım token'larında veya marka kaynağı projesinde olmayan hex renkleri sabit yazan. **Grubu açar**: diğer beşi yalnızca bu açıkken çalışır. |
+| `SQ_TAILWIND_DEFAULT_GATE_ENABLED` | projenin token sınıfları yerine Tailwind'in varsayılan renk paletini (ör. `bg-blue-500`) kullanan. |
+| `SQ_I18N_STRING_GATE_ENABLED` | çeviri anahtarları yerine kullanıcıya görünen arayüz metinlerini sabit yazan. |
+| `SQ_WRAPPER_REMOVAL_GATE_ENABLED` | bir sayfadan veya şablondan ortak temel sarmalayıcıyı (layout / temel şablon bileşeni) kaldıran. |
+| `SQ_PLAN_PREREQ_GATE_ENABLED` | gerekli dosyalar olmadan (ör. `tailwind.config`) Tailwind sınıfları veya CSS `var()` token'ları kullanan. |
+| `SQ_BRAND_SOURCE_VERIFY_GATE_ENABLED` | marka kaynağı projesinden aldığını söylediği ama orada bulunmayan renk veya token'lar içeren. |
+
+Açmak için `.env` içinde `true` yapın ve yeniden başlatın:
+
+```bash
+# .env — the hex gate switches the group on; add the others you want
+SQ_HEX_LITERAL_GATE_ENABLED=true
+SQ_TAILWIND_DEFAULT_GATE_ENABLED=true
+SQ_I18N_STRING_GATE_ENABLED=true
+# then restart the agent and worker
+docker compose up -d
+```

@@ -1,0 +1,75 @@
+---
+title: CLI 参考
+description: bin/squad——在终端中与运行中的 squad-core 对话——以及服务器端管理工具。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`bin/squad`是运行中的 squad-core 的终端客户端。它只需要 Python 3（标准库），通过内置的`web`渠道经由`/api/chat/*`与 API 通信——与你在 Admin UI → **Chat & Outbox**中看到的是同一个对话。
+
+## 全局
+
+```text
+squad [--no-color] {admin,whoami,chat,run} ...
+```
+
+| 选项/变量 | 含义 |
+|---|---|
+| `--no-color` | 纯文本输出。设置了`NO_COLOR`或输出不是终端时，颜色也会关闭 |
+| `SQUAD_URL` | API 基址，默认`http://127.0.0.1:8000` |
+| `SQUAD_TOKEN` | 管理员令牌（`ADMIN_WEB_TOKEN`或服务令牌）；也会从`~/.config/squad/token`读取 |
+| `SQUAD_OPERATOR` | 存在多个操作员时指定操作员电子邮件（可选） |
+| `NO_COLOR` | 设为任意值即关闭颜色 |
+
+## `squad run`
+
+发送一个任务并跟踪它：阶段、审批、PR 链接。
+
+```bash
+squad run "<task>" [--repos a,b] [--wait 600] [--yes]
+```
+
+| 标志 | 默认值 | 含义 |
+|---|---|---|
+| `task` | — | 用自然语言描述的请求 |
+| `--repos` | 无 | 以逗号分隔的项目/仓库名称，用于限定请求范围 |
+| `--wait` | `600` | 返回前跟踪的秒数 |
+| `--yes` | 关闭 | 用主选项回答每张卡片（适用于脚本、CI） |
+
+卡片可以用`[Y]`（主选项）、`n`（拒绝/取消）、`e`（编辑——由你输入修改内容）或选项编号来回答。每个拉取请求链接出现时都会被打印出来（`🔀 PR: …`），并在结束时汇总。
+
+## `squad chat`
+
+与 Squad 进行交互式聊天；按`Ctrl-D`退出。卡片的回答方式与`run`相同。
+
+## `squad admin create`
+
+```bash
+squad admin create --email you@example.com [--name "You"]
+```
+
+创建第一个操作员（工作区的所有者）。幂等：已存在的操作员会被报告，而不会重复创建。等同于在`.env`中设置`SQ_OPERATOR_EMAIL`。
+
+## `squad whoami`
+
+以 JSON 格式打印令牌所代表的操作员（电子邮件、用户 id、角色、对话）。
+
+## 服务器端工具
+
+这些工具在 agent 容器**内部**运行：`docker compose exec agent python -m <tool> …`
+
+| 命令 | 作用 |
+|---|---|
+| `tools.first_run check` | 列出尚待配置的内容；退出码 0 = 所有必需阶段均可用 |
+| `tools.first_run preset list` · `show NAME` · `apply NAME` | [模型预设](/zh-cn/models/presets/) |
+| `tools.first_run use-model --provider P --model M [--stages all]` | 将各阶段指向同一个模型 |
+| `tools.first_run admin-token [--name N] [--scope read\|super_admin\|webhook] [--expires-days D]` | 创建一个有作用域、可撤销的令牌（只存储其哈希） |
+| `tools.first_run operator --email E [--name N]` | 创建一个操作员（与`squad admin create`相同） |
+| `tools.first_run github-install [--installation-id N]` | 列出你的 GitHub App 的安装；带上 id 时将其中一个绑定到工作区 |
+| `tools.embeddings status` | 配置的向量维度、列维度、模型的实际维度、已嵌入的行数 |
+| `tools.embeddings reindex [--dim N] [--project P] [--limit N] [--dry-run]` | 调整向量列维度并重新嵌入（[Atlas](/zh-cn/guides/atlas/)） |
+| `tools.telemetry status\|preview\|enable\|disable\|send-now` | [遥测](/zh-cn/guides/telemetry/)控制以及确切的数据内容 |
+
+<Aside type="tip">
+`docs-site/scripts/docs-check.mjs`会在 CI 中验证本页上的每个命令和标志都确实存在于代码中。
+</Aside>

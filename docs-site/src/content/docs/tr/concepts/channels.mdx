@@ -1,0 +1,40 @@
+---
+title: Kanallar ve eklentiler
+description: Motorun insanlarla nasıl konuştuğu — ChannelAdapter arayüzü, yerleşik kanallar ve eklentiler.
+---
+
+squad-core'un motoru hiçbir zaman bir sohbet platformuyla doğrudan konuşmaz. Her mesaj — ilerleme, bir plan kartı,
+bir soru, son özet — bir **kanal bağdaştırıcısı** (channel adapter) üzerinden geçer.
+
+## Yerleşik kanallar
+
+| Kanal | Ne yapar |
+|---|---|
+| `web` | Admin UI sohbetinin ve CLI'ın okuduğu **giden kutusu** (outbox; API + worker tarafından Redis üzerinden paylaşılır) |
+| `log` | mesajları servis günlüğüne (stdout) yazar |
+| `webhook` | her mesajı JSON olarak `SQ_CHANNEL_WEBHOOK_URL` adresine `POST` eder (isteğe bağlı HMAC: `SQ_CHANNEL_WEBHOOK_SECRET` ile `X-Squad-Signature: sha256=…`) |
+
+Kanalları `SQ_CHANNELS` ile etkinleştirin (varsayılan `web,log`).
+
+## Bağdaştırıcı arayüzü
+
+`channels.ChannelAdapter`, bir konuşmanın platformunun neler yapabildiğini tanımlar; böylece çekirdek hiçbir zaman
+platform adına göre dallanmaz:
+
+- **yetenekler** — `threads`, `reply_quotes`, `person_chat`, `inline_buttons`, `multi_select`,
+  `markup` (bir `MarkupDialect`), `max_message_chars`, durum / adım / aşama tepki tabloları,
+  `display_name` …
+- **kancalar** (isteğe bağlı) — `present_card`, `update_card`, `send_to_person`, `resolve_actor`,
+  `person_handles`, `format_links`.
+
+## Eklentiler
+
+Sohbet platformları **eklentilerdir**: `squad_core.channels` giriş noktasını sunan bir paket (ya da
+`services/agent/addons/` içindeki bir modül); adı `SQ_CHANNELS` değişkenine eklenerek etkinleştirilir. Depo,
+referans olarak `services/agent/addons/slack` içinde bir Slack bağdaştırıcısı ve oluşturucular barındırır.
+
+Sınırı iki test korur:
+
+- `tests/test_core_addon_boundary.py` — çekirdek hiçbir zaman eklentileri içe aktarmaz;
+- `tests/test_core_no_platform_names.py` — çekirdek dizelerinde, SQL'de, tanımlayıcılarda veya modül adlarında
+  hiçbir platform adı yer almaz.

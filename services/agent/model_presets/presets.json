@@ -1,0 +1,114 @@
+{
+  "_comment": "Model presets for first-run setup. A preset maps each stage TIER to one model (provider_id/model from models.json). Applying a preset writes stage_model_config (one model per stage, no hidden fallback). Setup is not complete until every stage of a required tier resolves to a usable model.",
+  "version": 1,
+  "tiers": {
+    "reasoning": {
+      "required": true,
+      "needs": [
+        "tools"
+      ],
+      "stages": [
+        "planning",
+        "analysis",
+        "analysis_synthesis",
+        "spec_generation",
+        "discovery",
+        "escalation",
+        "complex_logic",
+        "cross_repo",
+        "validation"
+      ]
+    },
+    "coding": {
+      "required": true,
+      "needs": [
+        "tools"
+      ],
+      "stages": [
+        "execution",
+        "bug_fix",
+        "refactor",
+        "ci_setup",
+        "url_routing_change",
+        "pricing_edit",
+        "exploration"
+      ]
+    },
+    "light": {
+      "required": true,
+      "needs": [],
+      "stages": [
+        "classification",
+        "dialogue_classification",
+        "routing",
+        "metadata",
+        "simple_text",
+        "conversation_summary",
+        "compaction",
+        "preview_classify",
+        "retrieval_query",
+        "clarification",
+        "unknown",
+        "atlas_summary",
+        "atlas_clustering",
+        "atlas_glossary"
+      ]
+    },
+    "vision": {
+      "required": false,
+      "needs": [
+        "vision"
+      ],
+      "stages": [
+        "visual_review"
+      ]
+    }
+  },
+  "presets": {
+    "cheapest": {
+      "description": "Lowest cost: one DeepSeek key for every stage.",
+      "keys": [
+        "DEEPSEEK_API_KEY"
+      ],
+      "tiers": {
+        "reasoning": "deepseek_direct/deepseek-v4-flash",
+        "coding": "deepseek_direct/deepseek-v4-flash",
+        "light": "deepseek_direct/deepseek-v4-flash"
+      }
+    },
+    "best-quality": {
+      "description": "Highest quality: Anthropic Opus plans, Sonnet codes, Haiku for the small calls.",
+      "keys": [
+        "ANTHROPIC_API_KEY"
+      ],
+      "tiers": {
+        "reasoning": "anthropic_api/claude-opus-5-5",
+        "coding": "anthropic_api/claude-sonnet-5-5",
+        "light": "anthropic_api/claude-haiku-5-5",
+        "vision": "anthropic_api/claude-sonnet-5-5"
+      }
+    },
+    "all-chinese": {
+      "description": "Chinese labs only: DeepSeek plans, Kimi codes, GLM for the small calls.",
+      "keys": [
+        "DEEPSEEK_API_KEY",
+        "MOONSHOT_API_KEY",
+        "ZHIPU_API_KEY"
+      ],
+      "tiers": {
+        "reasoning": "deepseek_direct/deepseek-v4-pro",
+        "coding": "moonshot_direct/kimi-k2.7-code",
+        "light": "zhipu_direct/glm-4.5-air"
+      }
+    },
+    "fully-local": {
+      "description": "Nothing leaves the machine: Ollama (or any OpenAI-compatible local server) at local_openai.",
+      "keys": [],
+      "tiers": {
+        "reasoning": "local_openai/qwen3-coder:30b",
+        "coding": "local_openai/qwen3-coder:30b",
+        "light": "local_openai/qwen3:8b"
+      }
+    }
+  }
+}

@@ -1,0 +1,203 @@
+{
+  "name": "health_endpoint",
+  "description": "Add GET /health to the demo API plus a test for it: spec (code todo + test todo) -> plan card -> execution -> build/test gate in the builder -> verified PR",
+  "rules": [
+    {
+      "name": "spec",
+      "match": {
+        "tool": "submit_spec"
+      },
+      "tool_args": {
+        "intent": "Add a GET /health endpoint that returns {\"ok\": true} and add a test for it",
+        "scope_hint": "single_project",
+        "confidence": 0.95,
+        "reasoning": "",
+        "acceptance_criteria": [
+          "GET /health answers 200 with {\"ok\": true}",
+          "tests/test_health.py proves it and the suite passes"
+        ],
+        "todos": [
+          {
+            "id": "add_health_endpoint",
+            "title": "Add GET /health",
+            "todo_type": "code_change",
+            "description": "In app.py, make the request handler answer GET /health with status 200 and the JSON body {\"ok\": true}; keep / unchanged.",
+            "edit_project_ids": [
+              "{{project_id}}"
+            ],
+            "acceptance": "GET /health returns 200 {\"ok\": true}"
+          },
+          {
+            "id": "test_health_endpoint",
+            "title": "Test GET /health",
+            "todo_type": "test_update",
+            "description": "Create tests/test_health.py: start the server on a free port and assert GET /health returns 200 and {\"ok\": true}.",
+            "edit_project_ids": [
+              "{{project_id}}"
+            ],
+            "acceptance": "python -m pytest -q passes, including tests/test_health.py"
+          }
+        ],
+        "projects": {
+          "{{project_id}}": {
+            "role": "edit",
+            "why": "the HTTP handler lives in app.py of this repo",
+            "expected_change": "a /health branch in the request handler, then a test for it"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan",
+      "match": {
+        "tool": "submit_plan"
+      },
+      "tool_args": {
+        "machine_plan": {
+          "files_to_modify": [
+            {
+              "path": "app.py",
+              "line_start": 5,
+              "line_end": 14,
+              "reason": "route GET /health in Handler.do_GET",
+              "change_intent": "add a /health branch that answers 200 with the JSON body {\"ok\": true} (Content-Type application/json); / keeps answering hello; other paths stay 404"
+            }
+          ],
+          "files_to_create": [
+            {
+              "path": "tests/test_health.py",
+              "reason": "prove the new endpoint",
+              "purpose": "start the server on a free port in a thread and assert GET /health returns 200 {\"ok\": true}"
+            }
+          ],
+          "files_to_delete": [],
+          "tests_to_run": [
+            {
+              "command": "python -m pytest -q",
+              "required": true,
+              "reason": "the repo's test suite"
+            }
+          ],
+          "acceptance_criteria": [
+            "GET /health returns 200",
+            "the body is {\"ok\": true}",
+            "GET / still returns hello"
+          ],
+          "risk_level": "LOW",
+          "contract_bindings": []
+        },
+        "executor_brief": "Edit app.py: in Handler.do_GET add a branch for self.path == \"/health\" that sends status 200, header Content-Type: application/json, and writes b'{\"ok\": true}'. Keep the existing \"/\" branch and the 404 fallback unchanged. Create tests/test_health.py that starts HTTPServer(('127.0.0.1', 0), app.Handler) in a daemon thread, requests /health with urllib, and asserts status 200 and json.loads(body) == {\"ok\": True}; shut the server down at the end. Run python -m pytest -q; both the existing test and the new one must pass. No other files change; no new dependencies.",
+        "customer_summary": "Adds a GET /health endpoint to the demo API that answers {\"ok\": true}, plus a test that proves it."
+      }
+    },
+    {
+      "name": "discovery",
+      "match": {
+        "tool": "submit_discovery_report"
+      },
+      "tool_args": {
+        "summary": "app.py serves / with BaseHTTPRequestHandler; there is no /health route yet.",
+        "confidence": 0.9,
+        "per_project_analysis": [
+          {
+            "project_id": "{{project_id}}",
+            "affects": true,
+            "why": "the HTTP handler is in app.py",
+            "summary": "add a /health branch to Handler.do_GET"
+          }
+        ],
+        "component_inventory": [],
+        "findings": [
+          {
+            "text": "Handler.do_GET answers / and 404 otherwise",
+            "file": "app.py",
+            "lines": "5-14"
+          }
+        ],
+        "plan": [
+          {
+            "title": "Add GET /health",
+            "why": "requested",
+            "files_hint": [
+              "app.py",
+              "tests/test_app.py"
+            ],
+            "acceptance_check": "GET /health -> 200 {\"ok\": true}"
+          }
+        ],
+        "questions": [],
+        "risks": [],
+        "unknowns": []
+      }
+    },
+    {
+      "name": "root_cause",
+      "match": {
+        "tool": "submit_root_cause"
+      },
+      "tool_args": {
+        "file": "app.py",
+        "divergence": "GET /health is not routed: do_GET only handles /",
+        "confidence": 0.9
+      }
+    },
+    {
+      "name": "coverage_judge",
+      "match": {
+        "system": "requirements-coverage judge"
+      },
+      "json": {
+        "covered": true,
+        "missing": [],
+        "confidence": 0.95
+      }
+    },
+    {
+      "name": "exec_write_app",
+      "match": {
+        "tool": "write_file",
+        "user_head": "Milestone 1 of 2",
+        "times": 1
+      },
+      "tool_args": {
+        "content": "import json\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\n\nclass Handler(BaseHTTPRequestHandler):\n    def do_GET(self):\n        if self.path == \"/\":\n            self.send_response(200)\n            self.end_headers()\n            self.wfile.write(b\"hello\")\n            return\n        if self.path == \"/health\":\n            body = json.dumps({\"ok\": True}).encode()\n            self.send_response(200)\n            self.send_header(\"Content-Type\", \"application/json\")\n            self.send_header(\"Content-Length\", str(len(body)))\n            self.end_headers()\n            self.wfile.write(body)\n            return\n        self.send_response(404)\n        self.end_headers()\n\n\nif __name__ == \"__main__\":\n    HTTPServer((\"0.0.0.0\", 8080), Handler).serve_forever()\n",
+        "path": "app.py"
+      }
+    },
+    {
+      "name": "exec_write_test",
+      "match": {
+        "tool": "write_file",
+        "user_head": "Milestone 2 of 2",
+        "times": 1
+      },
+      "tool_args": {
+        "content": "import json\nimport threading\nimport urllib.request\nfrom http.server import HTTPServer\n\nimport app\n\n\ndef test_health_returns_ok():\n    srv = HTTPServer((\"127.0.0.1\", 0), app.Handler)\n    t = threading.Thread(target=srv.serve_forever, daemon=True)\n    t.start()\n    try:\n        with urllib.request.urlopen(f\"http://127.0.0.1:{srv.server_address[1]}/health\", timeout=5) as r:\n            assert r.status == 200\n            assert json.loads(r.read()) == {\"ok\": True}\n    finally:\n        srv.shutdown()\n",
+        "path": "tests/test_health.py"
+      }
+    },
+    {
+      "name": "exec_done_app",
+      "match": {
+        "tool": "write_file",
+        "user_head": "Milestone 1 of 2"
+      },
+      "content": "Done. app.py now answers GET /health with 200 and {\"ok\": true} (Content-Type application/json); GET / and the 404 fallback are unchanged. Files changed: app.py."
+    },
+    {
+      "name": "exec_done_test",
+      "match": {
+        "tool": "write_file",
+        "user_head": "Milestone 2 of 2"
+      },
+      "content": "Done. Added tests/test_health.py, which starts the server on a free port and checks GET /health returns 200 and {\"ok\": true}. Files changed: tests/test_health.py."
+    },
+    {
+      "name": "exec_done",
+      "match": {
+        "tool": "write_file"
+      },
+      "content": "Done. app.py now answers GET /health with 200 and {\"ok\": true} (Content-Type application/json); GET / and the 404 fallback are unchanged. Added tests/test_health.py, which starts the server on a free port and checks the endpoint. Files changed: app.py, tests/test_health.py."
+    }
+  ]
+}

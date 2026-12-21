@@ -1,0 +1,116 @@
+---
+title: Hızlı başlangıç
+description: Temiz bir klondan ilk çekme isteğinize beş komutta ulaşın.
+---
+
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+**Gereksinimler:** Compose v2 ile Docker, yaklaşık 15 GB boş disk alanı (builder imajı ~6 GB'tır)
+ve bir model API anahtarı — ya da yerel bir model sunucusu. `bin/squad` istemcisi için sunucuda yalnızca `python3` gerekir; gizli değerleri `openssl` üretir.
+
+## Beş komut
+
+<Steps>
+
+1. Depoyu klonlayın.
+
+   ```bash
+   git clone https://github.com/squadsi/squad-core.git && cd squad-core
+   ```
+
+2. `.env` dosyasını oluşturun; dört gizli değeri, bir model anahtarını, operatörü ve bir git sunucusunu doldurun.
+
+   ```bash
+   cp .env.example .env && $EDITOR .env
+   ```
+
+   | Değişken | Değer |
+   |---|---|
+   | `ADMIN_WEB_TOKEN` | `openssl rand -hex 32` |
+   | `ADMIN_JWT_SECRET` | `openssl rand -hex 32` (token'dan farklı olmalı) |
+   | `POSTGRES_PASSWORD` | `openssl rand -hex 32` |
+   | `SQ_BUILDER_TOKEN` | `openssl rand -hex 24` |
+   | bir model anahtarı | örn. `cheapest` ön ayarı için `DEEPSEEK_API_KEY` |
+   | `SQ_OPERATOR_EMAIL` | `you@example.com` — ilk operatör, açılışta oluşturulur |
+   | git sunucusu | bir GitHub App (`GITHUB_APP_*`) ya da çevrimdışı deneme için `SQ_GIT_HOST=local` |
+
+3. Yalıtılmış builder dahil yığını derleyip başlatın.
+
+   ```bash
+   docker compose --profile builder up -d --build
+   ```
+
+4. Bir model ön ayarı (preset) seçin (her aşamanın kullanılabilir bir modeli olana kadar kurulum tamamlanmaz).
+
+   ```bash
+   docker compose exec agent python -m tools.first_run preset apply cheapest
+   ```
+
+   `cheapest` her aşamada DeepSeek kullanır; bu yüzden yalnızca `DEEPSEEK_API_KEY` gerekir
+   ([tüm ön ayarlar](/tr/models/presets/)). GitHub App kullanıyorsanız kurulumunu da bağlayın: ilk
+   komut App'inizin kurulumlarını listeler, ikincisi birini bağlar
+   ([ayrıntılar](/tr/guides/self-hosting/#githubı-bağlama)).
+
+   ```bash
+   docker compose exec agent python -m tools.first_run github-install
+   docker compose exec agent python -m tools.first_run github-install --installation-id N
+   ```
+
+5. İlk görevinizi gönderin.
+
+   ```bash
+   SQUAD_TOKEN=<ADMIN_WEB_TOKEN> bin/squad run "Add a GET /health endpoint" --repos my-api
+   ```
+
+</Steps>
+
+`bin/squad run` planı gösterir, `[Y/n/e]` diye sorar, işi takip eder ve çekme isteği bağlantısını yazdırır.
+
+<Aside type="note" title="Önce projeyi kaydedin">
+`my-api` bir **projedir** — 5. adımdan önce deponuzu bir kez kaydedin; bunu Admin UI'da
+(**Projects**) ya da API ile yapabilirsiniz:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/projects \
+  -H "X-Admin-Token: $ADMIN_WEB_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name": "my-api", "repos": {"api": "you/my-api"}, "workspace_id": "default"}'
+```
+</Aside>
+
+## Kurulumu kontrol edin
+
+| Ne | Nerede |
+|---|---|
+| API sağlığı | [http://localhost:8000/health](http://localhost:8000/health) ve [http://localhost:8000/ready](http://localhost:8000/ready) |
+| Kurulum kontrol listesi (gizli değer içermez) | [http://localhost:8000/api/setup/status](http://localhost:8000/api/setup/status) |
+| Admin UI | [http://localhost:3002/ops](http://localhost:3002/ops) — `ADMIN_WEB_TOKEN` ile giriş yapın, **Setup** ile başlayın |
+| Geriye ne kaldı | `docker compose exec agent python -m tools.first_run check` (çıkış kodu 0 = hazır) |
+
+## Önce çevrimdışı deneyin
+
+Döngünün tamamı — istek → plan → onay → kod + test → **doğrulanmış** çekme isteği — ağ, GitHub ve
+model anahtarı olmadan, senaryolu bir sahte (mock) model ve yerel git sunucusu kullanılarak çalışır. CI'ın her
+değişiklikte yürüttüğü çalıştırma budur:
+
+<Tabs>
+<TabItem label="sudo olmadan Docker">
+```bash
+scripts/ci/e2e_mock.sh
+```
+</TabItem>
+<TabItem label="sudo ile Docker">
+```bash
+DOCKER="sudo docker" DOCKER_COMPOSE="sudo docker compose" scripts/ci/e2e_mock.sh
+```
+</TabItem>
+</Tabs>
+
+Çalıştırma `RESULT pr=yes … verdict=VERIFIED` ile biter. `KEEP=1`, yığını ayakta bırakır (compose projesi
+`sqe2e`); böylece Admin UI'ı bu yığına karşı açabilirsiniz.
+
+## Sonraki adımlar
+
+- [Doğru ön ayarı seçin](/tr/models/presets/) — ya da her aşamayı tek bir modele yönlendirin.
+- Bir GitHub App ile [GitHub'ı bağlayın](/tr/guides/self-hosting/#githubı-bağlama).
+- [Admin UI'ı gezin](/tr/guides/admin-ui/).
+- Yeşil bir PR'a güvenmeden önce [doğrulamanın nasıl çalıştığını](/tr/concepts/verification/) okuyun.

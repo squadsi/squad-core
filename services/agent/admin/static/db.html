@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SquadCode — DB Console</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+:root {
+  --bg:        #0f1117;
+  --s1:        #16171f;
+  --s2:        #1c1d28;
+  --card:      #1a1b26;
+  --card-hi:   #20213090;
+  --b0:        rgba(255,255,255,0.06);
+  --b1:        rgba(255,255,255,0.10);
+  --b2:        rgba(255,255,255,0.18);
+  --v:         #7c3aed;
+  --vi:        #6366f1;
+  --vl:        #a78bfa;
+  --vg:        linear-gradient(135deg,#7c3aed,#6366f1);
+  --vglow:     0 0 24px rgba(124,58,237,.35);
+  --green:     #10b981;
+  --red:       #ef4444;
+  --yellow:    #f59e0b;
+  --blue:      #3b82f6;
+  --cyan:      #06b6d4;
+  --orange:    #f97316;
+  --t1:        #ffffff;
+  --t2:        #a1a1aa;
+  --t3:        #71717a;
+  --t4:        #3f3f46;
+  --mono:      'JetBrains Mono','Fira Code',monospace;
+}
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+html { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+body {
+  background:var(--bg); color:var(--t1);
+  font-family:'Inter',system-ui,sans-serif; font-size:13px; line-height:1.5;
+  min-height:100vh; overflow:hidden;
+}
+::-webkit-scrollbar { width:6px; height:6px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--b1); border-radius:6px; }
+::-webkit-scrollbar-thumb:hover { background:var(--b2); }
+
+/* ── Auth screen ── hidden by default; the auto-auth bootstrap in
+   the script below reveals it only if the silent request fails. */
+#auth-screen {
+  display:none;align-items:center;justify-content:center;
+  min-height:100vh;flex-direction:column;gap:18px;
+  background:radial-gradient(ellipse 70% 60% at 50% -10%,rgba(124,58,237,.2) 0%,transparent 70%);
+}
+#auth-screen h2 { font-size:22px;font-weight:800;letter-spacing:-.03em; background:var(--vg);-webkit-background-clip:text;-webkit-text-fill-color:transparent; }
+#auth-screen p  { font-size:13px;color:var(--t2); }
+#auth-form { display:flex;gap:8px; }
+#auth-form input {
+  background:var(--s1);border:1px solid var(--b1);color:var(--t1);
+  padding:11px 16px;border-radius:10px;font-size:14px;width:320px;outline:none;
+  font-family:'Inter',sans-serif;transition:all .2s;
+}
+#auth-form input:focus { border-color:var(--vi);box-shadow:0 0 0 3px rgba(99,102,241,.2); }
+#auth-form button {
+  background:var(--vg);color:#fff;border:none;padding:11px 24px;border-radius:10px;
+  cursor:pointer;font-size:14px;font-weight:600;font-family:'Inter',sans-serif;
+  box-shadow:0 2px 14px rgba(124,58,237,.4);transition:all .18s;
+}
+#auth-form button:hover { box-shadow:0 4px 22px rgba(124,58,237,.55);transform:translateY(-1px); }
+#auth-error { color:var(--red);font-size:12px;display:none; }
+
+/* ── App layout ── */
+#app { display:none;height:100vh;flex-direction:column; }
+
+.topbar {
+  background:rgba(15,17,23,.85);border-bottom:1px solid var(--b0);
+  padding:0 24px;display:flex;align-items:center;height:50px;gap:14px;
+  position:sticky;top:0;z-index:10;backdrop-filter:blur(20px);
+}
+.topbar h1 {
+  font-size:14px;font-weight:700;letter-spacing:-.02em;flex:1;
+  background:var(--vg);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.topbar .read-only-pill {
+  font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+  padding:4px 10px;border-radius:16px;
+  background:rgba(16,185,129,.12);color:var(--green);
+  border:1px solid rgba(16,185,129,.25);font-weight:700;
+}
+.topbar .warn-pill {
+  font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+  padding:4px 10px;border-radius:16px;
+  background:rgba(239,68,68,.12);color:var(--red);
+  border:1px solid rgba(239,68,68,.25);font-weight:700;display:none;
+}
+.topbar a,.topbar button {
+  font-size:12px;color:var(--t3);text-decoration:none;padding:6px 12px;
+  border:1px solid var(--b1);border-radius:8px;font-weight:500;cursor:pointer;
+  background:transparent;font-family:'Inter',sans-serif;transition:all .15s;
+}
+.topbar a:hover,.topbar button:hover { color:var(--t1);border-color:var(--b2); }
+
+/* ── Main grid ── */
+.layout {
+  flex:1;display:grid;grid-template-columns:280px 1fr;gap:0;overflow:hidden;
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  background:var(--s1);border-right:1px solid var(--b0);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.sidebar-head {
+  padding:16px 18px 12px;display:flex;flex-direction:column;gap:8px;
+  border-bottom:1px solid var(--b0);
+}
+.sidebar-title {
+  font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--t3);text-transform:uppercase;
+}
+.sidebar-search {
+  background:var(--bg);border:1px solid var(--b1);color:var(--t1);
+  padding:8px 12px;border-radius:8px;font-size:12px;outline:none;width:100%;
+  font-family:'Inter',sans-serif;
+}
+.sidebar-search:focus { border-color:var(--vi); }
+.sidebar-body { flex:1;overflow-y:auto;padding:8px 8px 12px; }
+.tbl-item {
+  padding:9px 12px;border-radius:8px;cursor:pointer;margin-bottom:2px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  transition:all .12s;
+}
+.tbl-item:hover { background:var(--b0); }
+.tbl-item.active { background:rgba(124,58,237,.16);box-shadow:inset 2px 0 0 var(--vl); }
+.tbl-item .name { font-family:var(--mono);font-size:12px;color:var(--t1);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.tbl-item .meta { font-size:10px;color:var(--t3);flex-shrink:0; }
+.sidebar-empty { padding:20px;color:var(--t4);font-size:11px;text-align:center; }
+
+/* ── Main pane ── */
+.pane {
+  display:flex;flex-direction:column;overflow:hidden;background:var(--bg);
+}
+.editor-wrap {
+  padding:16px 20px 12px;border-bottom:1px solid var(--b0);display:flex;flex-direction:column;gap:10px;
+}
+.editor-header {
+  display:flex;align-items:center;gap:12px;
+}
+.editor-header .title {
+  font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--t3);text-transform:uppercase;flex:1;
+}
+.editor-header .shortcut {
+  font-size:10px;color:var(--t4);font-family:var(--mono);
+}
+#sql-editor {
+  width:100%;min-height:140px;max-height:320px;
+  background:var(--s1);border:1px solid var(--b1);border-radius:10px;
+  color:var(--t1);font-family:var(--mono);font-size:13px;line-height:1.55;
+  padding:14px 16px;outline:none;resize:vertical;tab-size:2;
+}
+#sql-editor:focus { border-color:var(--vi);box-shadow:0 0 0 2px rgba(99,102,241,.15); }
+
+.editor-actions { display:flex;align-items:center;gap:10px;flex-wrap:wrap; }
+.btn {
+  padding:9px 18px;border:none;border-radius:8px;cursor:pointer;
+  font-size:12px;font-weight:600;font-family:'Inter',sans-serif;
+  transition:all .18s;display:inline-flex;align-items:center;gap:6px;
+}
+.btn-primary {
+  background:var(--vg);color:#fff;
+  box-shadow:0 2px 12px rgba(124,58,237,.35);
+}
+.btn-primary:hover { box-shadow:0 4px 18px rgba(124,58,237,.5);transform:translateY(-1px); }
+.btn-primary:disabled { opacity:.55;cursor:not-allowed;transform:none;box-shadow:none; }
+.btn-ghost {
+  background:transparent;color:var(--t2);border:1px solid var(--b1);
+}
+.btn-ghost:hover { color:var(--t1);border-color:var(--b2); }
+
+.status-line {
+  font-size:11px;color:var(--t3);font-family:var(--mono);
+  display:flex;gap:16px;align-items:center;
+}
+.status-line .ok  { color:var(--green); }
+.status-line .err { color:var(--red); }
+.status-line .warn{ color:var(--yellow); }
+
+/* ── Results / tabs ── */
+.tabs {
+  display:flex;gap:2px;padding:0 20px;border-bottom:1px solid var(--b0);background:var(--s1);
+}
+.tab {
+  padding:12px 18px;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--t3);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;
+}
+.tab.active { color:var(--t1);border-bottom-color:var(--vl); }
+.tab:hover:not(.active) { color:var(--t2); }
+
+.tab-panel { flex:1;overflow:auto;display:none; }
+.tab-panel.active { display:block; }
+
+.result-table { width:100%;border-collapse:collapse;font-size:12px;font-family:var(--mono); }
+.result-table th {
+  padding:10px 14px;text-align:left;font-size:10px;color:var(--t3);font-weight:700;
+  letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--b1);
+  background:rgba(0,0,0,.22);position:sticky;top:0;z-index:1;white-space:nowrap;
+}
+.result-table td {
+  padding:8px 14px;border-bottom:1px solid var(--b0);vertical-align:top;
+  max-width:480px;overflow:hidden;text-overflow:ellipsis;
+}
+.result-table tr:hover td { background:rgba(124,58,237,.06); }
+.result-table td.null { color:var(--t4);font-style:italic; }
+.result-table td.json-cell { white-space:pre;color:var(--cyan); }
+.result-table td pre { white-space:pre-wrap;word-break:break-all;font-family:inherit;font-size:11px;max-height:200px;overflow:auto; }
+
+.empty {
+  padding:60px;text-align:center;color:var(--t3);font-size:12px;
+}
+.empty.err { color:var(--red); }
+
+/* ── Schema panel ── */
+.schema-panel { padding:18px 22px; }
+.schema-head { font-family:var(--mono);font-size:15px;font-weight:600;color:var(--t1);margin-bottom:4px; }
+.schema-sub  { font-size:11px;color:var(--t3);margin-bottom:18px;font-family:var(--mono); }
+.schema-section-title {
+  font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--t3);text-transform:uppercase;
+  margin:20px 0 8px;
+}
+.schema-table { width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px;background:var(--card);border-radius:10px;overflow:hidden;border:1px solid var(--b0); }
+.schema-table th { padding:8px 12px;font-size:10px;color:var(--t3);text-align:left;background:rgba(0,0,0,.22);border-bottom:1px solid var(--b0);font-weight:700; }
+.schema-table td { padding:8px 12px;border-bottom:1px solid var(--b0);color:var(--t2); }
+.schema-table td.col { color:var(--t1); }
+.schema-table tr:last-child td { border-bottom:none; }
+.nullable { color:var(--green); }
+.not-null { color:var(--orange); }
+
+.history-table {
+  width:100%;border-collapse:collapse;font-size:11px;
+}
+.history-table th { padding:9px 14px;font-size:10px;color:var(--t3);background:rgba(0,0,0,.22);text-align:left;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--b1);position:sticky;top:0; }
+.history-table td { padding:9px 14px;border-bottom:1px solid var(--b0);font-family:var(--mono); }
+.history-table .q { color:var(--t1);max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer; }
+.history-table .q:hover { color:var(--vl); }
+.history-table .dur { color:var(--t3); }
+.history-table .ts  { color:var(--t4); }
+.history-table .err-cell { color:var(--red); }
+</style>
+</head>
+<body>
+
+<!-- ── Auth ── -->
+<div id="auth-screen">
+  <h2>SquadCode DB Console</h2>
+  <p>Read-only SQL. Enter your admin token.</p>
+  <div id="auth-form">
+    <input type="password" id="token-input" placeholder="Admin token" autocomplete="current-password">
+    <button onclick="tryAuth()">Access</button>
+  </div>
+  <div id="auth-error">Invalid token</div>
+</div>
+
+<!-- ── App ── -->
+<div id="app">
+  <div class="topbar">
+    <h1>SquadCode DB Console</h1>
+    <span class="read-only-pill">Read-only</span>
+    <span class="warn-pill" id="truncated-pill">Truncated</span>
+    <a href="/admin">Admin Panel</a>
+    <a href="/dashboard">ROI Dashboard</a>
+    <button onclick="logout()">Sign out</button>
+  </div>
+
+  <div class="layout">
+    <!-- ── Sidebar ── -->
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="sidebar-title">Tables</div>
+        <input class="sidebar-search" id="tbl-search" placeholder="Filter tables…" oninput="filterTables()">
+      </div>
+      <div class="sidebar-body" id="tbl-list">
+        <div class="sidebar-empty">Loading…</div>
+      </div>
+    </aside>
+
+    <!-- ── Main pane ── -->
+    <section class="pane">
+      <!-- Editor -->
+      <div class="editor-wrap">
+        <div class="editor-header">
+          <div class="title">SQL (SELECT / WITH / EXPLAIN / SHOW only)</div>
+          <div class="shortcut">⌘/Ctrl + Enter to run</div>
+        </div>
+        <textarea id="sql-editor" spellcheck="false" placeholder="SELECT * FROM v2_sessions WHERE created_at &gt; now() - interval '1 hour' LIMIT 100;"></textarea>
+        <div class="editor-actions">
+          <button class="btn btn-primary" id="run-btn" onclick="runQuery()">Run Query</button>
+          <button class="btn btn-ghost" onclick="downloadCsv()">Export CSV</button>
+          <button class="btn btn-ghost" onclick="clearEditor()">Clear</button>
+          <div class="status-line" id="status-line"></div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <div class="tab active" data-tab="results" onclick="switchTab('results')">Results</div>
+        <div class="tab" data-tab="schema" onclick="switchTab('schema')">Schema</div>
+        <div class="tab" data-tab="history" onclick="switchTab('history')">History</div>
+      </div>
+
+      <div class="tab-panel active" id="panel-results">
+        <div class="empty" id="results-empty">Run a query to see results.</div>
+        <div id="results-body"></div>
+      </div>
+
+      <div class="tab-panel" id="panel-schema">
+        <div class="empty" id="schema-empty">Pick a table on the left to see its schema.</div>
+        <div id="schema-body"></div>
+      </div>
+
+      <div class="tab-panel" id="panel-history">
+        <div class="empty" id="history-empty">No history yet.</div>
+        <div id="history-body"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// Auth — four auth paths, matching api.admin.verify_admin_token:
+//   (1) Google OAuth session cookie → transparent, no prompt
+//   (2) admin_token cookie → transparent, no prompt
+//   (3) ADMIN_WEB_TOKEN from localStorage → transparent, no prompt
+//   (4) ADMIN_WEB_TOKEN entered in the auth screen → prompt fallback
+// ═══════════════════════════════════════════════════════════════════
+let ADMIN_TOKEN = localStorage.getItem("admin_token") || "";
+let ALL_TABLES  = [];
+let ACTIVE_TABLE = null;
+let LAST_RESULT = null;  // { columns, rows, row_count, truncated, duration_ms }
+
+// Wrapper so every fetch automatically carries the credentials
+// (cookies) and the X-Admin-Token header if we have one. Centralizing
+// the pattern avoids drift between call sites.
+async function authedFetch(url, opts = {}) {
+  const headers = Object.assign({}, opts.headers || {});
+  if (ADMIN_TOKEN) headers["X-Admin-Token"] = ADMIN_TOKEN;
+  return fetch(url, Object.assign({}, opts, {
+    headers,
+    credentials: "same-origin",
+  }));
+}
+
+async function tryAuth() {
+  const token = document.getElementById("token-input").value.trim();
+  if (!token) return;
+  const r = await fetch("/api/admin/db/tables", {
+    headers: { "X-Admin-Token": token },
+    credentials: "same-origin",
+  });
+  if (!r.ok) {
+    document.getElementById("auth-error").style.display = "block";
+    return;
+  }
+  ADMIN_TOKEN = token;
+  localStorage.setItem("admin_token", token);
+  showApp(await r.json());
+}
+
+function showApp(data) {
+  document.getElementById("auth-screen").style.display = "none";
+  document.getElementById("app").style.display = "flex";
+  ALL_TABLES = data.tables || [];
+  renderTables();
+}
+
+function logout() {
+  localStorage.removeItem("admin_token");
+  ADMIN_TOKEN = "";
+  // Best-effort clear the admin_token cookie too so logout is decisive.
+  document.cookie = "admin_token=; Max-Age=0; path=/";
+  location.reload();
+}
+
+// Silent auto-auth. Try cookies + (optionally) stored token. If the
+// server says yes, we skip the auth screen entirely. This is what
+// makes the page "ready to use" for anyone already signed into the
+// admin panel — no second token prompt.
+(async () => {
+  try {
+    const r = await authedFetch("/api/admin/db/tables");
+    if (r.ok) {
+      showApp(await r.json());
+      return;
+    }
+  } catch (_) { /* fall through to prompt */ }
+  // Auto-auth failed — show the token prompt.
+  document.getElementById("auth-screen").style.display = "flex";
+})();
+
+// Enter on auth input
+document.getElementById("token-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") tryAuth();
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// Tables sidebar
+// ═══════════════════════════════════════════════════════════════════
+function renderTables() {
+  const q = (document.getElementById("tbl-search").value || "").toLowerCase();
+  const list = document.getElementById("tbl-list");
+  list.innerHTML = "";
+  const filtered = ALL_TABLES.filter(t => !q || t.name.toLowerCase().includes(q));
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="sidebar-empty">No matching tables.</div>';
+    return;
+  }
+  for (const t of filtered) {
+    const div = document.createElement("div");
+    div.className = "tbl-item" + (t.name === ACTIVE_TABLE ? " active" : "");
+    div.innerHTML = `
+      <span class="name" title="${t.name}">${t.name}</span>
+      <span class="meta">${fmtRows(t.approx_rows)}</span>
+    `;
+    div.onclick = () => selectTable(t.name);
+    list.appendChild(div);
+  }
+}
+
+function filterTables() { renderTables(); }
+
+function fmtRows(n) {
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + "M";
+  if (n >= 1_000)     return (n / 1_000).toFixed(1) + "k";
+  return n.toString();
+}
+
+async function selectTable(name) {
+  ACTIVE_TABLE = name;
+  renderTables();
+  switchTab("schema");
+  const empty = document.getElementById("schema-empty");
+  const body  = document.getElementById("schema-body");
+  empty.style.display = "none";
+  body.innerHTML = '<div class="schema-panel"><div class="schema-head">' + name + '</div><div class="schema-sub">loading…</div></div>';
+
+  const r = await authedFetch(`/api/admin/db/tables/${encodeURIComponent(name)}`);
+  if (!r.ok) {
+    body.innerHTML = `<div class="empty err">failed to load ${name}</div>`;
+    return;
+  }
+  const data = await r.json();
+  renderSchema(data);
+
+  // Pre-fill the editor with a safe starter query
+  const editor = document.getElementById("sql-editor");
+  if (!editor.value.trim()) {
+    editor.value = `SELECT * FROM "${name}" LIMIT 100;`;
+  }
+}
+
+function renderSchema(data) {
+  const body = document.getElementById("schema-body");
+  const rowsHtml = data.columns.map(c => `
+    <tr>
+      <td class="col">${escapeHtml(c.name)}</td>
+      <td>${escapeHtml(c.type)}</td>
+      <td class="${c.nullable ? 'nullable' : 'not-null'}">${c.nullable ? 'NULL' : 'NOT NULL'}</td>
+      <td>${c.default ? escapeHtml(String(c.default)) : ''}</td>
+    </tr>
+  `).join("");
+
+  const idxHtml = data.indexes.length === 0 ? '<div class="sidebar-empty">no indexes</div>' : `
+    <table class="schema-table">
+      <thead><tr><th>Name</th><th>Definition</th></tr></thead>
+      <tbody>
+        ${data.indexes.map(i => `
+          <tr><td class="col">${escapeHtml(i.name)}</td><td>${escapeHtml(i.def)}</td></tr>
+        `).join("")}
+      </tbody>
+    </table>
+  `;
+
+  const fkHtml = data.foreign_keys.length === 0 ? '<div class="sidebar-empty">no foreign keys</div>' : `
+    <table class="schema-table">
+      <thead><tr><th>Column</th><th>References</th><th>Constraint</th></tr></thead>
+      <tbody>
+        ${data.foreign_keys.map(f => `
+          <tr><td class="col">${escapeHtml(f.column)}</td><td>${escapeHtml(f.references_table)}.${escapeHtml(f.references_column)}</td><td>${escapeHtml(f.constraint)}</td></tr>
+        `).join("")}
+      </tbody>
+    </table>
+  `;
+
+  let previewHtml = '<div class="sidebar-empty">no rows</div>';
+  if (data.preview.rows.length > 0) {
+    previewHtml = `
+      <table class="result-table">
+        <thead><tr>${data.preview.columns.map(c => `<th>${escapeHtml(c)}</th>`).join("")}</tr></thead>
+        <tbody>
+          ${data.preview.rows.map(r => '<tr>' + data.preview.columns.map(c => renderCell(r[c])).join("") + '</tr>').join("")}
+        </tbody>
+      </table>
+    `;
+  }
+
+  body.innerHTML = `
+    <div class="schema-panel">
+      <div class="schema-head">${escapeHtml(data.name)}</div>
+      <div class="schema-sub">~${fmtRows(data.approx_rows)} rows · ${data.columns.length} columns · ${data.indexes.length} indexes · ${data.foreign_keys.length} foreign keys</div>
+
+      <div class="schema-section-title">Columns</div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Nullable</th><th>Default</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+
+      <div class="schema-section-title">Indexes</div>
+      ${idxHtml}
+
+      <div class="schema-section-title">Foreign Keys</div>
+      ${fkHtml}
+
+      <div class="schema-section-title">Preview (10 rows)</div>
+      ${previewHtml}
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Query runner
+// ═══════════════════════════════════════════════════════════════════
+async function runQuery() {
+  const sql = document.getElementById("sql-editor").value.trim();
+  if (!sql) return;
+  const btn = document.getElementById("run-btn");
+  const status = document.getElementById("status-line");
+  const emptyEl = document.getElementById("results-empty");
+  const body = document.getElementById("results-body");
+  const truncPill = document.getElementById("truncated-pill");
+
+  btn.disabled = true;
+  btn.textContent = "Running…";
+  status.innerHTML = `<span class="warn">…</span>`;
+  emptyEl.style.display = "none";
+  body.innerHTML = "";
+  truncPill.style.display = "none";
+
+  const t0 = performance.now();
+  try {
+    const r = await authedFetch("/api/admin/db/query", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sql }),
+    });
+    const clientMs = Math.round(performance.now() - t0);
+
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({ detail: r.statusText }));
+      status.innerHTML = `<span class="err">error</span> <span>${escapeHtml(err.detail || "unknown error")}</span> <span class="dur">${clientMs}ms</span>`;
+      body.innerHTML = `<div class="empty err">${escapeHtml(err.detail || "unknown error")}</div>`;
+      return;
+    }
+    const data = await r.json();
+    LAST_RESULT = data;
+    renderResults(data);
+    status.innerHTML = `
+      <span class="ok">ok</span>
+      <span>${data.row_count} row${data.row_count === 1 ? '' : 's'}</span>
+      <span class="dur">${data.duration_ms}ms server · ${clientMs}ms client</span>
+      ${data.truncated ? '<span class="warn">truncated at ' + data.max_rows + '</span>' : ''}
+    `;
+    if (data.truncated) truncPill.style.display = "inline-block";
+    switchTab("results");
+  } catch (e) {
+    status.innerHTML = `<span class="err">network error</span> <span>${escapeHtml(e.message || String(e))}</span>`;
+    body.innerHTML = `<div class="empty err">${escapeHtml(e.message || String(e))}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Run Query";
+  }
+}
+
+function renderResults(data) {
+  const body = document.getElementById("results-body");
+  if (data.columns.length === 0 || data.rows.length === 0) {
+    body.innerHTML = '<div class="empty">Query ran. 0 rows.</div>';
+    return;
+  }
+  const headers = data.columns.map(c => `<th>${escapeHtml(c)}</th>`).join("");
+  const rows = data.rows.map(r => '<tr>' + data.columns.map(c => renderCell(r[c])).join("") + '</tr>').join("");
+  body.innerHTML = `
+    <table class="result-table">
+      <thead><tr>${headers}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function renderCell(v) {
+  if (v === null || v === undefined) {
+    return '<td class="null">null</td>';
+  }
+  if (typeof v === "object") {
+    const json = JSON.stringify(v, null, 2);
+    return `<td class="json-cell"><pre>${escapeHtml(json)}</pre></td>`;
+  }
+  const s = String(v);
+  if (s.length > 200) {
+    return `<td><pre>${escapeHtml(s)}</pre></td>`;
+  }
+  return `<td>${escapeHtml(s)}</td>`;
+}
+
+function clearEditor() {
+  document.getElementById("sql-editor").value = "";
+}
+
+function downloadCsv() {
+  if (!LAST_RESULT || LAST_RESULT.rows.length === 0) return;
+  const cols = LAST_RESULT.columns;
+  const esc = (s) => {
+    if (s === null || s === undefined) return "";
+    const str = typeof s === "object" ? JSON.stringify(s) : String(s);
+    if (/[",\n]/.test(str)) return '"' + str.replace(/"/g, '""') + '"';
+    return str;
+  };
+  const lines = [cols.join(",")];
+  for (const r of LAST_RESULT.rows) {
+    lines.push(cols.map(c => esc(r[c])).join(","));
+  }
+  const blob = new Blob([lines.join("\n")], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "query_" + Date.now() + ".csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Tabs + history
+// ═══════════════════════════════════════════════════════════════════
+function switchTab(name) {
+  for (const el of document.querySelectorAll(".tab"))        el.classList.toggle("active", el.dataset.tab === name);
+  for (const el of document.querySelectorAll(".tab-panel"))  el.classList.toggle("active", el.id === "panel-" + name);
+  if (name === "history") loadHistory();
+}
+
+async function loadHistory() {
+  const empty = document.getElementById("history-empty");
+  const body  = document.getElementById("history-body");
+  empty.style.display = "none";
+  body.innerHTML = '<div class="empty">Loading…</div>';
+  const r = await authedFetch("/api/admin/db/history?limit=50");
+  if (!r.ok) {
+    body.innerHTML = '<div class="empty err">Failed to load history</div>';
+    return;
+  }
+  const data = await r.json();
+  if (data.entries.length === 0) {
+    body.innerHTML = '<div class="empty">No history yet.</div>';
+    return;
+  }
+  const html = `
+    <table class="history-table">
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Actor</th>
+          <th>Query</th>
+          <th>Rows</th>
+          <th>Duration</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${data.entries.map(e => `
+          <tr>
+            <td class="ts">${escapeHtml(e.created_at)}</td>
+            <td>${escapeHtml(e.actor)}</td>
+            <td class="q" title="${escapeHtml(e.query_text)}" onclick="loadIntoEditor(this.title)">${escapeHtml(e.query_text)}</td>
+            <td>${e.row_count}${e.truncated ? '+' : ''}</td>
+            <td class="dur">${e.duration_ms}ms</td>
+            <td class="${e.error ? 'err-cell' : ''}">${e.error ? escapeHtml(e.error.substring(0,80)) : 'ok'}</td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+  `;
+  body.innerHTML = html;
+}
+
+function loadIntoEditor(text) {
+  document.getElementById("sql-editor").value = text;
+  switchTab("results");
+  document.getElementById("sql-editor").focus();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Keyboard shortcuts
+// ═══════════════════════════════════════════════════════════════════
+document.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+    e.preventDefault();
+    runQuery();
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// Utils
+// ═══════════════════════════════════════════════════════════════════
+function escapeHtml(s) {
+  if (s === null || s === undefined) return "";
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+</script>
+</body>
+</html>

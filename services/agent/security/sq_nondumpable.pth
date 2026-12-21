@@ -1,0 +1,1 @@
+import sys; exec("try:\n import os, ctypes\n if sys.platform.startswith('linux') and (os.environ.get('SQ_PROCESS_NONDUMPABLE', 'on') or 'on').strip().lower() not in ('off', '0', 'false', 'no'):\n  ctypes.CDLL(None, use_errno=True).prctl(4, 0, 0, 0, 0)\nexcept Exception:\n pass")

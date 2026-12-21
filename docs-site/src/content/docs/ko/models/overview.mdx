@@ -1,0 +1,75 @@
+---
+title: 모델과 프로바이더
+description: 어떤 프로바이더든 자신의 키를 사용하고, 단계마다 하나의 모델을 지정하며, 숨겨진 폴백은 없습니다.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+squad-core는 모든 모델 호출을 **사용자의** 프로바이더 키와 함께 [litellm](https://github.com/BerriAI/litellm)을 통해
+실행합니다. **기본 모델은 포함되어 있지 않습니다**. 모델을 선택하기 전까지 각 단계는 명확한
+"pick a preset"(프리셋을 선택하십시오) 오류와 함께 실패합니다.
+
+## 단계와 티어
+
+파이프라인에는 약 30개의 **단계**(planning, spec_generation, execution, classification, atlas_summary
+…)가 있습니다. 각 단계는 하나의 **티어**에 속합니다.
+
+| 티어 | 필수 | 필요 조건 | 단계 예시 |
+|---|---|---|---|
+| `reasoning` | 예 | 도구 호출 | planning, analysis, spec_generation, discovery, validation |
+| `coding` | 예 | 도구 호출 | execution, bug_fix, refactor, ci_setup, exploration |
+| `light` | 예 | — | classification, routing, summaries, clarification, atlas_summary / glossary / clustering |
+| `vision` | 아니요 | 이미지 | visual_review(프리셋이 설정한 경우에만) |
+
+[프리셋](/ko/models/presets/)은 각 티어를 하나의 모델에 매핑합니다. 이후 Admin UI → **Models**에서 개별 단계를
+세밀하게 조정할 수 있습니다. 기준 데이터는 `stage_model_config` 테이블입니다. 이 테이블은 단계별로 우선순위가 지정된 체인을 담고 있으며,
+`v2/stage_models.py`가 이를 해석합니다.
+
+## 프로바이더(자신의 키 사용)
+
+키는 환경 변수에 저장되며, 데이터베이스에는 변수의 **이름**만 저장됩니다.
+
+| 프로바이더 id | 종류 | 키 변수 |
+|---|---|---|
+| `openai_direct` | openai_compatible | `OPENAI_API_KEY` |
+| `anthropic_api` | anthropic_direct | `ANTHROPIC_API_KEY` |
+| `deepseek_direct` | openai_compatible | `DEEPSEEK_API_KEY` |
+| `moonshot_direct`(Kimi) | openai_compatible | `MOONSHOT_API_KEY` |
+| `zhipu_direct`(GLM) | openai_compatible | `ZHIPU_API_KEY` |
+| `xai_direct`(Grok) | openai_compatible | `XAI_API_KEY` |
+| `openrouter` | openai_compatible | `OPENROUTER_API_KEY` |
+| `local_openai`(Ollama / vLLM / LM Studio) | openai_compatible | 없음 |
+| `bedrock` / `bedrock_mantle` | AWS Bedrock | AWS 자격 증명 — 활성화하기 전까지 **비활성화**됨 |
+
+Admin UI → **Models → Providers → Add**에서 직접 추가할 수 있습니다. 종류는 `openai_compatible`(모든 OpenAI 스타일
+엔드포인트), `anthropic_direct`, `bedrock` 중 하나를 선택하고, API base와 키를 담은 환경 변수의 이름
+(키가 없는 로컬 서버는 `NONE`)을 지정합니다. **Test**는 작은 프롬프트 하나를 보내고 지연 시간과 토큰을 보고합니다.
+
+<Aside type="tip" title="AWS는 선택 사항입니다">
+squad-core의 어떤 부분도 AWS를 필요로 하지 않습니다. Bedrock 프로바이더는 이미 Bedrock을 사용하는 팀을 위해 존재하며,
+운영자가 켜기 전까지 비활성화 상태로 유지됩니다.
+</Aside>
+
+## 숨겨진 폴백 없음
+
+| 상황 | 결과 |
+|---|---|
+| 단계에 모델이 없음 | 힌트("pick a preset …")가 포함된 `ModelNotConfigured` |
+| 모델의 키 변수가 설정되지 않음 | 해당 변수 이름을 명시한 명확한 오류 |
+| 모델에 필요한 기능이 없음 | `ModelCapabilityMissing`([기능](/ko/models/capabilities/) 참고) |
+| 호출이 실패함 | 단계가 정직하게 실패합니다 — 조용한 교체 없음 |
+
+폴백은 **옵트인** 방식입니다.
+
+- Admin UI → **Models**에서 단계의 체인에 모델을 더 추가하고, `SQ_MODEL_FALLBACK=on`을 설정하면
+  실패하거나 키가 없을 때 리졸버가 체인을 따라 다음 모델로 넘어갑니다.
+- `SQ_CROSS_MODEL_RETRY=on`은 실패한 단계를 체인의 다음 모델로 재시도합니다.
+- `SQ_DEFAULT_MODEL` + `SQ_DEFAULT_MODEL_PROVIDER`는 행이 없는 단계에 대한 명시적 기본값을 설정합니다.
+
+## 모든 단계에 하나의 모델
+
+빠르게 사용해 보려면 모든 단계를 하나의 모델로 지정하십시오.
+
+```bash
+docker compose exec agent python -m tools.first_run use-model --provider deepseek_direct --model deepseek-v4-flash
+```

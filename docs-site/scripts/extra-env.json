@@ -1,0 +1,83 @@
+{
+ "_comment": "Runtime / compose variables that are not in .env.example or the SQ_* flag registry. docs-check verifies each one is read somewhere in the code or compose files.",
+ "vars": [
+  {
+   "name": "AGENT_PORT",
+   "default": "8000",
+   "section": "compose",
+   "desc": "Host port (on 127.0.0.1) for the API."
+  },
+  {
+   "name": "ADMIN_PORT",
+   "default": "3002",
+   "section": "compose",
+   "desc": "Host port (on 127.0.0.1) for the Admin UI."
+  },
+  {
+   "name": "AGENT_WORKERS",
+   "default": "2",
+   "section": "compose",
+   "desc": "uvicorn worker processes for the API."
+  },
+  {
+   "name": "ARQ_MAX_JOBS",
+   "default": "5",
+   "section": "compose",
+   "desc": "Concurrent jobs per worker container."
+  },
+  {
+   "name": "INSTALL_DOTNET",
+   "default": "0",
+   "section": "compose",
+   "desc": "Build arg: 1 adds the .NET toolchain to the agent image."
+  },
+  {
+   "name": "INSTALL_GO",
+   "default": "0",
+   "section": "compose",
+   "desc": "Build arg: 1 adds the Go toolchain to the agent image."
+  },
+  {
+   "name": "SQUAD_CORE_VERSION",
+   "default": "0.1.0-dev",
+   "section": "runtime",
+   "desc": "Version string reported by the API and telemetry."
+  },
+  {
+   "name": "OPENROUTER_API_KEY",
+   "default": "",
+   "section": "runtime",
+   "desc": "Key for the shipped openrouter provider."
+  },
+  {
+   "name": "AWS_BEDROCK_REGION",
+   "default": "us-east-1",
+   "section": "runtime",
+   "desc": "Region for the optional Bedrock providers / embeddings (AWS is optional)."
+  },
+  {
+   "name": "BUILDER_URL",
+   "default": "",
+   "section": "runtime",
+   "desc": "Where the agent reaches the builder (e.g. http://builder:8500)."
+  },
+  {
+   "name": "SQ_ALLOW_UNSAFE_BUILDER",
+   "default": "false",
+   "section": "builder",
+   "desc": "Builder only: accept requests without a token. Local testing only — never in production."
+  },
+  {
+   "name": "WORKSPACES_ROOT",
+   "default": "/workspaces",
+   "section": "builder",
+   "desc": "Builder only: the only directory a /run may use as cwd."
+  },
+  {
+   "name": "DIND_RUNTIME",
+   "default": "",
+   "section": "builder",
+   "desc": "Rootless DinD sidecar runtime (sysbox-runc lets you drop privileged)."
+  }
+ ]
+}

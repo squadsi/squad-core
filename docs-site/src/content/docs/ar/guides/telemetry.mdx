@@ -1,0 +1,72 @@
+---
+title: القياس عن بُعد
+description: اختياري، معطّل افتراضيًا، أعداد يومية مجهولة الهوية — الحمولة الدقيقة.
+---
+
+لا يرسل squad-core **أي شيء** عن تثبيتك ما لم تفعّل ذلك. لا اتصال بالخارج عند
+الإقلاع، ولا تقارير أعطال، ولا فحص للتحديثات.
+
+## تفعيله (خطوتان صريحتان)
+
+1. **التفعيل** — بأيٍّ مما يلي:
+   - Admin UI ← **Setup** ← *Anonymous usage counts* ← on؛
+   - `docker compose exec agent python -m tools.telemetry enable`؛
+   - `SQ_TELEMETRY=on` في `.env`.
+
+   قيمة البيئة تغلب دائمًا: `SQ_TELEMETRY=off` يفرض التعطيل أيًّا كان ما تقوله الواجهة.
+2. **ضبط الوجهة** — `SQ_TELEMETRY_ENDPOINT=https://…` (https فقط؛ و`http://localhost` من أجل
+   الاختبار). القيمة الفارغة (الافتراضية) تعني لا وجهة للإرسال، فلا يُرسل شيء حتى عند التفعيل.
+
+عطّله بالطريقة نفسها (`python -m tools.telemetry disable`، أو مفتاح الواجهة، أو `SQ_TELEMETRY=off`).
+
+## ما يُرسل بالضبط
+
+مرة يوميًا (مهمة cron في العامل، 04:17 UTC)، طلب HTTPS واحد بـ `POST` بهذا المحتوى — ولا شيء غيره:
+
+```json
+{
+  "schema": 1,
+  "install_id": "3f0c…(32 hex)",
+  "version": "0.1.0-dev",
+  "period_hours": 24,
+  "counts": {
+    "projects": 3,
+    "operators": 1,
+    "specs_created": 12,
+    "specs_completed": 9,
+    "prs_opened": 10
+  }
+}
+```
+
+| الحقل | المعنى |
+|---|---|
+| `schema` | إصدار صيغة الحمولة (1) |
+| `install_id` | uuid4 **عشوائي** يُنشأ أول مرة يُفعَّل فيها القياس عن بُعد — غير مشتق من المضيف أو IP أو المستخدم أو المستودع أو الترخيص |
+| `version` | إصدار squad-core (`SQUAD_CORE_VERSION`، الافتراضي `0.1.0-dev`) |
+| `period_hours` | النافذة الزمنية التي تغطيها الأعداد (24) |
+| `counts.projects` | عدد المشاريع |
+| `counts.operators` | عدد المستخدمين |
+| `counts.specs_created` | الطلبات التي أصبحت مواصفة خلال النافذة |
+| `counts.specs_completed` | المواصفات التي انتهت (completed / completed_unverified) خلال النافذة |
+| `counts.prs_opened` | طلبات الدمج المفتوحة لمواصفات أُنشئت خلال النافذة |
+
+**لا يُرسل أبدًا:** الكود المصدري، والفروقات (diffs)، وأسماء الملفات أو المستودعات، وأسماء المشاريع أو المستخدمين، وعناوين
+البريد الإلكتروني، والموجّهات (prompts)، ومخرجات النماذج، وأسماء النماذج أو المزوّدين، ومفاتيح API، وأسماء المضيفين. تُبنى الحمولة
+من قائمة سماح ثابتة ويُتحقق منها قبل الإرسال (المفاتيح أعلاه فقط؛ وكل عدد عدد صحيح ≥ 0)؛
+وأي شيء آخر يمنع الإرسال. يرى الخادم المستقبِل عنوان IP المصدر للطلب، كما في أي طلب
+HTTPS — ولا يضيفه squad-core إلى الحمولة.
+
+## تحقّق بنفسك
+
+```bash
+docker compose exec agent python -m tools.telemetry status    # on/off, source (env/ui/default), endpoint
+docker compose exec agent python -m tools.telemetry preview   # the exact JSON it would send now
+```
+
+يُرجع `GET /api/setup/telemetry` (للمدير) الحالة نفسها + المعاينة؛ و`PUT /api/setup/telemetry`
+مع `{"enabled": true|false}` هو مفتاح الواجهة (يُسجَّل في التدقيق باسم `telemetry.toggle`).
+
+تثبت مجموعة الاختبارات (`tests/test_telemetry.py`) ذلك: معطّل افتراضيًا ولا يُرسل شيء (تُعدَّل الشبكة
+لتُفشل الاختبار إذا لُمست؛ ولا تُقرأ العدّادات أصلًا)، وقيمة البيئة `off` تغلب الواجهة، ولا
+نقطة نهاية = لا إرسال، ونقاط نهاية https / localhost فقط، والحقول أعلاه بالضبط.

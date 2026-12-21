@@ -1,0 +1,44 @@
+{
+ "routes": [
+  [
+   "ANY",
+   "/admin/"
+  ],
+  [
+   "GET",
+   "/api/items/"
+  ],
+  [
+   "POST",
+   "/api/items/"
+  ],
+  [
+   "GET",
+   "/api/items/{pk}/"
+  ],
+  [
+   "DELETE",
+   "/api/items/{pk}/"
+  ],
+  [
+   "ANY",
+   "/api/orders/"
+  ],
+  [
+   "POST",
+   "/api/orders/{id}/cancel/"
+  ],
+  [
+   "ANY",
+   "/legacy/{code}/"
+  ],
+  [
+   "ANY",
+   "/blog/"
+  ],
+  [
+   "ANY",
+   "/blog/{slug}/"
+  ]
+ ]
+}

@@ -1,0 +1,16 @@
+<b>🔀 PRs waiting for your merge (2)</b>
+Funnels · goal 3
+
+<b>What happened:</b>
+• 2 PR(s) are ready; nothing merges without you.
+
+<b>To merge:</b>
+1. funnelsback #31 — Expose the ordered step sequence in the existing funnel rea…
+Review: <a href="https://github.com/acme/funnelsback/pull/31/files">PR funnelsback#31 · files</a>
+Merge: <a href="https://github.com/acme/funnelsback/pull/31">PR funnelsback#31</a>
+2. funnelsfront #12 — Front order
+Review: <a href="https://github.com/acme/funnelsfront/pull/12/files">PR funnelsfront#12 · files</a>
+Merge: <a href="https://github.com/acme/funnelsfront/pull/12">PR funnelsfront#12</a>
+
+<b>💡 My recommendation:</b>
+Merge them on GitHub in this order — I continue after each merge.

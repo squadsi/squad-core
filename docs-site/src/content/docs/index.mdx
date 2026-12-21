@@ -1,0 +1,73 @@
+---
+title: squad-core
+description: An AI software team you run yourself — plain-language request, approved plan, code on a branch, verified pull request.
+template: splash
+hero:
+  tagline: An AI software team you run yourself. Describe a change; squad-core plans it against your real code, waits for your approval, writes it on a branch, builds and tests it in a sandbox, and opens a pull request that says whether it was <b>verified</b>.
+  image:
+    file: ../../assets/mark.svg
+  actions:
+    - text: Quickstart
+      link: quickstart/
+      icon: right-arrow
+    - text: How it works
+      link: introduction/
+      variant: minimal
+    - text: Türkçe
+      link: tr/
+      icon: translate
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import HowItWorks from '../../components/HowItWorks.astro';
+import Terminal from '../../components/Terminal.astro';
+
+export const b = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+
+<HowItWorks lang="en" />
+
+## One request, one verified pull request
+
+<Terminal />
+
+The transcript above is the real offline end-to-end run that CI executes on every change
+(mock model, local git host, sandboxed builder). See [Quickstart](/quickstart/) to run it yourself.
+
+## Why squad-core
+
+<CardGrid>
+	<Card title="Your code stays on your machines" icon="laptop">
+		Self-hosted with Docker Compose: your repositories, your Postgres, your keys. Ports bind to
+		127.0.0.1. Nothing phones home — telemetry is off unless you turn it on.
+	</Card>
+	<Card title="Any model, your key" icon="puzzle">
+		OpenAI, Anthropic, DeepSeek, GLM, Kimi, xAI, OpenRouter, or a local OpenAI-compatible server
+		(Ollama, vLLM, LM Studio). One model per stage, capabilities checked.
+	</Card>
+	<Card title="No hidden fallback" icon="warning">
+		A missing model, key or capability is a clear error — never a silent swap to a model you did
+		not choose. Fallback chains are opt-in.
+	</Card>
+	<Card title="Verified, not just generated" icon="approve-check">
+		Every PR goes through a build + test gate in a sandboxed builder. It leaves draft only when the
+		gate passes; otherwise the PR says why.
+	</Card>
+	<Card title="You approve the plan" icon="pencil">
+		Analysis and a written plan come first. Nothing is written to a branch before you answer
+		✅ — and nothing is merged for you.
+	</Card>
+	<Card title="Knows your codebase" icon="magnifier">
+		Atlas indexes symbols, routes, schemas and links across repos. Semantic search is optional —
+		keyword mode works with no embeddings and no cloud account.
+	</Card>
+</CardGrid>
+
+## Explore the docs
+
+<CardGrid>
+	<LinkCard title="Introduction" description="What squad-core is, and how a request becomes a pull request." href={b + 'introduction/'} />
+	<LinkCard title="Quickstart" description="Five commands from clone to your first pull request." href={b + 'quickstart/'} />
+	<LinkCard title="Models" description="Providers, presets (cheapest / best / all-chinese / fully-local), capabilities, costs." href={b + 'models/overview/'} />
+	<LinkCard title="Configuration reference" description="Every environment variable with its default." href={b + 'reference/configuration/'} />
+</CardGrid>

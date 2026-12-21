@@ -1,0 +1,104 @@
+---
+title: 深入了解 Atlas
+description: Atlas 索引哪些内容、摘要如何生成、向量嵌入提供商、向量维度以及纯关键词模式。不需要 AWS。
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+[Atlas](/zh-cn/concepts/atlas/)是为分析和规划提供依据的代码地图。本页介绍它是如何构建的，以及如何配置搜索。
+
+<Aside type="tip" title="不需要 AWS">
+Atlas 完全可以在没有 AWS 的情况下运行。向量嵌入默认**关闭**；开启后，任何兼容 OpenAI 的端点或本地 Ollama 都可以使用。Bedrock 只是一个可选的提供商。
+</Aside>
+
+## 仓库如何被索引
+
+```mermaid
+flowchart LR
+  C[checkout] --> X[extractors<br/>Python · TS/JS · C#]
+  X --> N[(project_atlas<br/>nodes)]
+  X --> L[(project_atlas_links)]
+  N --> S[summaries · glossary · clusters<br/>light-tier stage models]
+  N -. optional .-> E[embeddings provider]
+  E -. vectors .-> V[(pgvector columns)]
+```
+
+1. worker 将项目的每个仓库检出到`workspaces`卷中。
+2. **提取器**（Python、TypeScript / JavaScript、C#）输出节点——`file`、`function`、`class`、
+   `endpoint`、`route`、`caller`、`db_table`、`db_query`、`env_var`、`config`——以及链接：
+   `imports`、`calls`、`extends`、`endpoint_reads_table`、`endpoint_writes_table`、`shares_table`、
+   `frontend_calls_endpoint`（跨仓库）。
+3. **摘要**——模块/项目叙述、领域**术语表**和**主题聚类**——由阶段模型`atlas_summary`、`atlas_glossary`和`atlas_clustering`生成（即你的[预设](/zh-cn/models/presets/)中的**轻量**层级）。它们的 token 用量与其他阶段一样被记录。
+4. 如果配置了向量嵌入提供商，节点和代码块会获得向量，用于语义搜索。
+
+后续索引时会跳过未改动的文件（基于文件哈希），因此大型仓库在少量改动后重新索引的成本很低。
+
+## 向量嵌入提供商
+
+在`.env`中设置`SQ_EMBEDDINGS_PROVIDER`（API 和 worker 读取同一个文件）：
+
+<Tabs>
+<TabItem label="off（默认）">
+```ini
+SQ_EMBEDDINGS_PROVIDER=off
+```
+无向量嵌入，无额外服务。Atlas 和搜索使用关键词模式。
+</TabItem>
+<TabItem label="openai_compatible">
+```ini
+SQ_EMBEDDINGS_PROVIDER=openai_compatible
+SQ_EMBEDDINGS_BASE_URL=https://api.openai.com/v1
+SQ_EMBEDDINGS_MODEL=text-embedding-3-small
+SQ_EMBEDDINGS_API_KEY=sk-...
+SQ_EMBEDDINGS_DIM=1024
+```
+任何`/v1/embeddings`端点均可：OpenAI、OpenRouter、vLLM、LM Studio、Ollama……对`text-embedding-3-*`模型会请求恰好`SQ_EMBEDDINGS_DIM`个维度。
+</TabItem>
+<TabItem label="local（Ollama）">
+```ini
+SQ_EMBEDDINGS_PROVIDER=local
+# defaults: SQ_EMBEDDINGS_BASE_URL=http://ollama:11434/v1  SQ_EMBEDDINGS_MODEL=mxbai-embed-large
+SQ_EMBEDDINGS_DIM=1024
+```
+启动可选的 Ollama 服务，并拉取一次模型：
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml exec ollama ollama pull mxbai-embed-large
+```
+主机上已经运行了 Ollama？使用`SQ_EMBEDDINGS_BASE_URL=http://host.docker.internal:11434/v1`。
+</TabItem>
+<TabItem label="bedrock">
+```ini
+SQ_EMBEDDINGS_PROVIDER=bedrock
+AWS_BEDROCK_REGION=us-east-1
+# AWS credentials through the usual AWS_* variables or an instance profile
+```
+通过`atlas_embed`阶段使用 Amazon Titan Text Embeddings v2。可选——仅在你已经使用 AWS 时适用。
+</TabItem>
+</Tabs>
+
+## 向量维度：`SQ_EMBEDDINGS_DIM`
+
+每个 pgvector 列的维度都由`SQ_EMBEDDINGS_DIM`决定（默认**1024**）。它必须与模型返回的维度一致——例如`mxbai-embed-large`/`bge-m3`为 1024，`nomic-embed-text`为 768，完整维度的`text-embedding-3-small`为 1536。返回其他维度的模型会被拒绝，并输出一条清晰的日志；维度不符的数据绝不会被存储。
+
+更换模型或维度后：
+
+```bash
+docker compose exec agent python -m tools.embeddings status    # configured size, column sizes, model's real size, rows embedded
+docker compose exec agent python -m tools.embeddings reindex   # resize columns, re-embed Atlas nodes
+```
+
+`reindex`接受`--dim N`、`--project P`、`--limit N`和`--dry-run`。它会：(1) 调整每个向量列的维度（被调整列中的值会被清空——不同维度的向量无法比较）；(2) 用当前模型重新嵌入 Atlas 节点；(3) 删除没有向量的代码块行，以便下一次仓库索引时重新嵌入这些文件。如果配置的模型返回其他维度的向量，它以退出码 1 退出。已在 pgvector 上验证：1024 → 768 → 1024。
+
+## 纯关键词模式：取舍
+
+| | 关键词（`off`） | 语义 |
+|---|---|---|
+| 配置 | 无 | 一个提供商 + `SQ_EMBEDDINGS_DIM` |
+| 成本 | 免费 | 嵌入 token（本地：你自己的硬件） |
+| 精确的名称、路径、路由、错误字符串 | ✅ 优秀 | ✅ |
+| “认证处理器在哪里？”（概念类查询） | ⚠️ 取决于命名 | ✅ 更好 |
+| 数据离开本机 | 否 | 仅在使用远程提供商时 |
+
+对于规模较小、命名良好的代码库以及物理隔离（air-gapped）的安装，关键词模式是不错的默认选择。当概念类查询很重要且数据必须留在本机时，请开启`local`向量嵌入。

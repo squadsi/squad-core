@@ -1,0 +1,8 @@
+# Benchmark against REAL model APIs: lets the e2e stack reach the internet (the e2e
+# network is internal by default). Use only with scripts/bench/run_bench.sh and
+# SQ_BENCH_ALLOW_PAID=1, with the provider keys in .env:
+#   SQ_E2E_EXTRA_COMPOSE=docker-compose.bench-online.yml SQ_BENCH_ALLOW_PAID=1 \
+#     scripts/bench/run_bench.sh --models deepseek_direct/deepseek-v4-flash
+networks:
+  default:
+    internal: false

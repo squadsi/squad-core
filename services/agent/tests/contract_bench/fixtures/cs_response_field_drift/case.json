@@ -1,0 +1,45 @@
+{
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "GET",
+      "path": "/api/courses/{id}/summary"
+    },
+    "id": "course_summary",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "response_body": {
+      "properties": {
+        "courseId": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "courseId",
+        "title"
+      ],
+      "type": "object"
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "DRIFT",
+  "id": "cs_response_field_drift",
+  "kind": "envelope_mismatch",
+  "note": "response shape drift: producer returns id, contract+consumer read courseId",
+  "partial": {},
+  "stack": "dotnet"
+}

@@ -1,0 +1,30 @@
+{
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "GET",
+      "path": "/api/cohorts"
+    },
+    "id": "ext_fastapi_list_vs_py_data_key",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "DRIFT",
+  "id": "ext_fastapi_list_vs_py_data_key",
+  "kind": "envelope_mismatch",
+  "note": "",
+  "partial": {},
+  "stack": "fastapi"
+}

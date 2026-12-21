@@ -1,0 +1,60 @@
+---
+title: 기여하기
+description: 개발 환경 설정, 오프라인 엔드투엔드 실행, 그리고 모든 풀 리퀘스트가 따라야 하는 규칙.
+---
+
+squad-core는 [squadsi/squad-core](https://github.com/squadsi/squad-core)에서 공개적으로 개발됩니다. 질문과 아이디어는 [Discussions](https://github.com/squadsi/squad-core/discussions)에, 버그는 [Issues](https://github.com/squadsi/squad-core/issues)에 남겨 주십시오.
+행동 강령(Contributor Covenant 2.1, [`CODE_OF_CONDUCT.md`](https://github.com/squadsi/squad-core/blob/main/CODE_OF_CONDUCT.md))을 읽어 주십시오.
+
+## 개발 환경 설정
+
+```bash
+cp .env.example .env                       # secrets + a model key, or use the mock model
+docker compose --profile builder up -d --build
+```
+
+단위 테스트와 린트(`services/agent`에서 실행):
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install --no-deps --require-hashes -r requirements-test.lock
+pytest -q -m "not integration and not e2e"
+ruff check .
+```
+
+오프라인 엔드투엔드 실행(mock 모델, 로컬 git 호스트, 빌더 사용. 마지막에 **검증된** PR이 만들어집니다):
+
+```bash
+scripts/ci/e2e_mock.sh            # KEEP=1 leaves the stack up
+```
+
+Admin UI(`apps/admin`): `npm ci && npm test && npm run build`. 문서(`docs-site`):
+`npm ci && npm run check && npm run build`.
+
+유료 모델 호출은 필요하지 않습니다. `scripts/dev/mock_openai.py`는 `scripts/dev/scenarios/`의 스크립트된
+시나리오를 사용하는 OpenAI 호환 mock입니다.
+
+## 모든 풀 리퀘스트의 규칙
+
+1. **고객 데이터 금지** — `scripts/ci/check_denylist.sh`가 고객 이름, 도메인, 계정 ID를 차단합니다.
+   픽스처에는 `acme` / `example`을 사용하십시오.
+2. **시크릿 금지** — 모든 push에서 gitleaks가 실행됩니다(`.gitleaks.toml`). 테스트에는 누가 봐도 가짜인
+   값을 사용하십시오.
+3. **숨겨진 모델 폴백 금지** — 모델, 키 또는 기능(capability)이 없으면 명확한 오류와 함께 실패합니다.
+4. **코어는 셀프 호스팅 가능 상태 유지** — 코어는 애드온이나 호스팅 전용 서비스를 import해서는 안 되고,
+   채팅 플랫폼 이름을 언급해서도 안 되며, 사람과는 오직 `channels.ChannelAdapter`를 통해서만 소통합니다.
+5. **래칫** — 거대 모듈(god-module) 크기, 조용히 삼키는 except, 플래그 레지스트리는 래칫으로 관리됩니다
+   (`tests/test_code_ratchets.py`). 새 `SQ_*` 플래그는 `flags/registry.json`에 추가하고, 삼켜지는 오류는
+   로그로 남깁니다.
+6. **문서와 코드 일치** — 문서화된 환경 변수, CLI 명령 또는 링크가 존재하지 않으면
+   `docs-site/scripts/docs-check.mjs`가 실패합니다.
+
+## 기여자 라이선스 계약
+
+모든 기여자는 squad-core 기여자 라이선스 계약([`CLA.md`](https://github.com/squadsi/squad-core/blob/main/CLA.md))에 한 번 서명합니다. 첫 pull request에서
+CLA 봇이 문서 링크를 남기면, 봇이 알려 주는 문장으로 답글을 달아 서명하고 검사가 녹색으로 바뀝니다.
+고용주를 대신해 기여하나요? 회사도 같은 문서의 Part B(법인 CLA)에 서명합니다. 이유와 의미:
+[라이선스](/ko/project/license/).
+
+squad-core의 라이선스 제공자는 **Nurettin Yasin**(squadsi)입니다. CLA는 라이선스 제공자인 그와
+체결하며, 권리는 나중에 squadsi 프로젝트를 승계하는 법인에 이전될 수 있습니다.

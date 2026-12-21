@@ -1,0 +1,30 @@
+{
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "PATCH",
+      "path": "/api/items/{id}"
+    },
+    "id": "grey_ts_helper_param_wrong_path",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "DRIFT",
+  "id": "grey_ts_helper_param_wrong_path",
+  "kind": "wrong_path",
+  "note": "",
+  "partial": {},
+  "stack": "angular-react"
+}

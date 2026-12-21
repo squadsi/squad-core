@@ -1,0 +1,121 @@
+---
+title: Atlas ayrıntılı inceleme
+description: Atlas neleri dizinler, özetler nasıl yazılır, gömme (embedding) sağlayıcıları, vektör boyutu ve yalnızca anahtar kelime modu. AWS gerekli değildir.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+[Atlas](/tr/concepts/atlas/), analizi ve planlamayı temellendiren kod haritasıdır. Bu sayfa Atlas'ın nasıl
+oluşturulduğunu ve aramanın nasıl yapılandırılacağını anlatır.
+
+<Aside type="tip" title="AWS gerekli değildir">
+Atlas, AWS olmadan eksiksiz çalışır. Gömmeler (embedding) varsayılan olarak **kapalıdır**; açtığınızda
+OpenAI uyumlu herhangi bir uç nokta ya da yerel bir Ollama kullanılabilir. Bedrock yalnızca isteğe bağlı
+sağlayıcılardan biridir.
+</Aside>
+
+## Bir depo nasıl dizinlenir
+
+```mermaid
+flowchart LR
+  C[checkout] --> X[extractors<br/>Python · TS/JS · C#]
+  X --> N[(project_atlas<br/>nodes)]
+  X --> L[(project_atlas_links)]
+  N --> S[summaries · glossary · clusters<br/>light-tier stage models]
+  N -. optional .-> E[embeddings provider]
+  E -. vectors .-> V[(pgvector columns)]
+```
+
+1. Worker, bir projenin her deposunu `workspaces` birimine (volume) çeker (checkout).
+2. **Ayıklayıcılar** (extractor; Python, TypeScript / JavaScript, C#) düğümler üretir — `file`, `function`, `class`,
+   `endpoint`, `route`, `caller`, `db_table`, `db_query`, `env_var`, `config` — ve bağlantılar:
+   `imports`, `calls`, `extends`, `endpoint_reads_table`, `endpoint_writes_table`, `shares_table`,
+   `frontend_calls_endpoint` (depolar arası).
+3. **Özetler** — modül / proje anlatıları, bir alan **sözlüğü** ve **konu kümeleri** —
+   `atlas_summary`, `atlas_glossary` ve `atlas_clustering` aşama modelleri tarafından yazılır
+   ([ön ayarınızın](/tr/models/presets/) **hafif** katmanı). Bunların token kullanımı diğer tüm aşamalar gibi izlenir.
+4. Bir gömme sağlayıcısı yapılandırılmışsa düğümler ve kod parçaları anlamsal arama için vektör alır.
+
+Değişmemiş dosyalar sonraki geçişlerde atlanır (dosya hash'leri); bu nedenle küçük bir değişiklikten sonra
+büyük bir depoyu yeniden dizinlemek ucuzdur.
+
+## Gömme (embedding) sağlayıcıları
+
+`.env` içinde `SQ_EMBEDDINGS_PROVIDER` değerini ayarlayın (API ve worker aynı dosyayı okur):
+
+<Tabs>
+<TabItem label="off (varsayılan)">
+```ini
+SQ_EMBEDDINGS_PROVIDER=off
+```
+Gömme yok, ek servis yok. Atlas ve arama anahtar kelime modunu kullanır.
+</TabItem>
+<TabItem label="openai_compatible">
+```ini
+SQ_EMBEDDINGS_PROVIDER=openai_compatible
+SQ_EMBEDDINGS_BASE_URL=https://api.openai.com/v1
+SQ_EMBEDDINGS_MODEL=text-embedding-3-small
+SQ_EMBEDDINGS_API_KEY=sk-...
+SQ_EMBEDDINGS_DIM=1024
+```
+Herhangi bir `/v1/embeddings` uç noktası: OpenAI, OpenRouter, vLLM, LM Studio, Ollama … `text-embedding-3-*`
+modellerinden tam olarak `SQ_EMBEDDINGS_DIM` boyut istenir.
+</TabItem>
+<TabItem label="local (Ollama)">
+```ini
+SQ_EMBEDDINGS_PROVIDER=local
+# defaults: SQ_EMBEDDINGS_BASE_URL=http://ollama:11434/v1  SQ_EMBEDDINGS_MODEL=mxbai-embed-large
+SQ_EMBEDDINGS_DIM=1024
+```
+İsteğe bağlı Ollama servisini başlatın ve modeli bir kez çekin:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.ollama.yml exec ollama ollama pull mxbai-embed-large
+```
+Ollama zaten ana makinede mi çalışıyor? `SQ_EMBEDDINGS_BASE_URL=http://host.docker.internal:11434/v1` kullanın.
+</TabItem>
+<TabItem label="bedrock">
+```ini
+SQ_EMBEDDINGS_PROVIDER=bedrock
+AWS_BEDROCK_REGION=us-east-1
+# AWS credentials through the usual AWS_* variables or an instance profile
+```
+`atlas_embed` aşaması üzerinden Amazon Titan Text Embeddings v2. İsteğe bağlıdır — yalnızca zaten AWS kullanıyorsanız.
+</TabItem>
+</Tabs>
+
+## Vektör boyutu: `SQ_EMBEDDINGS_DIM`
+
+Her pgvector sütununun boyutu `SQ_EMBEDDINGS_DIM` değerinden alınır (varsayılan **1024**). Bu değer
+modelinizin döndürdüğü boyuta eşit olmalıdır — örneğin `mxbai-embed-large` / `bge-m3` için 1024,
+`nomic-embed-text` için 768, tam boyutta `text-embedding-3-small` için 1536. Başka bir boyut döndüren
+model, açık bir günlük satırıyla reddedilir; yanlış boyutlu hiçbir şey asla saklanmaz.
+
+Modeli veya boyutu değiştirdikten sonra:
+
+```bash
+docker compose exec agent python -m tools.embeddings status    # configured size, column sizes, model's real size, rows embedded
+docker compose exec agent python -m tools.embeddings reindex   # resize columns, re-embed Atlas nodes
+```
+
+`reindex`; `--dim N`, `--project P`, `--limit N` ve `--dry-run` seçeneklerini kabul eder. Komut (1) her vektör
+sütununu yeniden boyutlandırır (yeniden boyutlandırılan sütunun değerleri temizlenir — farklı boyuttaki
+vektörler karşılaştırılamaz), (2) Atlas düğümlerini mevcut modelle yeniden gömer ve (3) vektörü olmayan
+kod parçası satırlarını siler; böylece bir sonraki depo dizinlemesi bu dosyaları yeniden gömer.
+Yapılandırılan model başka boyutta vektörler döndürürse 1 koduyla çıkar. pgvector üzerinde kanıtlanmıştır:
+1024 → 768 → 1024.
+
+## Yalnızca anahtar kelime modu: ödünleşimler
+
+| | Anahtar kelime (`off`) | Anlamsal |
+|---|---|---|
+| Kurulum | yok | bir sağlayıcı + `SQ_EMBEDDINGS_DIM` |
+| Maliyet | ücretsiz | gömme token'ları (yerel: kendi donanımınız) |
+| Tam adlar, yollar, rotalar, hata metinleri | ✅ mükemmel | ✅ |
+| "Kimlik doğrulama işleyicisi nerede?" (kavram sorguları) | ⚠️ adlandırmaya bağlı | ✅ daha iyi |
+| Veri makineden çıkar | hayır | yalnızca uzak bir sağlayıcıyla |
+
+Anahtar kelime modu, küçük ve iyi adlandırılmış kod tabanları ile ağdan yalıtılmış (air-gapped) kurulumlar
+için iyi bir varsayılandır. Kavram sorguları önemliyse ve verinin makinede kalması gerekiyorsa
+`local` gömmeleri açın.

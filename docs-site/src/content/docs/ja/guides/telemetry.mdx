@@ -1,0 +1,65 @@
+---
+title: テレメトリー
+description: オプトイン方式でデフォルトはオフの、匿名の日次カウント — 送信されるペイロードそのもの。
+---
+
+squad-core は、あなたが有効にしない限り、インストールに関する情報を**一切**送信しません。起動時のフォンホーム、クラッシュレポート、更新チェックはありません。
+
+## 有効にする方法（明示的な 2 ステップ）
+
+1. **有効化** — 次のいずれか 1 つを行います。
+   - Admin UI → **Setup** → *Anonymous usage counts*（匿名の利用カウント）→ オン
+   - `docker compose exec agent python -m tools.telemetry enable`
+   - `.env` に `SQ_TELEMETRY=on`
+
+   環境変数の値が常に優先されます。`SQ_TELEMETRY=off` は UI の設定にかかわらず強制的にオフにします。
+2. **送信先の設定** — `SQ_TELEMETRY_ENDPOINT=https://…`（https のみ。テスト用には `http://localhost`）。
+   空（デフォルト）の場合は送信先がないため、有効にしていても何も送信されません。
+
+無効にするのも同じ方法です（`python -m tools.telemetry disable`、UI のスイッチ、または `SQ_TELEMETRY=off`）。
+
+## 送信される内容
+
+1 日に 1 回（ワーカーの cron、04:17 UTC）、次のボディを持つ HTTPS `POST` を 1 件送信します。それ以外は何も送りません。
+
+```json
+{
+  "schema": 1,
+  "install_id": "3f0c…(32 hex)",
+  "version": "0.1.0-dev",
+  "period_hours": 24,
+  "counts": {
+    "projects": 3,
+    "operators": 1,
+    "specs_created": 12,
+    "specs_completed": 9,
+    "prs_opened": 10
+  }
+}
+```
+
+| フィールド | 意味 |
+|---|---|
+| `schema` | ペイロード形式のバージョン（1） |
+| `install_id` | テレメトリーを初めて有効にしたときに生成される**ランダムな** uuid4。ホスト、IP、ユーザー、リポジトリ、ライセンスから導出されたものではありません |
+| `version` | squad-core のバージョン（`SQUAD_CORE_VERSION`、デフォルトは `0.1.0-dev`） |
+| `period_hours` | カウントの対象期間（24） |
+| `counts.projects` | プロジェクト数 |
+| `counts.operators` | ユーザー数 |
+| `counts.specs_created` | 期間内に仕様（spec）になったリクエスト |
+| `counts.specs_completed` | 期間内に完了した（completed / completed_unverified）仕様 |
+| `counts.prs_opened` | 期間内に作成された仕様に対して作成されたプルリクエスト |
+
+**送信されないもの：** ソースコード、差分、ファイル名やリポジトリ名、プロジェクト名やユーザー名、メールアドレス、プロンプト、モデルの出力、モデル名やプロバイダー名、API キー、ホスト名。ペイロードは固定の許可リストから構築され、送信前に検証されます（上記のキーのみ、すべてのカウントは 0 以上の整数）。それ以外の内容が含まれていれば送信はブロックされます。受信側のサーバーには、他の HTTPS リクエストと同様にリクエストの送信元 IP が見えますが、squad-core がそれをペイロードに加えることはありません。
+
+## 自分で確認する
+
+```bash
+docker compose exec agent python -m tools.telemetry status    # on/off, source (env/ui/default), endpoint
+docker compose exec agent python -m tools.telemetry preview   # the exact JSON it would send now
+```
+
+`GET /api/setup/telemetry`（管理者）は同じステータスとプレビューを返します。`{"enabled": true|false}` を指定した `PUT /api/setup/telemetry`
+が UI のスイッチに相当します（`telemetry.toggle` として監査されます）。
+
+テストスイート（`tests/test_telemetry.py`）がこれを証明しています。デフォルトでオフで何も送信されないこと（ネットワークに触れるとテストが失敗するようパッチされており、カウンターの読み取りすら行われません）、環境変数の `off` が UI より優先されること、エンドポイントがなければ送信しないこと、https / localhost のエンドポイントのみであること、送信されるのは上記のフィールドだけであること。

@@ -1,0 +1,56 @@
+{
+  "atlas": {
+    "proj_lms": [
+      [
+        "GET",
+        "/api/courses"
+      ],
+      [
+        "GET",
+        "/api/courses/{id}"
+      ]
+    ]
+  },
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "GET",
+      "path": "/api/certificates/{id}"
+    },
+    "id": "ext_py_wrong_service_ctor",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "DRIFT",
+  "id": "ext_py_wrong_service_ctor",
+  "kind": "wrong_service",
+  "note": "",
+  "partial": {},
+  "projects": [
+    {
+      "id": "proj_prod",
+      "name": "certificates-svc"
+    },
+    {
+      "id": "proj_cons",
+      "name": "assistant"
+    },
+    {
+      "id": "proj_lms",
+      "name": "lms"
+    }
+  ],
+  "stack": "python-consumer"
+}

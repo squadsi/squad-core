@@ -1,0 +1,51 @@
+---
+title: Capabilities
+description: What each model can do is checked from a list, not guessed from its name.
+---
+
+The resolver reads what a model can do from `services/agent/model_presets/models.json`:
+
+| Model | tools | JSON mode | vision | context | max output |
+|---|:-:|:-:|:-:|--:|--:|
+| `deepseek_direct/deepseek-v4-flash` | ✓ | ✓ | — | 1,000,000 | 384,000 |
+| `deepseek_direct/deepseek-v4-pro` | ✓ | ✓ | — | 1,000,000 | 384,000 |
+| `moonshot_direct/kimi-k2.7-code` | ✓ | ✓ | — | 262,144 | 128,000 |
+| `zhipu_direct/glm-5.1` | ✓ | ✓ | — | — | 128,000 |
+| `zhipu_direct/glm-4.5-air` | ✓ | ✓ | — | — | — |
+| `anthropic_api/claude-opus-5-5` | ✓ | — | ✓ | 1,000,000 | 128,000 |
+| `anthropic_api/claude-sonnet-5-5` | ✓ | — | ✓ | 1,000,000 | 128,000 |
+| `anthropic_api/claude-haiku-5-5` | ✓ | — | ✓ | 1,000,000 | 128,000 |
+| `xai_direct/grok-4.5` | ✓ | ✓ | — | 500,000 | — |
+| `local_openai/qwen3-coder:30b` | ✓ | ✓ | — | — | 16,000 |
+| `local_openai/qwen3:8b` | ✓ | ✓ | — | — | 8,000 |
+
+Each tier in `presets.json` says what its stages **need**: `reasoning` and `coding` need `tools`,
+`vision` needs `vision` (optionally a `min_context_tokens`).
+
+## Rules
+
+- A stage pointed at a model that is listed **without** a needed capability fails with
+  `ModelCapabilityMissing`, e.g. *stage 'visual_review' (vision tier) needs vision, which model
+  deepseek_direct/deepseek-v4-flash does not support … Pick a model that has it for this stage*.
+- With `SQ_MODEL_FALLBACK=on` the chain walks past incapable models instead.
+- Output caps come from `max_output_tokens`; a model not in the list gets a conservative default.
+- A model in **neither** list is *unknown*: allowed with a one-time warning (default), or refused on
+  stages that need a capability with `SQ_MODEL_CAPS_UNKNOWN=refuse`.
+
+## Describe your own models
+
+For Ollama, vLLM or a proxy, write a JSON file with the same shape and point `SQ_MODELS_FILE` at it.
+It is merged over the shipped list:
+
+```json
+{
+  "models": {
+    "ollama_local/qwen3-coder": {
+      "provider_id": "ollama_local", "model": "qwen3-coder",
+      "tools": true, "json_mode": true, "vision": false,
+      "context_tokens": 131072, "max_output_tokens": 8192,
+      "source": "my notes"
+    }
+  }
+}
+```

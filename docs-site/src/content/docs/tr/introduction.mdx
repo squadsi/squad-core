@@ -1,0 +1,94 @@
+---
+title: Giriş
+description: squad-core nedir, neden var ve sade bir dille yazılmış bir istek nasıl doğrulanmış bir çekme isteğine (PR) dönüşür.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+**squad-core, kendiniz çalıştırdığınız bir yapay zekâ yazılım ekibidir.** Bir değişikliği sade bir dille tarif edersiniz.
+squad-core gerçek kod tabanınızı inceler, bir plan yazar, planı onaylamanızı bekler, kodu bir dal (branch)
+üzerinde yazar, yalıtılmış bir ortamda derleyip test eder ve **doğrulanıp doğrulanmadığını** belirten
+bir çekme isteği (PR) açar.
+
+Squad'ın kendi sunucunuzda barındırılabilen motorudur: tek bir kurulum tek bir kuruluşa hizmet eder, kendi makinenizde Docker
+Compose ile çalışır ve **sizin** seçtiğiniz model sağlayıcısıyla **sizin** anahtarınızla konuşur.
+
+<Aside type="caution" title="Yayın öncesi sürüm">
+squad-core henüz 1.0 öncesidir: API'ler ve yapılandırma sürümler arasında hâlâ değişebilir.
+</Aside>
+
+## Neden squad-core
+
+- **Kodunuz kendi makinelerinizde kalır.** Depolar, veritabanı ve anahtarlar Docker yığınınızda bulunur;
+  her port `127.0.0.1` adresine bağlanır.
+- **Herhangi bir model, sizin anahtarınız.** OpenAI, Anthropic, DeepSeek, GLM, Kimi, xAI, OpenRouter ya da
+  OpenAI uyumlu herhangi bir sunucu (Ollama, vLLM, LM Studio). Bkz. [Modeller](/tr/models/overview/).
+- **Gizli yedek yok.** squad-core varsayılan bir modelle gelmez. Modeli, anahtarı veya yeteneği eksik olan
+  bir aşama, sizin seçmediğiniz bir şeyi sessizce çağırmak yerine açık bir hatayla başarısız olur.
+- **Yalnızca üretilmiş değil, doğrulanmış.** Çekme istekleri taslak olarak açılır ve yalnızca
+  [yalıtılmış builder](/tr/guides/builder-security/) içinde derleme + test kapısı geçildiğinde *incelemeye hazır* hâle gelir.
+- **Kontrol sizde kalır.** Herhangi bir koddan önce plan onayı; inceleme için çekme istekleri; sizin yerinize
+  hiçbir şey birleştirilmez.
+
+## Nasıl çalışır
+
+```mermaid
+flowchart LR
+  U([You]) -->|plain-language request| IN[Ingress<br/>CLI · Admin UI · webhook]
+  IN --> AN[Analyze<br/>read-only, Atlas-grounded]
+  AN --> PL[Plan<br/>spec: todos + acceptance criteria]
+  PL --> AP{Approve?}
+  AP -->|✅| EX[Execute<br/>one todo at a time, on a branch]
+  AP -->|📝 tweak| PL
+  AP -->|❌| X([Cancelled])
+  EX --> PR[Draft PR<br/>with evidence]
+  PR --> VE[Verify<br/>build + tests in the builder]
+  VE -->|green| OK([✅ Ready for review])
+  VE -->|red / no proof| DR([Stays draft, says why])
+```
+
+1. **İstek** — [CLI](/tr/reference/cli/), Admin UI sohbeti ya da bir webhook / sohbet eklentisi üzerinden.
+   Her giriş noktası tek bir girişten geçer (`channels.inbound.submit()`).
+2. **Analiz** — depolarınızın bir çalışma kopyası üzerinde, [Atlas kod dizinine](/tr/concepts/atlas/)
+   dayanan salt okunur inceleme.
+3. **Plan** — bir şartname (spec): yapılacaklar (todo), hangi projelerin düzenlendiği veya yalnızca referans alındığı ve kabul kriterleri
+   ("Şu durumda tamam: …"). Doğrulayıcılar ve bir kapsam değerlendiricisi, siz görmeden önce planı kontrol eder.
+4. **Onay** — ✅ / 📝 / ❌ seçenekli bir kart. Siz evet demeden hiçbir şey yazılmaz.
+5. **Yürütme** — her yapılacak için bir döngü (okuma / yazma / çalıştırma araçları, git yok); git'i framework yönetir.
+6. **PR** — dal, commit'ler ve kanıtlarla birlikte bir **taslak** çekme isteği.
+7. **Doğrulama** — derleme + testler builder içinde çalışır; PR yalnızca bunlar geçtiğinde taslak durumundan çıkar.
+
+Ayrıntılar: [İşlem hattı](/tr/concepts/pipeline/).
+
+## Bir bakışta mimari
+
+```mermaid
+flowchart TB
+  subgraph Stack["docker compose (127.0.0.1)"]
+    UI[Admin UI<br/>Next.js :3002/ops] --> API
+    CLI[bin/squad] --> API[API<br/>FastAPI :8000]
+    API --> PG[(Postgres + pgvector)]
+    API --> RD[(Redis)]
+    WK[Worker<br/>ARQ] --> PG
+    WK --> RD
+    WK --> BL[Builder<br/>sandboxed /run]
+  end
+  WK --> LLM[[Your model provider<br/>your key]]
+  WK --> GH[[GitHub App<br/>or local git host]]
+```
+
+| Servis | Görev |
+|---|---|
+| `agent` | FastAPI API'si (`/api/*`, sağlık kontrolü `/health` ve `/ready` üzerinde) |
+| `worker` | ARQ worker'ı: işlem hattını, temizlik taramalarını ve telemetri cron'unu çalıştırır |
+| `migrate` | her başlangıçta `alembic upgrade head` |
+| `postgres` | `pgvector/pgvector:pg16` — tüm durum, Atlas vektörleri |
+| `redis` | önbellek, kilitler, API + worker tarafından paylaşılan web giden kutusu |
+| `admin` | `/ops` adresindeki Admin UI |
+| `builder` | yalıtılmış derleme/test çalıştırıcısı (`builder` profili) |
+
+## Neler dahil değil
+
+Faturalandırma, müşteri portalı, barındırılan sohbet köprüleri, bulutta derleme aktarımı ve barındırılan önizleme dağıtımları
+barındırılan Squad ürününe aittir ve squad-core'un parçası değildir. Sohbet platformları (Slack, e-posta …)
+[kanal eklentileri](/tr/concepts/channels/) olarak bağlanır.

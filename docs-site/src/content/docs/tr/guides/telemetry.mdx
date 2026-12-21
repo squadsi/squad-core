@@ -1,0 +1,73 @@
+---
+title: Telemetri
+description: İsteğe bağlı, varsayılan olarak kapalı, anonim günlük sayımlar — gönderilen verinin tam içeriği.
+---
+
+squad-core, siz açmadığınız sürece kurulumunuz hakkında **hiçbir şey** göndermez. Açılışta "eve haber verme"
+yoktur, çökme raporlaması yoktur ve güncelleme denetimi yoktur.
+
+## Açma (iki açık adım)
+
+1. **Etkinleştirin** — şunlardan herhangi biriyle:
+   - Admin UI → **Setup** → *Anonymous usage counts* → açık;
+   - `docker compose exec agent python -m tools.telemetry enable`;
+   - `.env` içinde `SQ_TELEMETRY=on`.
+
+   Ortam değişkenindeki değer her zaman önceliklidir: `SQ_TELEMETRY=off`, arayüz ne gösterirse göstersin telemetriyi kapatır.
+2. **Hedefi ayarlayın** — `SQ_TELEMETRY_ENDPOINT=https://…` (yalnızca https; test için `http://localhost`).
+   Boş değer (varsayılan) gönderilecek bir yer olmadığı anlamına gelir; bu nedenle etkinleştirilmiş olsa bile hiçbir şey gönderilmez.
+
+Kapatmak için de aynı yolları kullanın (`python -m tools.telemetry disable`, arayüzdeki anahtar veya `SQ_TELEMETRY=off`).
+
+## Tam olarak ne gönderilir
+
+Günde bir kez (worker cron'u, 04:17 UTC) şu gövdeyle tek bir HTTPS `POST` isteği — başka hiçbir şey:
+
+```json
+{
+  "schema": 1,
+  "install_id": "3f0c…(32 hex)",
+  "version": "0.1.0-dev",
+  "period_hours": 24,
+  "counts": {
+    "projects": 3,
+    "operators": 1,
+    "specs_created": 12,
+    "specs_completed": 9,
+    "prs_opened": 10
+  }
+}
+```
+
+| Alan | Anlamı |
+|---|---|
+| `schema` | veri yükü biçim sürümü (1) |
+| `install_id` | telemetri ilk kez etkinleştirildiğinde oluşturulan **rastgele** bir uuid4 — ana makineden, IP'den, kullanıcıdan, depodan veya lisanstan türetilmez |
+| `version` | squad-core sürümü (`SQUAD_CORE_VERSION`, varsayılan `0.1.0-dev`) |
+| `period_hours` | sayımların kapsadığı zaman aralığı (24) |
+| `counts.projects` | proje sayısı |
+| `counts.operators` | kullanıcı sayısı |
+| `counts.specs_created` | bu aralıkta şartnameye (spec) dönüşen istekler |
+| `counts.specs_completed` | bu aralıkta tamamlanan şartnameler (completed / completed_unverified) |
+| `counts.prs_opened` | bu aralıkta oluşturulan şartnameler için açılan çekme istekleri |
+
+**Asla gönderilmeyenler:** kaynak kod, diff'ler, dosya veya depo adları, proje veya kullanıcı adları, e-posta
+adresleri, istemler (prompt), model çıktısı, model veya sağlayıcı adları, API anahtarları, ana makine adları.
+Veri yükü sabit bir izin listesinden oluşturulur ve gönderilmeden önce doğrulanır (yalnızca yukarıdaki anahtarlar;
+her sayım ≥ 0 bir tam sayı); bunun dışındaki her şey gönderimi engeller. Alıcı sunucu, her HTTPS isteğinde
+olduğu gibi isteğin kaynak IP'sini görür — squad-core bunu veri yüküne eklemez.
+
+## Kendiniz görün
+
+```bash
+docker compose exec agent python -m tools.telemetry status    # on/off, source (env/ui/default), endpoint
+docker compose exec agent python -m tools.telemetry preview   # the exact JSON it would send now
+```
+
+`GET /api/setup/telemetry` (yönetici) aynı durum + önizleme bilgisini döndürür; `{"enabled": true|false}`
+gövdesiyle `PUT /api/setup/telemetry` arayüzdeki anahtara karşılık gelir (`telemetry.toggle` olarak denetim günlüğüne yazılır).
+
+Test paketi (`tests/test_telemetry.py`) bunu kanıtlar: varsayılan olarak kapalıdır ve hiçbir şey gönderilmez
+(ağa dokunulursa testin başarısız olması için ağ yamalanır; sayaçlar okunmaz bile), ortam değişkenindeki `off`
+arayüze üstün gelir, uç nokta yoksa gönderim de yoktur, yalnızca https / localhost uç noktalarına izin verilir
+ve tam olarak yukarıdaki alanlar gönderilir.

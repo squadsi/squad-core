@@ -1,0 +1,56 @@
+---
+title: Ön ayarlar
+description: cheapest, best-quality, all-chinese ve fully-local — her aşamayı yapılandırmak için tek komut.
+---
+
+**Ön ayar (preset)**, aşama katmanlarının her birini tek bir modele eşler. Ön ayarlar kod değil, veridir —
+`services/agent/model_presets/presets.json`.
+
+| Ön ayar | reasoning | coding | light | `.env` içindeki anahtarlar |
+|---|---|---|---|---|
+| `cheapest` | DeepSeek V4 Flash | DeepSeek V4 Flash | DeepSeek V4 Flash | `DEEPSEEK_API_KEY` |
+| `best-quality` | Claude Opus 5.5 | Claude Sonnet 5.5 | Claude Haiku 5.5 | `ANTHROPIC_API_KEY` |
+| `all-chinese` | DeepSeek V4 Pro | Kimi K2.7 Code | GLM-4.5-Air | `DEEPSEEK_API_KEY`, `MOONSHOT_API_KEY`, `ZHIPU_API_KEY` |
+| `fully-local` | Qwen3-Coder 30B | Qwen3-Coder 30B | Qwen3 8B | yok (`local_openai`: Ollama / vLLM / LM Studio) |
+
+`best-quality`, isteğe bağlı **vision** katmanını da ayarlar (Claude Sonnet 5.5).
+
+## Ön ayar uygulama
+
+**Admin UI:** **Setup → Pick a preset → Apply**. Kart, siz uygulamadan önce bir ön ayarın ihtiyaç duyduğu sağlayıcıları ve
+sunucuda hâlâ eksik olan anahtar değişkenlerini listeler.
+
+**Terminal:**
+
+```bash
+docker compose exec agent python -m tools.first_run preset list
+docker compose exec agent python -m tools.first_run preset show cheapest
+docker compose exec agent python -m tools.first_run preset apply cheapest
+docker compose exec agent python -m tools.first_run check     # exit 0 = every required stage usable
+```
+
+**API** (yönetici token'ı): `GET /api/setup/presets` ve `POST /api/setup/presets/{name}/apply` (denetim kaydına
+`models.preset_apply` olarak geçer).
+
+Uygulama `stage_model_config` tablosuna yazar — **aşama başına bir model, yedek zinciri yok**. Zorunlu herhangi bir aşamanın
+kullanılabilir modeli olmadığı sürece kurulum tamamlanmayı reddeder (çıkış kodu 1, `complete: false`); örneğin
+ön ayarın anahtarı eksik olduğunda:
+
+```text
+missing API key env: DEEPSEEK_API_KEY
+30 stage(s) have no usable model: planning, analysis, … atlas_glossary
+setup is NOT finished - pick a preset (…) or set the missing API key(s) in .env
+```
+
+## Tamamen yerel
+
+`fully-local`, makinenin dışına hiçbir şey göndermez. Sunucuda OpenAI uyumlu bir sunucu çalıştırın — örn.
+`ollama pull qwen3-coder:30b && ollama pull qwen3:8b` ile Ollama — ve buna konteynerlerden
+`http://host.docker.internal:11434/v1` adresinden erişilebilsin (`local_openai` sağlayıcısının varsayılan API tabanı; bunu
+Admin UI → Models → Providers bölümünden değiştirebilirsiniz). Yerel [anlamsal arama](/tr/guides/atlas/) için bunu
+`SQ_EMBEDDINGS_PROVIDER=local` ile birlikte kullanın.
+
+## Kendi ön ayarınız
+
+`presets.json` içindeki bir girdiyi kopyalayın, `tiers` değerlerini değiştirin (her değer `models.json` içinden
+`provider_id/model` biçimindedir), `keys` listesini yazın ve yeniden derleyin — ya da aşamaları Admin UI → Models bölümünden elle ayarlayın.

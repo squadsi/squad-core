@@ -1,0 +1,29 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    app: squadcode
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+scrape_configs:
+  - job_name: squadcode-agent
+    static_configs:
+      - targets: ['agent:8000']
+    metrics_path: /metrics
+    # /metrics requires Authorization: Bearer <SQ_METRICS_TOKEN> (401 otherwise).
+    # Put the agent's SQ_METRICS_TOKEN value in monitoring/metrics_token
+    # (git-ignored; mounted by docker-compose.local.yml).
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/metrics_token
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []

@@ -1,0 +1,35 @@
+---
+title: 定价与成本追踪
+description: 按阶段、模型和项目统计的token用量与标价成本——由你的提供商向你计费，squad-core只负责计量。
+---
+
+squad-core没有计费功能。你的模型提供商会直接向你计费；squad-core只**计量**每次调用的用量，让你清楚钱花在了哪里。
+
+## 记录的内容
+
+每次模型调用都会将其**输入 / 输出 / 缓存token**、**阶段**、**模型**和**项目**写入`costs`表。成本 = token数 × 模型的标价。
+
+## 价格
+
+标价以数据形式随附在`services/agent/model_presets/prices.json`中——单位为每100万token的美元价格（输入 / 输出 / 缓存读取），每一项都附有核对日期和来源：
+
+| 模型 | 输入 | 输出 | 缓存读取 | 截至 |
+|---|--:|--:|--:|---|
+| `deepseek_direct/deepseek-v4-flash` | 0.14 | 0.28 | — | 2026-11-11 |
+| `deepseek_direct/deepseek-v4-pro` | 0.66 | 1.98 | 0.022 | 2026-11-11 |
+| `moonshot_direct/kimi-k2.7-code` | 0.95 | 4.00 | — | 2026 |
+| `zhipu_direct/glm-5.1` | 1.00 | 3.00 | — | 2026 |
+| `zhipu_direct/glm-4.5-air` | 0.11 | 0.28 | — | 2026 |
+| `anthropic_api/claude-opus-5-5` | 4.00 | 20.00 | 0.20 | 2026-10 |
+| `anthropic_api/claude-sonnet-5-5` | 2.00 | 10.00 | 0.10 | 2026-10 |
+| `anthropic_api/claude-haiku-5-5` | 0.10 | 0.50 | 0.01 | 2026-10 |
+| `xai_direct/grok-4.5` | 2.00 | 6.00 | 0.30 | 2026-11-11 |
+| `local_openai/*`（你自己的硬件） | 0 | 0 | 0 | — |
+
+价格会变化。可在Admin UI → **Costs**中编辑；没有价格的模型只显示token数，不显示美元金额（绝不估算）。
+
+## 在哪里查看
+
+- **Admin UI → Costs** — 按阶段、模型和项目统计的每日支出。
+- **请求详情** — 单个请求的成本，与其时间线和PR显示在一起。
+- **[基准测试](/zh-cn/guides/benchmark/)** — 在多个模型上运行相同的任务，并给出每次运行的token数和标价成本。

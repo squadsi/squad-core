@@ -1,0 +1,52 @@
+---
+title: Projects & multi-repo
+description: Group repositories into a project, work across them in one request, and keep their contracts in sync.
+---
+
+A **project** is a named group of repositories that change together — for example an API and the
+web app that calls it. Requests are scoped to a project (`--repos my-api` in the CLI, or the repo
+picker in the Admin UI chat).
+
+## Register a project
+
+Admin UI → **Projects** → *Add*, or the API:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/projects \
+  -H "X-Admin-Token: $ADMIN_WEB_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name": "shop", "repos": {"api": "acme/shop-api", "web": "acme/shop-web"}, "workspace_id": "default"}'
+```
+
+`repos` maps a short role name to `owner/repo` on your git host. Names are unique per workspace,
+and a repository belongs to one project.
+
+## One request, several repositories
+
+The spec says which projects are **edited** and which are only **referenced** (read for context).
+Todos across repositories are ordered by a dependency graph — the producer of an endpoint before
+its consumer — and each edited repository gets its own branch and pull request.
+
+```mermaid
+flowchart LR
+  R[Request:<br/>add discount codes] --> S[Spec]
+  S --> T1[todo 1 · api<br/>POST /discounts]
+  S --> T2[todo 2 · web<br/>call POST /discounts]
+  T1 -->|contract| T2
+  T1 --> P1[PR · shop-api]
+  T2 --> P2[PR · shop-web]
+```
+
+## Contract check
+
+When one todo **produces** an interface (typically an HTTP endpoint) and another **consumes** it, the
+spec records a language-neutral **contract**: method, path, auth, request and response shapes.
+Every later layer reads it:
+
+- the planner gets the contract injected into both todos;
+- commit-time checks compare the code to the contract (per-language adapters: TypeScript, C#,
+  Python, Dart …);
+- a final cross-todo verifier checks producer and consumer together.
+
+If they drift, squad-core says **what** differs, **where**, and **what to do** — in the step note, the
+final summary, the PR comment and a red check. A step that leaves drift is marked
+*⚠️ needs attention* (never ✅), and every PR involved is labelled "don't merge yet".

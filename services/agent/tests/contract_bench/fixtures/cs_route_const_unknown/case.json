@@ -1,0 +1,30 @@
+{
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "GET",
+      "path": "/api/courses/{id}/summary"
+    },
+    "id": "course_summary",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "UNKNOWN",
+  "id": "cs_route_const_unknown",
+  "kind": "",
+  "note": "route constants live in a file outside the diff",
+  "partial": {},
+  "stack": "dotnet"
+}

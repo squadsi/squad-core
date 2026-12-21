@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SquadCode — Integrations</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800&display=swap');
+:root {
+  --bg:        #0f1117;
+  --s1:        #16171f;
+  --s2:        #1c1d28;
+  --card:      #1a1b26;
+  --card-hi:   #20213090;
+  --b0:        rgba(255,255,255,0.06);
+  --b1:        rgba(255,255,255,0.10);
+  --b2:        rgba(255,255,255,0.18);
+  --v:         #7c3aed;
+  --vi:        #6366f1;
+  --vl:        #a78bfa;
+  --vg:        linear-gradient(135deg,#7c3aed,#6366f1);
+  --vglow:     0 0 24px rgba(124,58,237,.35);
+  --green:     #10b981;
+  --green-s:   rgba(16,185,129,.15);
+  --red:       #ef4444;
+  --red-s:     rgba(239,68,68,.15);
+  --yellow:    #f59e0b;
+  --blue:      #3b82f6;
+  --purple:    #a78bfa;
+  --cyan:      #06b6d4;
+  --orange:    #f97316;
+  --t1:        #ffffff;
+  --t2:        #a1a1aa;
+  --t3:        #71717a;
+  --t4:        #3f3f46;
+  --mono:      'JetBrains Mono','Fira Code',monospace;
+}
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+html { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+body { background:var(--bg); color:var(--t1); font-family:'Inter',system-ui,sans-serif; font-size:14px; line-height:1.5; }
+::-webkit-scrollbar { width:4px; height:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--b1); border-radius:4px; }
+::-webkit-scrollbar-thumb:hover { background:var(--b2); }
+
+body { min-height:100vh; }
+#auth-screen { display:flex;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:16px; background:radial-gradient(ellipse 70% 60% at 50% -10%,rgba(124,58,237,.2) 0%,transparent 70%); }
+#auth-screen h2 { font-size:24px;font-weight:800;letter-spacing:-.03em; }
+#auth-screen p  { font-size:13px;color:var(--t2); }
+#auth-form { display:flex;gap:8px; }
+#auth-form input { background:var(--s1);border:1px solid var(--b1);color:var(--t1);padding:11px 16px;border-radius:10px;font-size:14px;width:280px;outline:none;font-family:'Inter',sans-serif;transition:all .2s; }
+#auth-form input:focus { border-color:var(--vi);box-shadow:0 0 0 3px rgba(99,102,241,.2); }
+#auth-form button { background:var(--vg);color:#fff;border:none;padding:11px 24px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:600;font-family:'Inter',sans-serif;box-shadow:0 2px 14px rgba(124,58,237,.4); }
+#auth-error { color:var(--red);font-size:12px;display:none; }
+#app { display:none; }
+.topbar { background:rgba(15,17,23,.85);border-bottom:1px solid var(--b0);padding:0 28px;display:flex;align-items:center;height:54px;gap:14px;position:sticky;top:0;z-index:10;backdrop-filter:blur(20px); }
+.topbar h1 { font-size:15px;font-weight:700;letter-spacing:-.02em;flex:1;background:var(--vg);-webkit-background-clip:text;-webkit-text-fill-color:transparent; }
+.topbar a { font-size:12px;color:var(--t3);text-decoration:none;padding:6px 14px;border:1px solid var(--b1);border-radius:8px;font-weight:500;transition:all .15s; }
+.topbar a:hover { color:var(--t1);border-color:var(--b2); }
+.content { padding:36px 32px;max-width:960px;margin:0 auto; }
+.section { margin-bottom:36px; }
+.section-title { font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--t3);text-transform:uppercase;margin-bottom:18px; }
+.int-card { background:var(--card);border:1px solid var(--b0);border-radius:16px;padding:26px;margin-bottom:16px;transition:all .2s; }
+.int-card:hover { border-color:var(--b1);box-shadow:0 8px 32px rgba(0,0,0,.3); }
+.int-header { display:flex;align-items:center;gap:14px;margin-bottom:20px; }
+.int-icon { width:44px;height:44px;border-radius:12px;background:rgba(124,58,237,.15);border:1px solid rgba(124,58,237,.2);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0; }
+.int-name { font-size:17px;font-weight:700;letter-spacing:-.02em; }
+.int-desc { font-size:12px;color:var(--t2);margin-top:4px; }
+.int-status { margin-left:auto; }
+.status-badge { display:inline-flex;align-items:center;gap:6px;padding:5px 13px;border-radius:20px;font-size:12px;font-weight:600; }
+.status-connected    { background:rgba(16,185,129,.12);color:var(--green);border:1px solid rgba(16,185,129,.2); }
+.status-disconnected { background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.2); }
+.status-dot { width:6px;height:6px;border-radius:50%;background:currentColor; }
+.status-connected .status-dot { box-shadow:0 0 6px var(--green);animation:pulse 2s infinite; }
+.form-group { margin-bottom:16px; }
+.form-group label { display:block;font-size:11px;color:var(--t3);font-weight:600;letter-spacing:.07em;text-transform:uppercase;margin-bottom:7px; }
+.form-group input,.form-group select { width:100%;padding:10px 14px;background:rgba(255,255,255,.05);border:1px solid var(--b1);border-radius:9px;color:var(--t1);font-size:13px;font-family:'Inter',sans-serif;outline:none;transition:all .2s; }
+.form-group input:focus,.form-group select:focus { border-color:var(--vi);box-shadow:0 0 0 3px rgba(99,102,241,.2); }
+.btn { display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:10px;border:none;font-size:13px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:all .18s; }
+.btn-primary { background:var(--vg);color:#fff;box-shadow:0 2px 14px rgba(124,58,237,.4); }
+.btn-primary:hover { box-shadow:0 4px 22px rgba(124,58,237,.55);transform:translateY(-1px); }
+.btn-danger { background:var(--red-s);color:var(--red);border:1px solid rgba(239,68,68,.25); }
+.btn-danger:hover { background:rgba(239,68,68,.25); }
+.btn-ghost { background:rgba(255,255,255,.05);color:var(--t2);border:1px solid var(--b1); }
+.btn-ghost:hover { background:rgba(255,255,255,.09);color:var(--t1);border-color:var(--b2); }
+.btn-sm { padding:6px 13px;font-size:12px;border-radius:8px; }
+.btn-row { display:flex;gap:10px;flex-wrap:wrap;margin-top:16px; }
+.toast { position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:12px;font-size:13px;font-weight:600;z-index:999;opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none;backdrop-filter:blur(16px); }
+.toast.show { opacity:1;transform:translateY(0); }
+.toast.ok  { background:rgba(16,185,129,.12);color:var(--green);border:1px solid rgba(16,185,129,.25); }
+.toast.err { background:var(--red-s);color:var(--red);border:1px solid rgba(239,68,68,.25); }
+.info-box { background:rgba(124,58,237,.08);border:1px solid rgba(124,58,237,.18);border-radius:10px;padding:14px 16px;font-size:12px;color:var(--t2);line-height:1.6;margin-top:12px; }
+.log-box { background:#050509;border:1px solid var(--b0);border-radius:10px;padding:14px 16px;font-family:var(--mono);font-size:12px;color:var(--t2);line-height:1.7;max-height:200px;overflow-y:auto;margin-top:10px; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.7;transform:scale(.85)} }
+</style>
+</head>
+<body>
+
+<div id="auth">
+  <div class="logo">
+    <div class="logo-ico">S</div>
+    <div class="logo-txt">SquadCode <span>Integrations</span></div>
+  </div>
+  <p style="font-size:13px;color:var(--text3)">Enter admin token</p>
+  <div id="auth-form">
+    <input type="password" id="tok" placeholder="Admin token" autocomplete="current-password">
+    <button onclick="doAuth()">Enter</button>
+  </div>
+  <div id="auth-err">❌ Invalid token</div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="logo">
+      <div class="logo-ico">S</div>
+      <div class="logo-txt">SquadCode <span>Integrations</span></div>
+    </div>
+    <div class="hdr-links">
+      <a class="hdr-link" href="/admin">Admin Panel</a>
+      <a class="hdr-link" href="/dashboard">ROI Dashboard</a>
+    </div>
+  </header>
+
+  <main>
+    <h1>Integrations</h1>
+    <p class="subtitle">Connect SquadCode to your bug tracker and project management tools. Webhooks are registered automatically — no manual setup needed.</p>
+
+    <!-- Connected list -->
+    <div class="connected-list" id="connected-list" style="display:none">
+      <h2>Connected</h2>
+      <div id="conn-items"></div>
+    </div>
+
+    <!-- Messaging Channels -->
+    <div style="margin-bottom:36px;">
+      <div class="section-label">Messaging Channels</div>
+      <p style="font-size:12px;color:var(--text3);margin-bottom:18px">Receive and reply to users from Telegram and Slack — in addition to WhatsApp.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+
+        <!-- Telegram -->
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+            <div style="width:36px;height:36px;background:#0088cc22;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;">✈️</div>
+            <div>
+              <div style="font-size:14px;font-weight:600;">Telegram</div>
+              <div id="tg-status" style="font-size:11px;color:var(--text3);">○ Not configured</div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Bot Token</label>
+            <input id="tg-token" placeholder="123456:ABCdef..." type="password">
+            <div class="hint">From <a href="https://t.me/BotFather" target="_blank">@BotFather</a> → /newbot</div>
+          </div>
+          <div class="field">
+            <label>Webhook Secret (optional)</label>
+            <input id="tg-secret" placeholder="any random string">
+          </div>
+          <div id="tg-result" style="font-size:12px;margin-bottom:12px;"></div>
+          <button class="btn btn-sm" id="tg-btn" onclick="setupTelegram()">Setup & Register Webhook</button>
+        </div>
+
+        <!-- Slack -->
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+            <div style="width:36px;height:36px;background:#4a154b22;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;">💬</div>
+            <div>
+              <div style="font-size:14px;font-weight:600;">Slack</div>
+              <div id="sl-status" style="font-size:11px;color:var(--text3);">○ Not configured</div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Bot Token <span style="color:var(--text3)">(xoxb-...)</span></label>
+            <input id="sl-token" placeholder="xoxb-..." type="password">
+            <div class="hint">Slack App → OAuth & Permissions → Bot User OAuth Token</div>
+          </div>
+          <div class="field">
+            <label>Signing Secret</label>
+            <input id="sl-secret" placeholder="..." type="password">
+            <div class="hint">Slack App → Basic Information → Signing Secret</div>
+          </div>
+          <div id="sl-result" style="font-size:12px;margin-bottom:12px;"></div>
+          <button class="btn btn-sm" id="sl-btn" onclick="setupSlack()">Save Slack Config</button>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="section-label">Bug Trackers</div>
+
+    <!-- Platform cards -->
+    <div class="cards">
+      <!-- Jira -->
+      <div class="platform-card" id="card-jira">
+        <span class="status-badge not-connected" id="badge-jira">Not connected</span>
+        <div class="plat-header">
+          <div class="plat-icon jira">🎫</div>
+          <div>
+            <div class="plat-name">Jira</div>
+            <div style="font-size:11px;color:var(--text3)">Atlassian</div>
+          </div>
+        </div>
+        <p class="plat-desc">Auto-fix bugs when a Jira issue with label <code>squadcode</code> is created, or any blocker/highest priority bug.</p>
+        <div class="plat-footer">
+          <button class="btn btn-sm" onclick="openModal('jira')">+ Connect</button>
+        </div>
+      </div>
+
+      <!-- Linear -->
+      <div class="platform-card" id="card-linear">
+        <span class="status-badge not-connected" id="badge-linear">Not connected</span>
+        <div class="plat-header">
+          <div class="plat-icon linear">📐</div>
+          <div>
+            <div class="plat-name">Linear</div>
+            <div style="font-size:11px;color:var(--text3)">Linear App</div>
+          </div>
+        </div>
+        <p class="plat-desc">Trigger auto-fixes on issues labeled <code>squadcode</code> or <code>ai-fix</code>, and urgent/high priority items.</p>
+        <div class="plat-footer">
+          <button class="btn btn-sm" onclick="openModal('linear')">+ Connect</button>
+        </div>
+      </div>
+
+      <!-- Sentry -->
+      <div class="platform-card" id="card-sentry">
+        <span class="status-badge not-connected" id="badge-sentry">Not connected</span>
+        <div class="plat-header">
+          <div class="plat-icon sentry">🐛</div>
+          <div>
+            <div class="plat-name">Sentry</div>
+            <div style="font-size:11px;color:var(--text3)">Error Monitoring</div>
+          </div>
+        </div>
+        <p class="plat-desc">Automatically diagnose and fix production errors as soon as Sentry detects them.</p>
+        <div class="plat-footer">
+          <button class="btn btn-sm" onclick="openModal('sentry')">+ Connect</button>
+        </div>
+      </div>
+    </div>
+    <!-- Preview Deployments -->
+    <div class="section-label" style="margin-top:32px;">Preview Deployments</div>
+    <div class="cards">
+      <!-- Vercel -->
+      <div class="platform-card" id="card-vercel">
+        <span class="status-badge not-connected" id="badge-vercel">Not connected</span>
+        <div class="plat-header">
+          <div class="plat-icon" style="background:#000;color:#fff;font-size:18px;">▲</div>
+          <div>
+            <div class="plat-name">Vercel</div>
+            <div style="font-size:11px;color:var(--text3)">Preview Deployments</div>
+          </div>
+        </div>
+        <p class="plat-desc">Auto-deploy preview URLs for every PR. SquadCode sends you the preview link so you can review fixes before merging.</p>
+        <div class="plat-footer">
+          <button class="btn btn-sm" onclick="openModal('vercel')">+ Connect</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ══ JIRA MODAL ══ -->
+<div class="overlay" id="modal-jira">
+  <div class="modal">
+    <h2>🎫 Connect Jira</h2>
+    <p>Enter your Jira credentials — SquadCode will register the webhook automatically.</p>
+    <div class="steps">
+      <div class="step active" id="jira-s1"></div>
+      <div class="step" id="jira-s2"></div>
+      <div class="step" id="jira-s3"></div>
+    </div>
+    <div id="jira-err" class="error-msg"></div>
+    <div id="jira-ok"  class="success-msg"></div>
+
+    <!-- Step 1: Credentials -->
+    <div id="jira-step1">
+      <div class="field">
+        <label>Jira URL</label>
+        <input id="j-url" placeholder="https://company.atlassian.net">
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input id="j-email" placeholder="you@company.com" type="email">
+      </div>
+      <div class="field">
+        <label>API Token</label>
+        <input id="j-token" placeholder="Paste token here" type="password">
+        <div class="hint">Get it from: <a href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank">Atlassian API Tokens →</a></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline btn-sm" onclick="closeModal('jira')">Cancel</button>
+        <button class="btn btn-sm" onclick="jiraValidate()">Validate & Continue →</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Choose project -->
+    <div id="jira-step2" style="display:none">
+      <div class="field">
+        <label>Jira Project</label>
+        <select id="j-proj"></select>
+      </div>
+      <div class="field">
+        <label>SquadCode Project</label>
+        <select id="j-sqproj"></select>
+      </div>
+      <p style="font-size:12px;color:var(--text3);margin-top:-8px">
+        Issues in the Jira project with label <code>squadcode</code> will trigger auto-fix.
+      </p>
+      <div class="modal-footer">
+        <button class="btn btn-outline btn-sm" onclick="jiraBack()">← Back</button>
+        <button class="btn btn-sm" onclick="jiraConnect()">Connect & Register Webhook →</button>
+      </div>
+    </div>
+
+    <!-- Step 3: Done -->
+    <div id="jira-step3" style="display:none;text-align:center;padding:20px 0;">
+      <div style="font-size:48px;margin-bottom:12px">✅</div>
+      <div style="font-size:15px;font-weight:600;margin-bottom:6px">Jira Connected!</div>
+      <div style="font-size:13px;color:var(--text3);margin-bottom:20px" id="jira-done-msg"></div>
+      <button class="btn btn-sm" onclick="closeModal('jira');loadConnected()">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ LINEAR MODAL ══ -->
+<div class="overlay" id="modal-linear">
+  <div class="modal">
+    <h2>📐 Connect Linear</h2>
+    <p>Provide your Linear API key to auto-register the webhook.</p>
+    <div class="steps">
+      <div class="step active" id="linear-s1"></div>
+      <div class="step" id="linear-s2"></div>
+      <div class="step" id="linear-s3"></div>
+    </div>
+    <div id="linear-err" class="error-msg"></div>
+    <div id="linear-ok"  class="success-msg"></div>
+
+    <div id="linear-step1">
+      <div class="field">
+        <label>Linear API Key</label>
+        <input id="l-key" placeholder="lin_api_xxxxxxxx" type="password">
+        <div class="hint">Settings → API → Personal API keys <a href="https://linear.app/settings/api" target="_blank">→</a></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline btn-sm" onclick="closeModal('linear')">Cancel</button>
+        <button class="btn btn-sm" onclick="linearValidate()">Validate & Continue →</button>
+      </div>
+    </div>
+
+    <div id="linear-step2" style="display:none">
+      <div class="field">
+        <label>Linear Team</label>
+        <select id="l-team"></select>
+      </div>
+      <div class="field">
+        <label>SquadCode Project</label>
+        <select id="l-sqproj"></select>
+      </div>
+      <p style="font-size:12px;color:var(--text3);margin-top:-8px">
+        Issues labeled <code>squadcode</code> or <code>ai-fix</code>, and urgent/high priority items will trigger auto-fix.
+      </p>
+      <div class="modal-footer">
+        <button class="btn btn-outline btn-sm" onclick="linearBack()">← Back</button>
+        <button class="btn btn-sm" onclick="linearConnect()">Connect & Register Webhook →</button>
+      </div>
+    </div>
+
+    <div id="linear-step3" style="display:none;text-align:center;padding:20px 0;">
+      <div style="font-size:48px;margin-bottom:12px">✅</div>
+      <div style="font-size:15px;font-weight:600;margin-bottom:6px">Linear Connected!</div>
+      <div style="font-size:13px;color:var(--text3);margin-bottom:20px" id="linear-done-msg"></div>
+      <button class="btn btn-sm" onclick="closeModal('linear');loadConnected()">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SENTRY MODAL ══ -->
+<div class="overlay" id="modal-sentry">
+  <div class="modal">
+    <h2>🐛 Connect Sentry</h2>
+    <p>Enter your Sentry auth token and org slug.</p>
+    <div class="steps">
+      <div class="step active" id="sentry-s1"></div>
+      <div class="step" id="sentry-s2"></div>
+      <div class="step" id="sentry-s3"></div>
+    </div>
+    <div id="sentry-err" class="error-msg"></div>
+    <div id="sentry-ok"  class="success-msg"></div>
+
+    <div id="sentry-step1">
+      <div class="field">
+        <label>Auth Token</label>
+        <input id="s-token" placeholder="sntrys_xxxxxxxx" type="password">
+        <div class="hint">Settings → Auth Tokens → Create with <code>project:write</code> scope <a href="https://sentry.io/settings/account/api/auth-tokens/" target="_blank">→</a></div>
+      </div>
+      <div class="field">
+        <label>Organization Slug</label>
+        <input id="s-org" placeholder="my-company">
+        <div class="hint">Found in your Sentry URL: sentry.io/organizations/<strong>slug</strong>/</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline btn-sm" onclick="closeModal('sentry')">Cancel</button>
+        <button class="btn btn-sm" onclick="sentryValidate()">Validate & Continue →</button>
+      </div>
+    </div>
+
+    <div id="sentry-step2" style="display:none">
+      <div class="field">
+        <label>Sentry Project</label>
+        <select id="s-proj"></select>
+      </div>
+      <div class="field">
+        <label>SquadCode Project</label>
+        <select id="s-sqproj"></select>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline btn-sm" onclick="sentryBack()">← Back</button>
+        <button class="btn btn-sm" onclick="sentryConnect()">Connect & Register Webhook →</button>
+      </div>
+    </div>
+
+    <div id="sentry-step3" style="display:none;text-align:center;padding:20px 0;">
+      <div style="font-size:48px;margin-bottom:12px">✅</div>
+      <div style="font-size:15px;font-weight:600;margin-bottom:6px">Sentry Connected!</div>
+      <div style="font-size:13px;color:var(--text3);margin-bottom:20px" id="sentry-done-msg"></div>
+      <button class="btn btn-sm" onclick="closeModal('sentry');loadConnected()">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Vercel Modal -->
+<div class="overlay" id="modal-vercel">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('vercel')">✕</button>
+    <h2 style="margin-bottom:8px">▲ Connect Vercel</h2>
+    <div id="vercel-err" class="error-msg"></div>
+    <div id="vercel-s1">
+      <p style="font-size:13px;color:var(--text3);margin-bottom:20px">
+        Go to <a href="https://vercel.com/account/tokens" target="_blank" style="color:#7c3aed">vercel.com/account/tokens</a>, create a token with full access, and paste it here.
+      </p>
+      <label class="label">Vercel Token</label>
+      <input class="inp" id="vercel-token" type="password" placeholder="eyJ..." />
+      <label class="label" style="margin-top:12px">Project (optional — leave blank for all)</label>
+      <select class="inp" id="vercel-project-sel" style="display:none"></select>
+      <input class="inp" id="vercel-project-input" placeholder="e.g. my-frontend" style="margin-top:6px" />
+      <label class="label" style="margin-top:12px">SquadCode Project</label>
+      <select class="inp" id="vercel-sq-project"></select>
+      <button class="btn" style="margin-top:16px;width:100%" onclick="connectVercel()">Connect</button>
+    </div>
+    <div id="vercel-s2" style="display:none;text-align:center;padding:20px 0">
+      <div style="font-size:40px;margin-bottom:12px">✅</div>
+      <div style="font-weight:600;margin-bottom:8px">Vercel Connected!</div>
+      <div style="font-size:13px;color:var(--text3);margin-bottom:20px">Every PR will now get an auto-deployed preview link sent to WhatsApp.</div>
+      <button class="btn btn-sm" onclick="closeModal('vercel');loadConnected()">Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let token = localStorage.getItem('sq_token') || '';
+let sqProjects = [];
+
+// ── Auth ──────────────────────────────────────────────────────────────
+function doAuth() {
+  token = document.getElementById('tok').value.trim();
+  if (!token) return;
+  init();
+}
+document.getElementById('tok').addEventListener('keydown', e => { if(e.key==='Enter') doAuth(); });
+
+async function init() {
+  try {
+    const r = await api('GET', '/api/projects');
+    if (r === null) { showAuthErr(); return; }
+    sqProjects = Object.entries(r).map(([id,p]) => ({ id, name: p.name || id }));
+    localStorage.setItem('sq_token', token);
+    document.getElementById('auth').style.display = 'none';
+    document.getElementById('app').classList.add('on');
+    await loadConnected();
+  } catch(e) { showAuthErr(); }
+}
+
+function showAuthErr() {
+  document.getElementById('auth-err').style.display = 'block';
+  token = '';
+}
+
+// Try session auth first, then token
+(async function boot() {
+  try {
+    const authRes = await fetch('/auth/me', { credentials: 'include' });
+    const authData = await authRes.json();
+    if (authData.authenticated) {
+      token = '__session__';
+      document.getElementById('auth').style.display = 'none';
+      document.getElementById('app').classList.add('on');
+      sqProjects = (authData.tenant?.projects || []).map(p => ({ id: p.name, name: p.name }));
+      await loadConnected();
+      return;
+    }
+  } catch (e) { console.log('Session auth failed:', e); }
+
+  if (token && token !== '__session__') {
+    init();
+    return;
+  }
+
+  // Not authenticated - redirect to login
+  window.location.href = '/login';
+})();
+
+// ── API helper ────────────────────────────────────────────────────────
+async function api(method, path, body) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token && token !== '__session__') headers['x-admin-token'] = token;
+  const opts = { method, headers, credentials: 'include' };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(path, opts);
+  if (r.status === 401) return null;
+  return r.json();
+}
+
+// ── Load connected list ───────────────────────────────────────────────
+const PLAT_ICONS = { jira:'🎫', linear:'📐', sentry:'🐛' };
+const PLAT_CLASS = { jira:'jira', linear:'linear', sentry:'sentry' };
+
+async function loadConnected() {
+  const data = await api('GET', '/api/integrations');
+  if (!data) return;
+
+  const items = document.getElementById('conn-items');
+  items.innerHTML = '';
+  let count = 0;
+
+  // Reset card states
+  ['jira','linear','sentry'].forEach(p => {
+    document.getElementById(`badge-${p}`).className = 'status-badge not-connected';
+    document.getElementById(`badge-${p}`).textContent = 'Not connected';
+    document.getElementById(`card-${p}`).classList.remove('connected');
+  });
+
+  for (const [platform, entries] of Object.entries(data)) {
+    for (const [extKey, info] of Object.entries(entries)) {
+      count++;
+      const icon = PLAT_ICONS[platform] || '🔗';
+      const cls  = PLAT_CLASS[platform] || '';
+      items.insertAdjacentHTML('beforeend', `
+        <div class="conn-item">
+          <div class="plat-icon ${cls}">${icon}</div>
+          <div class="conn-meta">
+            <strong>${platform.charAt(0).toUpperCase()+platform.slice(1)}: ${extKey}</strong>
+            <span>→ SquadCode project: <b>${info.project_id}</b></span>
+          </div>
+          <div class="conn-dot"></div>
+          <button class="btn btn-danger btn-sm" onclick="disconnect('${platform}','${extKey}')">Disconnect</button>
+        </div>
+      `);
+
+      // Update card badge
+      const badge = document.getElementById(`badge-${platform}`);
+      if (badge) {
+        badge.className = 'status-badge connected';
+        badge.textContent = 'Connected';
+        document.getElementById(`card-${platform}`)?.classList.add('connected');
+      }
+    }
+  }
+
+  const wrap = document.getElementById('connected-list');
+  wrap.style.display = count > 0 ? 'block' : 'none';
+}
+
+async function disconnect(platform, extKey) {
+  if (!confirm(`Disconnect ${platform}/${extKey}?`)) return;
+  await api('DELETE', `/api/integrations/${platform}/${extKey}`);
+  loadConnected();
+}
+
+// ── Modal helpers ─────────────────────────────────────────────────────
+function openModal(p)  { document.getElementById(`modal-${p}`).classList.add('open'); }
+function closeModal(p) { document.getElementById(`modal-${p}`).classList.remove('open'); }
+
+function fillSqProjects(selId) {
+  const sel = document.getElementById(selId);
+  sel.innerHTML = sqProjects.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+}
+function showErr(p, msg)  { const el=document.getElementById(`${p}-err`); el.textContent=msg; el.style.display='block'; }
+function hideErr(p)       { document.getElementById(`${p}-err`).style.display='none'; document.getElementById(`${p}-ok`).style.display='none'; }
+function showOk(p, msg)   { const el=document.getElementById(`${p}-ok`); el.textContent=msg; el.style.display='block'; }
+function stepTo(p, n) {
+  [1,2,3].forEach(i => {
+    document.getElementById(`${p}-step${i}`).style.display = i===n ? 'block' : 'none';
+    const s = document.getElementById(`${p}-s${i}`);
+    if (i < n) s.className='step done';
+    else if (i===n) s.className='step active';
+    else s.className='step';
+  });
+}
+
+// ════════════════════════════════════════
+// JIRA
+// ════════════════════════════════════════
+let jiraCreds = {};
+
+async function jiraValidate() {
+  hideErr('jira');
+  const url   = document.getElementById('j-url').value.trim();
+  const email = document.getElementById('j-email').value.trim();
+  const tok   = document.getElementById('j-token').value.trim();
+  if (!url || !email || !tok) { showErr('jira','Fill in all fields.'); return; }
+
+  showOk('jira', '⏳ Validating...');
+  const r = await api('POST', '/api/integrations/jira/validate', { jira_url:url, email, token:tok });
+  if (!r || !r.ok) { showErr('jira', r?.error || 'Validation failed'); return; }
+
+  jiraCreds = { jira_url:url, email, token:tok };
+  showOk('jira', `✅ Connected as ${r.display_name}`);
+
+  // Fill projects
+  const sel = document.getElementById('j-proj');
+  sel.innerHTML = (r.projects||[]).map(p => `<option value="${p.key}">${p.name} (${p.key})</option>`).join('');
+  fillSqProjects('j-sqproj');
+  stepTo('jira', 2);
+}
+
+function jiraBack() { stepTo('jira', 1); }
+
+async function jiraConnect() {
+  hideErr('jira');
+  const jira_proj = document.getElementById('j-proj').value;
+  const sq_proj   = document.getElementById('j-sqproj').value;
+
+  showOk('jira','⏳ Registering webhook...');
+  const r = await api('POST', '/api/integrations/jira/connect', {
+    ...jiraCreds,
+    jira_project_key: jira_proj,
+    sq_project_id:    sq_proj,
+  });
+
+  if (!r || !r.ok) { showErr('jira', r?.error || 'Failed to register webhook'); return; }
+
+  document.getElementById('jira-done-msg').textContent =
+    `Jira project "${jira_proj}" → SquadCode "${sq_proj}". Webhook ID: ${r.webhook_id}`;
+  stepTo('jira', 3);
+}
+
+// ════════════════════════════════════════
+// LINEAR
+// ════════════════════════════════════════
+let linearCreds = {};
+
+async function linearValidate() {
+  hideErr('linear');
+  const key = document.getElementById('l-key').value.trim();
+  if (!key) { showErr('linear','Enter your API key.'); return; }
+
+  showOk('linear','⏳ Validating...');
+  const r = await api('POST', '/api/integrations/linear/validate', { api_key: key });
+  if (!r || !r.ok) { showErr('linear', r?.error || 'Validation failed'); return; }
+
+  linearCreds = { api_key: key };
+  showOk('linear', `✅ Connected as ${r.name || r.email}`);
+
+  const sel = document.getElementById('l-team');
+  sel.innerHTML = (r.teams||[]).map(t => `<option value="${t.id}" data-key="${t.key}">${t.name} (${t.key})</option>`).join('');
+  fillSqProjects('l-sqproj');
+  stepTo('linear', 2);
+}
+
+function linearBack() { stepTo('linear', 1); }
+
+async function linearConnect() {
+  hideErr('linear');
+  const teamSel = document.getElementById('l-team');
+  const team_id  = teamSel.value;
+  const team_key = teamSel.selectedOptions[0]?.dataset.key || team_id;
+  const sq_proj  = document.getElementById('l-sqproj').value;
+
+  showOk('linear','⏳ Registering webhook...');
+  const r = await api('POST', '/api/integrations/linear/connect', {
+    ...linearCreds,
+    team_id, team_key, sq_project_id: sq_proj,
+  });
+
+  if (!r || !r.ok) { showErr('linear', r?.error || 'Failed'); return; }
+
+  document.getElementById('linear-done-msg').textContent =
+    `Team "${team_key}" → SquadCode "${sq_proj}". Webhook ID: ${r.webhook_id}`;
+  stepTo('linear', 3);
+}
+
+// ════════════════════════════════════════
+// SENTRY
+// ════════════════════════════════════════
+let sentryCreds = {};
+
+async function sentryValidate() {
+  hideErr('sentry');
+  const tok = document.getElementById('s-token').value.trim();
+  const org = document.getElementById('s-org').value.trim();
+  if (!tok || !org) { showErr('sentry','Fill in all fields.'); return; }
+
+  showOk('sentry','⏳ Validating...');
+  const r = await api('POST', '/api/integrations/sentry/validate', { auth_token:tok, org_slug:org });
+  if (!r || !r.ok) { showErr('sentry', r?.error || 'Validation failed'); return; }
+
+  sentryCreds = { auth_token:tok, org_slug:org };
+  showOk('sentry', `✅ Organization: ${r.name}`);
+
+  const sel = document.getElementById('s-proj');
+  sel.innerHTML = (r.projects||[]).map(p => `<option value="${p.slug}">${p.name} (${p.slug})</option>`).join('');
+  fillSqProjects('s-sqproj');
+  stepTo('sentry', 2);
+}
+
+function sentryBack() { stepTo('sentry', 1); }
+
+async function sentryConnect() {
+  hideErr('sentry');
+  const sentry_proj = document.getElementById('s-proj').value;
+  const sq_proj     = document.getElementById('s-sqproj').value;
+
+  showOk('sentry','⏳ Registering webhook...');
+  const r = await api('POST', '/api/integrations/sentry/connect', {
+    ...sentryCreds,
+    sentry_project_slug: sentry_proj,
+    sq_project_id: sq_proj,
+  });
+
+  if (!r || !r.ok) { showErr('sentry', r?.error || 'Failed'); return; }
+
+  document.getElementById('sentry-done-msg').textContent =
+    `Sentry project "${sentry_proj}" → SquadCode "${sq_proj}". Auto-fix active ✅`;
+  stepTo('sentry', 3);
+}
+
+// Close overlay on bg click
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); });
+});
+
+// ══ Messaging Channels (Telegram + Slack) ════════════════════════════
+
+async function loadChannelStatus() {
+  try {
+    const r = await fetch('http://localhost:3000/channels/status')
+    const d = await r.json()
+    renderChannelCards(d)
+  } catch(e) { console.warn('channel status unavailable', e) }
+}
+
+function renderChannelCards(status) {
+  const tg  = status.telegram || {}
+  const sl  = status.slack    || {}
+  document.getElementById('tg-status').textContent  = tg.enabled  ? '● Active' : '○ Not configured'
+  document.getElementById('tg-status').style.color  = tg.enabled  ? 'var(--green-l)' : 'var(--text3)'
+  document.getElementById('sl-status').textContent  = sl.enabled  ? '● Active' : '○ Not configured'
+  document.getElementById('sl-status').style.color  = sl.enabled  ? 'var(--green-l)' : 'var(--text3)'
+}
+
+async function setupTelegram() {
+  const tok    = document.getElementById('tg-token').value.trim()
+  const secret = document.getElementById('tg-secret').value.trim()
+  if (!tok) { alert('Enter bot token'); return }
+  const btn = document.getElementById('tg-btn')
+  btn.textContent = '⏳ Setting up...'
+  try {
+    const r = await fetch('http://localhost:3000/channels/telegram/setup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bot_token: tok, webhook_secret: secret }),
+    })
+    const d = await r.json()
+    if (d.ok) {
+      document.getElementById('tg-result').innerHTML =
+        `✅ Telegram bot connected!<br><span style="color:var(--text3);font-size:11px">Bot: @${d.bot?.username || '?'} • Webhook: ${d.webhook_url}</span>`
+      document.getElementById('tg-result').style.color = 'var(--green-l)'
+    } else {
+      document.getElementById('tg-result').textContent = '❌ ' + (d.error || 'Failed')
+      document.getElementById('tg-result').style.color = 'var(--red)'
+    }
+  } catch(e) {
+    document.getElementById('tg-result').textContent = '❌ ' + e.message
+    document.getElementById('tg-result').style.color = 'var(--red)'
+  }
+  btn.textContent = 'Setup & Register Webhook'
+  loadChannelStatus()
+}
+
+async function setupSlack() {
+  const bot_token     = document.getElementById('sl-token').value.trim()
+  const signing_secret = document.getElementById('sl-secret').value.trim()
+  if (!bot_token) { alert('Enter bot token'); return }
+  const btn = document.getElementById('sl-btn')
+  btn.textContent = '⏳ Saving...'
+  try {
+    const r = await fetch('http://localhost:3000/channels/slack/setup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bot_token, signing_secret }),
+    })
+    const d = await r.json()
+    if (d.ok) {
+      document.getElementById('sl-result').innerHTML =
+        `✅ Slack configured! Add this as your Events URL in Slack App settings:<br>` +
+        `<code style="font-size:11px;color:var(--blue-l)">${d.events_url}</code>`
+      document.getElementById('sl-result').style.color = 'var(--green-l)'
+    }
+  } catch(e) {
+    document.getElementById('sl-result').textContent = '❌ ' + e.message
+    document.getElementById('sl-result').style.color = 'var(--red)'
+  }
+  btn.textContent = 'Save Slack Config'
+  loadChannelStatus()
+}
+
+// Load channel status on init
+const origInit = init
+async function init() {
+  await origInit.call(this, ...arguments)
+  loadChannelStatus()
+  loadVercelStatus()
+}
+
+// ══ Vercel ════════════════════════════════════════════════════════════
+async function loadVercelStatus() {
+  try {
+    const r = await api('GET', '/api/integrations/vercel/status');
+    if (r && r.connected) {
+      document.getElementById('badge-vercel').textContent = '✅ Connected';
+      document.getElementById('badge-vercel').className = 'status-badge connected';
+    }
+  } catch(e) {}
+  // populate sq projects
+  const sel = document.getElementById('vercel-sq-project');
+  sel.innerHTML = '';
+  sqProjects.forEach(p => {
+    const o = document.createElement('option');
+    o.value = p.id; o.textContent = p.name;
+    sel.appendChild(o);
+  });
+}
+
+async function connectVercel() {
+  const vToken = document.getElementById('vercel-token').value.trim();
+  const vProj  = document.getElementById('vercel-project-input').value.trim();
+  const sqProj = document.getElementById('vercel-sq-project').value;
+  if (!vToken) { document.getElementById('vercel-err').textContent = 'Enter Vercel token'; document.getElementById('vercel-err').style.display='block'; return; }
+  document.getElementById('vercel-err').style.display = 'none';
+  try {
+    const r = await api('POST', '/api/integrations/vercel/connect', {
+      vercel_token: vToken,
+      vercel_project: vProj || null,
+      sq_project_id: sqProj,
+    });
+    if (!r || !r.ok) { document.getElementById('vercel-err').textContent = r?.error || 'Failed'; document.getElementById('vercel-err').style.display='block'; return; }
+    document.getElementById('vercel-s1').style.display = 'none';
+    document.getElementById('vercel-s2').style.display = 'block';
+    loadVercelStatus();
+  } catch(e) {
+    document.getElementById('vercel-err').textContent = e.message;
+    document.getElementById('vercel-err').style.display = 'block';
+  }
+}
+</script>
+</body>
+</html>

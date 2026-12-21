@@ -1,0 +1,66 @@
+---
+title: モデルとプロバイダー
+description: どのプロバイダーでも自分のキーを持ち込み、ステージごとに1つのモデルを使います。隠れたフォールバックはありません。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+squad-coreは、すべてのモデル呼び出しを**あなた**のプロバイダーキーを使って[litellm](https://github.com/BerriAI/litellm)経由で実行します。**デフォルトモデルは同梱されていません**。モデルを選ぶまで、各ステージは「pick a preset」（プリセットを選んでください）という明確なエラーで失敗します。
+
+## ステージとティア
+
+パイプラインには約30の**ステージ**（planning、spec_generation、execution、classification、atlas_summary…）があります。各ステージは1つの**ティア**に属します：
+
+| ティア | 必須 | 必要なもの | ステージの例 |
+|---|---|---|---|
+| `reasoning` | はい | ツール呼び出し | planning, analysis, spec_generation, discovery, validation |
+| `coding` | はい | ツール呼び出し | execution, bug_fix, refactor, ci_setup, exploration |
+| `light` | はい | — | classification, routing, summaries, clarification, atlas_summary / glossary / clustering |
+| `vision` | いいえ | 画像 | visual_review（プリセットで設定されている場合のみ） |
+
+[プリセット](/ja/models/presets/)は、各ティアを1つのモデルに対応付けます。その後、Admin UI → **Models**で任意のステージを個別に微調整できます。信頼できる唯一の情報源は`stage_model_config`テーブルです。ステージごとに優先順位付きのチェーンを持ち、`v2/stage_models.py`によって解決されます。
+
+## プロバイダー（自分のキーを持ち込む）
+
+キーは環境変数に保存され、データベースには変数の**名前**だけが保存されます。
+
+| プロバイダーID | 種類 | キー変数 |
+|---|---|---|
+| `openai_direct` | openai_compatible | `OPENAI_API_KEY` |
+| `anthropic_api` | anthropic_direct | `ANTHROPIC_API_KEY` |
+| `deepseek_direct` | openai_compatible | `DEEPSEEK_API_KEY` |
+| `moonshot_direct` (Kimi) | openai_compatible | `MOONSHOT_API_KEY` |
+| `zhipu_direct` (GLM) | openai_compatible | `ZHIPU_API_KEY` |
+| `xai_direct` (Grok) | openai_compatible | `XAI_API_KEY` |
+| `openrouter` | openai_compatible | `OPENROUTER_API_KEY` |
+| `local_openai` (Ollama / vLLM / LM Studio) | openai_compatible | なし |
+| `bedrock` / `bedrock_mantle` | AWS Bedrock | AWS認証情報 — 有効にするまで**無効** |
+
+独自のプロバイダーは Admin UI → **Models → Providers → Add** で追加できます。種類（`openai_compatible`（OpenAI形式の任意のエンドポイント）、`anthropic_direct`、または`bedrock`）、APIベース、そしてキーを保持する環境変数の名前（キー不要のローカルサーバーの場合は`NONE`）を指定します。**Test**は小さなプロンプトを1つ送信し、レイテンシーとトークン数を報告します。
+
+<Aside type="tip" title="AWSは任意です">
+squad-coreにはAWSを必要とする部分はありません。Bedrockプロバイダーは、すでにBedrockを利用しているチーム向けに用意されたもので、オペレーターが有効にするまで無効のままです。
+</Aside>
+
+## 隠れたフォールバックはありません
+
+| 状況 | 結果 |
+|---|---|
+| ステージにモデルがない | ヒント付きの`ModelNotConfigured`（「pick a preset …」） |
+| モデルのキー変数が設定されていない | 変数名を示す明確なエラー |
+| モデルに必要な機能がない | `ModelCapabilityMissing`（[機能](/ja/models/capabilities/)を参照） |
+| 呼び出しが失敗する | ステップは正直に失敗します — 黙って別のモデルに切り替えることはありません |
+
+フォールバックは**オプトイン**です：
+
+- Admin UI → **Models**でステージのチェーンにモデルを追加し、`SQ_MODEL_FALLBACK=on`を設定すると、失敗時やキーがない場合にリゾルバーがチェーンをたどります。
+- `SQ_CROSS_MODEL_RETRY=on`を設定すると、失敗したステップをチェーンの次のモデルで再試行します。
+- `SQ_DEFAULT_MODEL`＋`SQ_DEFAULT_MODEL_PROVIDER`で、行が存在しないステージに対する明示的なデフォルトを設定します。
+
+## すべてを1つのモデルで
+
+手軽に試す場合は、すべてのステージを1つのモデルに向けます：
+
+```bash
+docker compose exec agent python -m tools.first_run use-model --provider deepseek_direct --model deepseek-v4-flash
+```

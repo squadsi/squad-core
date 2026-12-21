@@ -1,0 +1,45 @@
+---
+title: Güvenlik
+description: Bir güvenlik açığını nasıl bildireceğiniz, kapsamda neyin olduğu ve squad-core'un nasıl güvence altına alındığı.
+---
+
+## Güvenlik açığı bildirme
+
+**Bir güvenlik sorunu için herkese açık bir issue, tartışma veya çekme isteği açmayın.** Sorunu gizli
+olarak bildirin:
+
+1. **GitHub özel güvenlik açığı bildirimi** — depoda [*Security → Report a vulnerability*](https://github.com/squadsi/squad-core/security/advisories/new).
+2. **E-posta** — [`SECURITY.md`](https://github.com/squadsi/squad-core/blob/main/SECURITY.md) içindeki güvenlik iletişim adresi (istek üzerine PGP).
+
+Nelerin etkilendiğini (bileşen, sürüm / commit), etkiyi ve ön koşulları, yeniden üretme adımlarını ve
+önerdiğiniz düzeltmeyi ekleyin.
+
+| Adım | Hedef |
+|---|---|
+| Alındı bildirimi | 2 iş günü içinde |
+| İlk değerlendirme | 5 iş günü içinde |
+| Kritik / yüksek önemdeki sorunlar için düzeltme | normalde 30 gün içinde |
+| Kamuya açık güvenlik duyurusu | düzeltilmiş bir sürüm yayımlandığında, sizinle koordineli olarak |
+
+Yalnızca kendi kurulumunuzu test eden, başkalarının verilerine erişmeyen ve düzeltme için makul süre tanıyan
+(varsayılan olarak 90 gün) iyi niyetli araştırmalar memnuniyetle karşılanır — yasal işlem başlatmayız ve
+aksini tercih etmediğiniz sürece bildirenlerin adını anarız.
+
+## Kapsam
+
+Kapsam dahilinde: agent API'si ve worker (`services/agent`), builder (`services/builder`), Admin UI
+(`apps/admin`), CLI (`cli/`), compose dosyaları ve geçişler (migration). Kapsam dışında: üçüncü taraf model
+sağlayıcıları, kendi altyapınız, hacimsel hizmet reddi saldırıları, ele geçirilmiş bir ana makine veya kötü
+niyetli bir operatör gerektiren bulgular. squad-core 1.0 öncesindedir: yalnızca en güncel `main` / sürüm
+düzeltme alır.
+
+## squad-core nasıl güvence altına alınır
+
+- **Yönetici erişimi** — `ADMIN_WEB_TOKEN` veya kapsamı sınırlı, iptal edilebilir servis belirteçleri (yalnızca
+  SHA-256 değeri saklanır); yönetici oturumları `ADMIN_JWT_SECRET` ile imzalanmış kısa ömürlü JWT'lerdir;
+  varsayılan süper yönetici yoktur.
+- **Portlar** — her compose portu `127.0.0.1` adresine bağlanır.
+- **Sırlar** — model anahtarları ortam değişkenlerinde kalır; Squad yalnızca adlarını saklar. Her push'ta gitleaks çalışır.
+- **Builder yalıtılmış ortamı** — yetkisi düşürülmüş uid, ek grup yok, izin listesindeki ortam, cwd
+  sınırlaması, zaman aşımları, varsayılan olarak Docker soketi yok ([Builder ve güvenlik](/tr/guides/builder-security/)).
+- **Gizli model yedeği yok**, **telemetri varsayılan olarak kapalı** ([Telemetri](/tr/guides/telemetry/)).

@@ -1,0 +1,22 @@
+# squad-core denylist (hashed). Generated with: scripts/ci/denylist_check.py --hash TERM [--scope launch] [--mode tok]
+# <digest> <length> <scope ci|launch> <mode sub|tok>. Never add the plain term to this file or a commit message.
+b94589cfb 9 ci sub
+f698536fd 9 ci sub
+4c643f56e 9 ci sub
+423df078b 8 ci sub
+7d3df860c 7 ci sub
+36947dbe7 9 ci sub
+be14fcb4c 6 ci sub
+78f704f2b 8 ci sub
+87a5f1c41 12 ci sub
+2bc79e4a4 7 ci sub
+6e35c7da4 7 ci sub
+a8b058bf8 12 ci tok
+eb4714d99 12 ci tok
+5e9017d6e 4 launch tok
+c76ce392d 4 launch tok
+296615a69 12 launch tok
+2bd004bbf 6 launch sub
+f879d6c3f 8 launch sub
+4af55578e 8 launch tok  # licensor legal name (allowed only via denylist.allow)
+74345b1fb 5 launch tok  # licensor legal name (allowed only via denylist.allow)

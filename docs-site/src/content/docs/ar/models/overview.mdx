@@ -1,0 +1,75 @@
+---
+title: النماذج والمزوّدون
+description: استخدم مفتاحك الخاص مع أي مزوّد، نموذج واحد لكل مرحلة، ولا بديل خفي.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+يمرّر squad-core كل استدعاء نموذج عبر [litellm](https://github.com/BerriAI/litellm) بمفتاح المزوّد
+الخاص بك **أنت**. ولا يأتي بـ **أي نموذج افتراضي**: إلى أن تختار نموذجًا، تفشل كل مرحلة بخطأ واضح
+"pick a preset".
+
+## المراحل والفئات
+
+في خط المعالجة نحو 30 **مرحلة** (planning، spec_generation، execution، classification، atlas_summary
+…). كل مرحلة تنتمي إلى **فئة**:
+
+| الفئة | مطلوبة | تحتاج | أمثلة على المراحل |
+|---|---|---|---|
+| `reasoning` | نعم | استدعاء الأدوات | planning، analysis، spec_generation، discovery، validation |
+| `coding` | نعم | استدعاء الأدوات | execution، bug_fix، refactor، ci_setup، exploration |
+| `light` | نعم | — | classification، routing، summaries، clarification، atlas_summary / glossary / clustering |
+| `vision` | لا | الصور | visual_review (فقط عندما يضبطها إعداد مسبق) |
+
+يربط [الإعداد المسبق (preset)](/ar/models/presets/) كل فئة بنموذج واحد. بعدها يمكنك ضبط أي مرحلة منفردة في
+Admin UI ← **Models**. مصدر الحقيقة هو جدول `stage_model_config`: سلسلة مرتبة حسب الأولوية
+لكل مرحلة، يحلّها `v2/stage_models.py`.
+
+## المزوّدون (استخدم مفتاحك الخاص)
+
+المفاتيح موجودة في متغيرات البيئة؛ وقاعدة البيانات تخزّن **اسم** المتغير فقط.
+
+| معرّف المزوّد | النوع | متغير المفتاح |
+|---|---|---|
+| `openai_direct` | openai_compatible | `OPENAI_API_KEY` |
+| `anthropic_api` | anthropic_direct | `ANTHROPIC_API_KEY` |
+| `deepseek_direct` | openai_compatible | `DEEPSEEK_API_KEY` |
+| `moonshot_direct` (Kimi) | openai_compatible | `MOONSHOT_API_KEY` |
+| `zhipu_direct` (GLM) | openai_compatible | `ZHIPU_API_KEY` |
+| `xai_direct` (Grok) | openai_compatible | `XAI_API_KEY` |
+| `openrouter` | openai_compatible | `OPENROUTER_API_KEY` |
+| `local_openai` (Ollama / vLLM / LM Studio) | openai_compatible | لا يوجد |
+| `bedrock` / `bedrock_mantle` | AWS Bedrock | بيانات اعتماد AWS — **معطّل** حتى تفعّله |
+
+أضف مزوّدك الخاص في Admin UI ← **Models → Providers → Add**: النوع `openai_compatible` (أي نقطة نهاية
+بأسلوب OpenAI)، أو `anthropic_direct`، أو `bedrock`؛ وعنوان الـ API الأساسي؛ واسم متغير البيئة الذي يحمل
+المفتاح (`NONE` للخوادم المحلية بلا مفتاح). يرسل **Test** طلبًا صغيرًا واحدًا ويعرض زمن الاستجابة والرموز (tokens).
+
+<Aside type="tip" title="AWS اختياري">
+لا شيء في squad-core يحتاج AWS. مزوّدو Bedrock موجودون للفرق التي تستخدم Bedrock أصلًا،
+ويبقون معطّلين حتى يفعّلهم المشغّل.
+</Aside>
+
+## لا بديل خفي
+
+| الحالة | ماذا يحدث |
+|---|---|
+| المرحلة بلا نموذج | `ModelNotConfigured` مع تلميح ("pick a preset …") |
+| متغير مفتاح النموذج غير مضبوط | خطأ واضح يسمّي المتغير |
+| النموذج تنقصه قدرة مطلوبة | `ModelCapabilityMissing` (راجع [القدرات](/ar/models/capabilities/)) |
+| فشل استدعاء | تفشل الخطوة بصدق — بلا استبدال صامت |
+
+البديل **اختياري**:
+
+- أضف نماذج أخرى إلى سلسلة مرحلة في Admin UI ← **Models**، واضبط `SQ_MODEL_FALLBACK=on` ليسمح
+  للمُحلِّل بالمرور على السلسلة عند الفشل أو غياب مفتاح؛
+- يعيد `SQ_CROSS_MODEL_RETRY=on` محاولة الخطوة الفاشلة على النموذج التالي في السلسلة؛
+- يضبط `SQ_DEFAULT_MODEL` + `SQ_DEFAULT_MODEL_PROVIDER` نموذجًا افتراضيًا صريحًا للمراحل التي لا صف لها.
+
+## نموذج واحد لكل شيء
+
+لتجربة سريعة، وجّه كل المراحل إلى نموذج واحد:
+
+```bash
+docker compose exec agent python -m tools.first_run use-model --provider deepseek_direct --model deepseek-v4-flash
+```

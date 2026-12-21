@@ -1,0 +1,22 @@
+---
+title: Atlasコードインデックス
+description: 分析と計画の根拠となる、コードベースのマップです。
+---
+
+**Atlas**は、squad-coreによるリポジトリのインデックスです。分析と計画はこれを参照するため、計画は推測ではなく、実在するコード — 実在するシンボル、ルート、テーブル — に基づいたものになります。
+
+## 保持する内容
+
+- **ノード** — `file`、`function`、`class`、`endpoint`、`route`、`caller`、`db_table`、`db_query`、`env_var`、`config`。それぞれがファイル、行範囲、シグネチャを持ちます。抽出器はPython、TypeScript / JavaScript、C#向けに用意されています。
+- **リンク** — `imports`、`calls`、`extends`、`endpoint_reads_table`、`endpoint_writes_table`、`shares_table`、そしてリポジトリ間の`frontend_calls_endpoint`（Webクライアントが別のリポジトリのAPIルートを呼び出すもの）。
+- **サマリー** — モジュールとプロジェクトの短い説明、ドメイン用語の**用語集**、**トピッククラスター**。lightティアのステージモデル`atlas_summary`、`atlas_glossary`、`atlas_clustering`によって書かれます。
+- **ベクトル**（任意） — セマンティック検索用の埋め込み。pgvectorに保存されます。
+
+## 検索モード
+
+| モード | 必要なもの | 得意なこと |
+|---|---|---|
+| **キーワード**（デフォルト） | なし | 正確な名前、パス、ルート、エラー文字列 |
+| **セマンティック** | 埋め込みプロバイダー | 「認証ハンドラーはどこ？」のような質問、あいまいな概念 |
+
+埋め込みはデフォルトで**オフ**です（`SQ_EMBEDDINGS_PROVIDER=off`）。Atlasと検索はキーワードモードで動作し、追加のサービスもクラウドアカウントも必要ありません。セマンティック検索の有効化、プロバイダーの選択（OpenAI互換の任意のエンドポイント、ローカルのOllama、またはBedrock）、ベクトルサイズの変更については、[Atlas詳細ガイド](/ja/guides/atlas/)で説明しています。

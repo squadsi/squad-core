@@ -1,0 +1,11 @@
+# Keep the Docker build context small. Everything the builder
+# image actually needs lives in the handful of files the
+# Dockerfile `COPY`s (Dockerfile, requirements*.txt, runner.py, sa_bedrock.py).
+# Every COPY source must be re-included below (tests/test_single_agent_harden_*).
+*
+!Dockerfile
+!requirements.txt
+!requirements.lock
+!requirements-test-tools.txt
+!runner.py
+!sa_bedrock.py

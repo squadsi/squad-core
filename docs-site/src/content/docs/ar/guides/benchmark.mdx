@@ -1,0 +1,48 @@
+---
+title: قياس الأداء (Benchmark)
+description: شغّل المهام نفسها على كل نموذج — النجاح، وحكم Squad، والوقت، والرموز (tokens)، والتكلفة بسعر القائمة.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+يشغّل `scripts/bench/` مجموعة مهام واحدة على النماذج التي تحددها ويكتب JSON + جدول markdown، لتتمكن
+من اختيار إعداد مسبق بناءً على الأدلة لا السمعة.
+
+```bash
+scripts/bench/run_bench.sh                                  # mock model: free, offline — proves the harness
+scripts/bench/run_bench.sh --tasks health_endpoint
+# real models (spends money; needs keys in .env and network):
+SQ_E2E_EXTRA_COMPOSE=docker-compose.bench-online.yml SQ_BENCH_ALLOW_PAID=1 \
+  scripts/bench/run_bench.sh --models deepseek_direct/deepseek-v4-flash,anthropic_api/claude-sonnet-5-5
+```
+
+<Aside type="caution">
+أي مزوّد غير النموذج الوهمي الذي لا يحتاج مفتاحًا يُرفض ما لم يُضبط `SQ_BENCH_ALLOW_PAID=1`.
+</Aside>
+
+## كيف يعمل
+
+- **الحزمة** — حزمة التشغيل الكامل (مستضيف git محلي، builder، نموذج وهمي) التي يُقلعها
+  `scripts/ci/e2e_mock.sh` مع مشغّل القياس. النماذج الحقيقية تحتاج أيضًا شبكة:
+  أضف `docker-compose.bench-online.yml`.
+- **المهام** — `scripts/bench/tasks.json`: مستودع صغير لكل مهمة، والطلب، و
+  **فحص مستقل** تشغّله أداة القياس (لا Squad) على رأس طلب الدمج.
+- **لكل صف** — `status` (pass = فُتح طلب دمج **و**نجح الفحص المستقل)، و`verdict` الخاص بـ Squad،
+  و`seconds` (الطلب ← طلب الدمج)، و`verdict_seconds`، ورموز الإدخال / الإخراج، و`cost_usd` (الرموز × سعر
+  القائمة من `prices.json`؛ فارغ عند غياب السعر).
+- **المخرجات** — `docs/status/bench/bench-<date>.json` + `.md` (غيّرها عبر `SQ_BENCH_OUT`).
+
+## عيّنة (نموذج وهمي — تثبت سلامة أداة القياس، لا جودة النموذج)
+
+| النموذج | المهمة | الحالة | الحكم | الفحص | الثواني | رموز الإدخال | رموز الإخراج | التكلفة |
+|---|---|---|---|---|--:|--:|--:|--:|
+| mock_local/mock-model | health_endpoint | pass | verified | pass | 58 | 160 | 192 | 0.0000 |
+| mock_local/mock-model | fizzbuzz_function | skipped (no mock fixture) | — | not_run | — | 0 | 0 | — |
+| mock_local/mock-model | fix_add_bug | skipped (no mock fixture) | — | not_run | — | 0 | 0 | — |
+
+المهام التي لا fixture وهمي لها تُبلَّغ بالحالة `skipped` على النموذج الوهمي — ولا تُزيَّف أبدًا.
+
+## إضافة مهمة
+
+أضف إلى `tasks.json` (الملفات + الطلب + الفحص). وللنموذج الوهمي، أضف سيناريو في
+`scripts/dev/scenarios/` (انسخ `health_endpoint.json`).

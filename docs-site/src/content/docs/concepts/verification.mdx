@@ -1,0 +1,88 @@
+---
+title: Verification & builder
+description: Why a squad-core pull request says "verified" — the build/test gate and the sandboxed builder.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Generated code is a claim. squad-core treats it as one until a **gate** proves it.
+
+## The gate
+
+After the pull request opens (as a **draft**), squad-core's own gate runs the project's build and
+tests in the **builder**:
+
+1. **Build** — the stack's build command (e.g. `compileall` for Python, the package build for JS).
+2. **Tests** — the test command (e.g. `python -m pytest -q -x`).
+3. **Evidence** — results are recorded as gate evidence and written to the PR.
+
+| Verdict | PR | Header |
+|---|---|---|
+| **verified** | leaves draft | ✅ *Ready for review — build verified* |
+| **unverified** | stays draft | why it could not be proven (red build, no tests, no build command …) |
+
+**Plain Python repositories** (only `*.py` files, no `pyproject.toml` / `setup.py` / `requirements.txt`) are verified too: every tracked `.py` file is byte-compiled with `py_compile` (the build), and any `test_*.py` / `*_test.py` file runs with `python -m pytest -q` — or the standard library's `unittest` when pytest is not installed. When no build ran and the repository has no CI, the PR header says ⚠️ *Not verified* (never "could not build") and asks for a review by hand.
+
+A **skipped** build (no build command) is never recorded as green evidence. If the host has its own
+CI, squad-core also reads the check runs; with no CI (e.g. the local git host) the builder's build
++ tests are the evidence.
+
+## The builder sandbox
+
+The **builder** (`services/builder`, compose profile `builder`) is the only place where code from a
+repository is executed. The agent sends work to `POST /run`.
+
+```mermaid
+flowchart LR
+  W[worker] -- "POST /run<br/>Bearer SQ_BUILDER_TOKEN" --> B[builder server<br/>root]
+  B -- demoted uid, no groups,<br/>allow-listed env --> C[child: build / test]
+  C -. only .-> V[(workspaces volume)]
+```
+
+- separate container; only the `workspaces` volume is shared with the agent;
+- `cwd` must resolve inside the workspaces root;
+- every child runs as an unprivileged user with **no supplementary groups** (not in `docker`);
+- children get a fixed, allow-listed environment — `SQ_BUILDER_TOKEN` and other server secrets
+  never reach them;
+- timeouts kill the whole process group; output is capped and secret-shaped strings redacted;
+- every endpoint except `/healthz` needs the bearer token — with no token the builder **fails
+  closed**.
+
+<Aside type="caution">
+Network egress is **not** blocked by default (package installs need it), and the host Docker socket
+is **not** mounted by default. Read [Builder & security](/guides/builder-security/) before changing
+either.
+</Aside>
+
+## Proof
+
+The scripted end-to-end run in CI ends **VERIFIED**: the builder ran `compileall` + `pytest` on the
+PR head, the PR left draft, and an independent check of the PR head called `GET /health` →
+`200 {"ok": true}`. `scripts/ci/builder_smoke.sh` proves the sandbox properties (7 checks).
+
+## Optional quality gates
+
+Six extra **plan checks** are built in but **off by default**. They run on the plan, before any code
+is written; a plan that fails one is sent back to the planner with the reason and re-planned. A crash
+inside a gate never blocks the run. They are most useful for front-end projects with a design system
+or translations.
+
+| Setting | Rejects a plan that… |
+|---|---|
+| `SQ_HEX_LITERAL_GATE_ENABLED` | hardcodes hex colours that are not in the project's design tokens or brand-source project. **Switches the group on**: the other five run only when this one is on. |
+| `SQ_TAILWIND_DEFAULT_GATE_ENABLED` | uses Tailwind's default colour palette (e.g. `bg-blue-500`) instead of the project's token classes. |
+| `SQ_I18N_STRING_GATE_ENABLED` | hardcodes user-visible UI strings instead of translation keys. |
+| `SQ_WRAPPER_REMOVAL_GATE_ENABLED` | removes a shared base wrapper (layout / base template component) from a page or template. |
+| `SQ_PLAN_PREREQ_GATE_ENABLED` | uses Tailwind classes or CSS `var()` tokens without the files they need (e.g. `tailwind.config`). |
+| `SQ_BRAND_SOURCE_VERIFY_GATE_ENABLED` | claims colours or tokens from a brand-source project that do not appear there. |
+
+To enable, set them to `true` in `.env` and restart:
+
+```bash
+# .env — the hex gate switches the group on; add the others you want
+SQ_HEX_LITERAL_GATE_ENABLED=true
+SQ_TAILWIND_DEFAULT_GATE_ENABLED=true
+SQ_I18N_STRING_GATE_ENABLED=true
+# then restart the agent and worker
+docker compose up -d
+```

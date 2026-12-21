@@ -1,0 +1,68 @@
+---
+title: ビルダーとセキュリティ
+description: ビルドとテストの分離方法、デフォルトでは分離されないもの、Docker のオプションについて説明します。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+**ビルダー**（`services/builder`、compose サービス `builder`、プロファイル `builder`）は、リポジトリのコードが実行される唯一の場所です。インストール、ビルド、テスト、リンターはすべて `POST /run` に送られます。ビルダーは
+`services/builder/Dockerfile` からローカルでビルドされ、プライベートレジストリから取得されるものはありません。
+
+## 実行を分離する仕組み
+
+| レイヤー | 役割 |
+|---|---|
+| コンテナ | ファイルシステムとプロセス名前空間を分離します。エージェントと共有されるのは `workspaces` ボリュームのみです |
+| パスの制限 | `cwd`（および Dockerfile のパス）は `WORKSPACES_ROOT` 内に解決される必要があります |
+| 権限を下げたユーザー | サーバーは root ですが、`/run` の子プロセスはすべて uid `runner` として**補助グループなし**で実行されます。`docker` グループに属さないため、Docker ソケットがマウントされていても読み取れません |
+| 許可リスト方式の環境変数 | 子プロセスには固定の環境が渡されます。`SQ_BUILDER_TOKEN`、`AWS_*` などのサーバーのシークレットが渡ることはありません |
+| 制限 | タイムアウト時はプロセスグループ全体を終了します。出力は上限付きで、シークレットらしき文字列はマスクされます。同時実行数とメモリによる受け入れ制御、`ulimit core 0` |
+| 認証 | `/healthz` を除くすべてのエンドポイントで `Authorization: Bearer <SQ_BUILDER_TOKEN>` が必要です。トークンがない場合、`SQ_ALLOW_UNSAFE_BUILDER=true`（ローカルテスト専用）でない限りビルダーは**フェイルクローズ**（401）します |
+
+## デフォルトでは分離されないもの
+
+- **ネットワークの外向き通信** — パッケージのインストールに必要です。ポリシーで求められる場合は、ビルダーを外向き通信がフィルタリングされたネットワークに配置してください。
+- Docker のデフォルトを超える **CPU / RAM** — サービスに `deploy.resources.limits` を設定してください。
+- **カーネル** — コンテナエスケープはカーネルのバグ 1 つで起こり得ます。後述の gVisor / Sysbox を参照してください。
+
+## ビルダー内の Docker（オプトイン）
+
+テストの実行に Docker は不要です。**プレビューイメージ**のビルドには必要です。いずれか 1 つを選んでください。デフォルトは **None**（なし）です。
+
+| オプション | ファイル | セキュリティ | コスト |
+|---|---|---|---|
+| **None**（デフォルト） | — | 到達可能な Docker デーモンはありません | プレビューイメージなし |
+| **Rootless DinD サイドカー**（推奨） | `docker-compose.builder-dind.yml` | サイドカー内で uid 1000 として動く別デーモン。ホストのソケットはマウントされません。Sysbox（`DIND_RUNTIME=sysbox-runc`）を使えば `privileged` を外せます | 独自のイメージキャッシュ、約 200 MB の RAM |
+| **ホストの Docker ソケット** | `docker-compose.builder-docker.yml` | `/var/run/docker.sock` は**ホスト上の root と同等**です。使用するのはサーバーのみで、子プロセスは権限が下げられています | ホストのキャッシュを共有（最速） |
+
+```bash
+# rootless sidecar
+docker compose -f docker-compose.yml -f docker-compose.builder-dind.yml --profile builder up -d
+# host socket (understand the risk first)
+docker compose -f docker-compose.yml -f docker-compose.builder-docker.yml --profile builder up -d
+```
+
+<Aside type="danger">
+ホストの Docker ソケットをマウントすると、そのソケットと通信できるあらゆるものにホストの root 権限を与えることになります。信頼できる単一用途のマシンでのみ使用してください。
+</Aside>
+
+**Podman：** `podman compose` で実行し、ホストソケット用ファイルが `docker.sock` をマウントするのと同じ方法で rootless Podman ソケット
+（`$XDG_RUNTIME_DIR/podman/podman.sock`）をマウントします。rootless Podman ソケットは root ではなく、あなたのユーザーと同等です。**gVisor：** ユーザー空間カーネルを使うには、ビルダーに `runtime: runsc` を設定します（I/O は遅くなります。gVisor 上では DinD は動作しません）。
+
+## Claude Code CLI
+
+イメージには含まれていません。シングルエージェント実行器（single-agent-exec、デフォルトはオフ）で必要になります。
+`--build-arg INSTALL_CLAUDE_CODE=1` を指定してください（Anthropic の商用利用規約が適用されます）。その後は、クラウドの認証情報を持たない、権限を下げた `/run` の子プロセスとして実行されます。
+
+## ハードニングチェックリスト
+
+- [ ] 4 つのシークレットがすべて設定され、互いに異なる（`ADMIN_WEB_TOKEN`、`ADMIN_JWT_SECRET`、`POSTGRES_PASSWORD`、`SQ_BUILDER_TOKEN`）。
+- [ ] ポートは `127.0.0.1` のまま。公開するものの前段には TLS リバースプロキシを置く。
+- [ ] GitHub App は Squad が操作すべきリポジトリに限定する。
+- [ ] プレビューイメージが必要な場合を除き、ホストの Docker ソケットは使わない。
+- [ ] ポリシーで求められる場合、ビルダーを外向き通信がフィルタリングされたネットワークに置く。
+- [ ] 定期的な[バックアップ](/ja/guides/self-hosting/#バックアップとリストア)。
+
+## 動作の証明
+
+`scripts/ci/builder_smoke.sh` はイメージをビルドし、`POST /run` を通じて実際のビルド＋テストを実行して、次の点を確認します。トークンなしでの 401、ビルドと pytest の成功、docker グループを持たない降格された uid、子プロセス環境にトークンがないこと、`cwd` の制限、`docker.sock` がないこと、タイムアウトによる強制終了。

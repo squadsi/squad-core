@@ -1,0 +1,80 @@
+---
+title: CLI başvurusu
+description: bin/squad — çalışan bir squad-core ile terminalden konuşun — ve sunucu tarafı yönetim araçları.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`bin/squad`, çalışan bir squad-core için terminal istemcisidir. Yalnızca Python 3'e (standart kütüphane)
+ihtiyaç duyar ve API ile yerleşik `web` kanalı üzerinden `/api/chat/*` aracılığıyla konuşur — Admin UI →
+**Chat & Outbox** ekranında gördüğünüz konuşmanın aynısı.
+
+## Genel
+
+```text
+squad [--no-color] {admin,whoami,chat,run} ...
+```
+
+| Seçenek / değişken | Anlamı |
+|---|---|
+| `--no-color` | düz çıktı. `NO_COLOR` ayarlandığında veya çıktı bir terminal olmadığında renkler de kapanır |
+| `SQUAD_URL` | API tabanı, varsayılan `http://127.0.0.1:8000` |
+| `SQUAD_TOKEN` | yönetici belirteci (`ADMIN_WEB_TOKEN` veya bir servis belirteci); `~/.config/squad/token` dosyasından da okunur |
+| `SQUAD_OPERATOR` | birden fazla operatör varsa operatörün e-posta adresi (isteğe bağlı) |
+| `NO_COLOR` | herhangi bir değer renkleri kapatır |
+
+## `squad run`
+
+Tek bir görev gönderin ve izleyin: aşamalar, onaylar, PR bağlantıları.
+
+```bash
+squad run "<task>" [--repos a,b] [--wait 600] [--yes]
+```
+
+| Bayrak | Varsayılan | Anlamı |
+|---|---|---|
+| `task` | — | düz dille yazılmış istek |
+| `--repos` | yok | isteği sınırlamak için virgülle ayrılmış proje / depo adları |
+| `--wait` | `600` | dönmeden önce izlenecek süre (saniye) |
+| `--yes` | kapalı | her kartı birincil seçeneğiyle yanıtlar (betikler, CI) |
+
+Kartlar `[Y]` (birincil seçenek), `n` (reddet / iptal), `e` (düzenle — bir değişiklik yazarsınız) veya bir
+seçenek numarasıyla yanıtlanır. Her çekme isteği bağlantısı göründüğü anda yazdırılır (`🔀 PR: …`) ve sonda
+özetlenir.
+
+## `squad chat`
+
+Squad ile etkileşimli sohbet; `Ctrl-D` ile çıkılır. Kart yanıtları `run` ile aynıdır.
+
+## `squad admin create`
+
+```bash
+squad admin create --email you@example.com [--name "You"]
+```
+
+İlk operatörü (çalışma alanının sahibi) oluşturur. Idempotent'tir: mevcut bir operatör raporlanır, tekrar
+oluşturulmaz. `.env` içindeki `SQ_OPERATOR_EMAIL` ile eşdeğerdir.
+
+## `squad whoami`
+
+Belirtecin adına hareket ettiği operatörü (e-posta, kullanıcı kimliği, rol, konuşma) JSON olarak yazdırır.
+
+## Sunucu tarafı araçlar
+
+Bunlar agent konteynerinin **içinde** çalışır: `docker compose exec agent python -m <tool> …`
+
+| Komut | Ne yapar |
+|---|---|
+| `tools.first_run check` | yapılandırılması gereken eksikler; çıkış kodu 0 = gerekli her aşama kullanılabilir |
+| `tools.first_run preset list` · `show NAME` · `apply NAME` | [model ön ayarları](/tr/models/presets/) |
+| `tools.first_run use-model --provider P --model M [--stages all]` | aşamaları tek bir modele yönlendirir |
+| `tools.first_run admin-token [--name N] [--scope read\|super_admin\|webhook] [--expires-days D]` | kapsamı sınırlı, iptal edilebilir bir belirteç oluşturur (yalnızca hash'i saklanır) |
+| `tools.first_run operator --email E [--name N]` | bir operatör oluşturur (`squad admin create` ile aynı) |
+| `tools.first_run github-install [--installation-id N]` | GitHub App'inizin kurulumlarını listeler; kimlik verilirse birini çalışma alanına bağlar |
+| `tools.embeddings status` | yapılandırılan vektör boyutu, sütun boyutları, modelin gerçek boyutu, gömülmüş satırlar |
+| `tools.embeddings reindex [--dim N] [--project P] [--limit N] [--dry-run]` | vektör sütunlarını yeniden boyutlandırır ve yeniden gömer ([Atlas](/tr/guides/atlas/)) |
+| `tools.telemetry status\|preview\|enable\|disable\|send-now` | [telemetri](/tr/guides/telemetry/) denetimleri ve gönderilen verinin tam içeriği |
+
+<Aside type="tip">
+`docs-site/scripts/docs-check.mjs`, bu sayfadaki her komutun ve bayrağın kodda var olduğunu CI'da doğrular.
+</Aside>

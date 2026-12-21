@@ -1,0 +1,73 @@
+---
+title: 텔레메트리
+description: 옵트인 방식이며 기본적으로 꺼져 있는 익명 일일 집계 — 전송되는 페이로드를 정확히 설명합니다.
+---
+
+squad-core는 사용자가 켜지 않는 한 설치에 관한 정보를 **아무것도** 보내지 않습니다. 부팅 시 외부로 연락하지
+않으며, 크래시 보고도, 업데이트 확인도 없습니다.
+
+## 켜는 방법(명시적인 두 단계)
+
+1. **활성화** — 다음 중 하나를 사용합니다.
+   - Admin UI → **Setup** → *Anonymous usage counts*(익명 사용 집계) → 켜기
+   - `docker compose exec agent python -m tools.telemetry enable`
+   - `.env`에 `SQ_TELEMETRY=on` 설정
+
+   환경 변수 값이 항상 우선합니다. UI 설정과 관계없이 `SQ_TELEMETRY=off`이면 강제로 꺼집니다.
+2. **전송 대상 설정** — `SQ_TELEMETRY_ENDPOINT=https://…`(https만 허용, 테스트용으로는 `http://localhost`).
+   비어 있으면(기본값) 보낼 곳이 없으므로 활성화되어 있어도 아무것도 전송되지 않습니다.
+
+끌 때도 같은 방법을 사용합니다(`python -m tools.telemetry disable`, UI 스위치 또는 `SQ_TELEMETRY=off`).
+
+## 전송되는 내용
+
+하루 한 번(워커 cron, 04:17 UTC) 다음 본문으로 HTTPS `POST` 요청을 한 번 보냅니다. 그 외에는 아무것도
+보내지 않습니다.
+
+```json
+{
+  "schema": 1,
+  "install_id": "3f0c…(32 hex)",
+  "version": "0.1.0-dev",
+  "period_hours": 24,
+  "counts": {
+    "projects": 3,
+    "operators": 1,
+    "specs_created": 12,
+    "specs_completed": 9,
+    "prs_opened": 10
+  }
+}
+```
+
+| 필드 | 의미 |
+|---|---|
+| `schema` | 페이로드 형식 버전(1) |
+| `install_id` | 텔레메트리를 처음 활성화할 때 만들어지는 **무작위** uuid4 — 호스트, IP, 사용자, 저장소 또는 라이선스에서 파생되지 않음 |
+| `version` | squad-core 버전(`SQUAD_CORE_VERSION`, 기본값 `0.1.0-dev`) |
+| `period_hours` | 집계가 포함하는 기간(24) |
+| `counts.projects` | 프로젝트 수 |
+| `counts.operators` | 사용자 수 |
+| `counts.specs_created` | 해당 기간에 스펙이 된 요청 수 |
+| `counts.specs_completed` | 해당 기간에 완료된(completed / completed_unverified) 스펙 수 |
+| `counts.prs_opened` | 해당 기간에 생성된 스펙에 대해 열린 풀 리퀘스트 수 |
+
+**절대 전송되지 않는 항목:** 소스 코드, diff, 파일 또는 저장소 이름, 프로젝트 또는 사용자 이름, 이메일
+주소, 프롬프트, 모델 출력, 모델 또는 프로바이더 이름, API 키, 호스트 이름. 페이로드는 고정된 허용 목록으로
+구성되며 전송 전에 검증됩니다(위의 키만 허용, 모든 집계 값은 0 이상의 정수). 그 밖의 것이 있으면 전송이
+차단됩니다. 수신 서버는 다른 HTTPS 요청과 마찬가지로 요청의 출발지 IP를 볼 수 있지만, squad-core가 이를
+페이로드에 추가하지는 않습니다.
+
+## 직접 확인하기
+
+```bash
+docker compose exec agent python -m tools.telemetry status    # on/off, source (env/ui/default), endpoint
+docker compose exec agent python -m tools.telemetry preview   # the exact JSON it would send now
+```
+
+`GET /api/setup/telemetry`(관리자)는 동일한 상태 + 미리보기를 반환하며, `{"enabled": true|false}`를 담은
+`PUT /api/setup/telemetry`는 UI 스위치에 해당합니다(`telemetry.toggle`로 감사 기록됨).
+
+테스트 스위트(`tests/test_telemetry.py`)가 이를 입증합니다: 기본적으로 꺼져 있고 아무것도 전송되지
+않음(네트워크를 건드리면 테스트가 실패하도록 패치되어 있으며, 카운터는 읽히지도 않음), 환경 변수 `off`가
+UI보다 우선함, 엔드포인트가 없으면 전송하지 않음, https / localhost 엔드포인트만 허용, 정확히 위의 필드만 전송.

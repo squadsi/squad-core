@@ -1,0 +1,71 @@
+# Docs site → GitHub Pages: https://squadsi.github.io/squad-core/
+#
+# Runs only in squadsi/squad-core (forks and mirrors skip it). The build job runs on every
+# push to main that touches the docs (it is the same check as CI's docs job, built for the
+# Pages path). The deploy job runs only once the repository is public and
+# Settings → Pages → Source is "GitHub Actions"; while the repository is private it is
+# skipped (not failed). After making the repository public: Actions → "Docs (GitHub Pages)"
+# → Run workflow (or push to main) to publish.
+name: Docs (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs-site/**"
+      - ".env.example"
+      - "services/agent/flags/registry.json"
+      - "cli/**"
+      - ".github/workflows/docs-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: docs-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ github.repository == 'squadsi/squad-core' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs-site
+    env:
+      DOCS_BASE: /squad-core/
+      DOCS_SITE: https://squadsi.github.io
+      DOCS_REPO_URL: https://github.com/squadsi/squad-core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: npm run check:links
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs-site/dist
+
+  deploy:
+    needs: build
+    # Pages for this repository is served only once it is public (and Pages → Source is
+    # "GitHub Actions"); until then this job is skipped.
+    if: ${{ github.repository == 'squadsi/squad-core' && github.event.repository.private == false }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

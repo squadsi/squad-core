@@ -1,0 +1,77 @@
+---
+title: 検証とビルダー
+description: squad-coreのプルリクエストが「verified」と表示される理由 — ビルド／テストゲートとサンドボックス化されたビルダーについて説明します。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+生成されたコードは、ひとつの主張にすぎません。squad-coreは、**ゲート**が証明するまで、それを主張として扱います。
+
+## ゲート
+
+プルリクエストが（**ドラフト**として）作成された後、squad-core独自のゲートが**ビルダー**内でプロジェクトのビルドとテストを実行します：
+
+1. **ビルド** — スタックのビルドコマンド（例：Pythonなら`compileall`、JSならパッケージのビルド）。
+2. **テスト** — テストコマンド（例：`python -m pytest -q -x`）。
+3. **エビデンス** — 結果はゲートのエビデンスとして記録され、PRに書き込まれます。
+
+| 判定 | PR | ヘッダー |
+|---|---|---|
+| **verified**（検証済み） | ドラフトを脱する | ✅ *Ready for review — build verified* |
+| **unverified**（未検証） | ドラフトのまま | 証明できなかった理由（ビルド失敗、テストなし、ビルドコマンドなし …） |
+
+**素の Python リポジトリ**（`*.py` ファイルのみで `pyproject.toml` / `setup.py` / `requirements.txt` がないもの）も検証されます。追跡されているすべての `.py` ファイルを `py_compile` でバイトコードにコンパイルし（ビルド）、`test_*.py` / `*_test.py` ファイルを `python -m pytest -q` で実行します。pytest がインストールされていない場合は標準ライブラリの `unittest` を使います。ビルドが一度も実行されず、リポジトリに CI もない場合、PR のヘッダーは ⚠️ *未検証* と表示し（「ビルドできなかった」とは決して書きません）、手動でのレビューを求めます。
+
+**スキップ**されたビルド（ビルドコマンドなし）が、成功のエビデンスとして記録されることはありません。ホストに独自のCIがある場合、squad-coreはそのチェックランも読み取ります。CIがない場合（例：ローカルgitホスト）は、ビルダーによるビルド＋テストがエビデンスになります。
+
+## ビルダーのサンドボックス
+
+**ビルダー**（`services/builder`、composeプロファイル`builder`）は、リポジトリのコードが実行される唯一の場所です。エージェントは`POST /run`に作業を送信します。
+
+```mermaid
+flowchart LR
+  W[worker] -- "POST /run<br/>Bearer SQ_BUILDER_TOKEN" --> B[builder server<br/>root]
+  B -- demoted uid, no groups,<br/>allow-listed env --> C[child: build / test]
+  C -. only .-> V[(workspaces volume)]
+```
+
+- 独立したコンテナです。エージェントと共有されるのは`workspaces`ボリュームのみです。
+- `cwd`はworkspacesのルート内に解決される必要があります。
+- すべての子プロセスは、**補助グループなし**（`docker`グループにも属さない）の非特権ユーザーとして実行されます。
+- 子プロセスには固定の、許可リストで制限された環境が渡されます — `SQ_BUILDER_TOKEN`やその他のサーバーシークレットが渡ることはありません。
+- タイムアウト時はプロセスグループ全体が強制終了されます。出力には上限があり、シークレットのような文字列は伏せ字になります。
+- `/healthz`以外のすべてのエンドポイントにはBearerトークンが必要です — トークンがない場合、ビルダーは**フェイルクローズ**します。
+
+<Aside type="caution">
+ネットワークのエグレスはデフォルトでは**ブロックされません**（パッケージのインストールに必要なため）。また、ホストのDockerソケットはデフォルトでは**マウントされません**。いずれかを変更する前に、[ビルダーとセキュリティ](/ja/guides/builder-security/)を読んでください。
+</Aside>
+
+## 証明
+
+CIでのスクリプト化されたエンドツーエンド実行は、**VERIFIED**で終了します。ビルダーがPRのヘッドで`compileall`＋`pytest`を実行し、PRがドラフトを脱し、PRのヘッドに対する独立したチェックが`GET /health`を呼び出して`200 {"ok": true}`を受け取りました。`scripts/ci/builder_smoke.sh`はサンドボックスの特性を証明します（7つのチェック）。
+
+## オプションの品質ゲート
+
+6 つの追加の**計画チェック**が組み込まれていますが、**既定ではオフ**です。コードを書く前の計画に対して実行され、
+不合格の計画は理由付きでプランナーに戻され、計画し直されます。ゲート内部のクラッシュが実行を止めることは
+ありません。デザインシステムや翻訳を持つフロントエンドのプロジェクトで特に役立ちます。
+
+| 設定 | 次のような計画を却下します… |
+|---|---|
+| `SQ_HEX_LITERAL_GATE_ENABLED` | プロジェクトのデザイントークンやブランドソースのプロジェクトにない hex カラーをハードコードしている。**グループを有効化**：他の 5 つはこれがオンのときだけ動きます。 |
+| `SQ_TAILWIND_DEFAULT_GATE_ENABLED` | プロジェクトのトークンクラスではなく Tailwind の既定カラーパレット（例：`bg-blue-500`）を使っている。 |
+| `SQ_I18N_STRING_GATE_ENABLED` | 翻訳キーではなく、ユーザーに見える UI 文字列をハードコードしている。 |
+| `SQ_WRAPPER_REMOVAL_GATE_ENABLED` | ページやテンプレートから共通のベースラッパー（レイアウト／ベーステンプレートのコンポーネント）を削除している。 |
+| `SQ_PLAN_PREREQ_GATE_ENABLED` | 必要なファイル（例：`tailwind.config`）なしで Tailwind クラスや CSS の `var()` トークンを使っている。 |
+| `SQ_BRAND_SOURCE_VERIFY_GATE_ENABLED` | ブランドソースのプロジェクトから取ったと主張する色やトークンが、そこに存在しない。 |
+
+有効にするには `.env` で `true` に設定して再起動します：
+
+```bash
+# .env — the hex gate switches the group on; add the others you want
+SQ_HEX_LITERAL_GATE_ENABLED=true
+SQ_TAILWIND_DEFAULT_GATE_ENABLED=true
+SQ_I18N_STRING_GATE_ENABLED=true
+# then restart the agent and worker
+docker compose up -d
+```

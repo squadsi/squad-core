@@ -1,0 +1,46 @@
+{
+ "links": [
+  [
+   "GET",
+   "/posts/",
+   "blog_post",
+   "read"
+  ],
+  [
+   "POST",
+   "/posts/",
+   "blog_post",
+   "write"
+  ],
+  [
+   "DELETE",
+   "/posts/{post_id}",
+   "blog_post",
+   "read"
+  ],
+  [
+   "DELETE",
+   "/posts/{post_id}",
+   "blog_post",
+   "write"
+  ],
+  [
+   "DELETE",
+   "/posts/{post_id}",
+   "tags",
+   "write"
+  ],
+  [
+   "PUT",
+   "/posts/{post_id}/title",
+   "blog_post",
+   "read"
+  ]
+ ],
+ "none": [
+  [
+   "GET",
+   "/posts/version"
+  ]
+ ]
+}

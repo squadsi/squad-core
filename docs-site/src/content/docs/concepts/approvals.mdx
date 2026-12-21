@@ -1,0 +1,46 @@
+---
+title: Approvals & cards
+description: How squad-core asks for decisions — plan approval, questions and option cards — on every channel.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+squad-core never takes the human decision for you. Whenever it needs one, it sends a **card**.
+
+## The plan card
+
+```text
+Here's my plan for: Add a GET /health endpoint that returns {"ok": true}
+🎯 Will change: demo-api (demo/api)
+  1. 🛠️ Add GET /health — Done when: GET /health returns 200 {"ok": true}
+✅ Looks good — go / 📝 Tweak something / ❌ Cancel
+```
+
+| Answer | Effect |
+|---|---|
+| ✅ *Looks good — go* | the spec is approved; execution starts |
+| 📝 *Tweak something* + your change | the plan is revised and sent again |
+| ❌ *Cancel* | the request ends; nothing was written |
+
+## Questions and option cards
+
+When a plan cannot be written safely, squad-core asks **one** grounded question at a time. Cards with
+options carry an `action_id` and a list of `options` (`key` + `label`).
+
+## How each surface shows a card
+
+| Surface | How you answer |
+|---|---|
+| CLI (`bin/squad`) | `[Y]` = primary option, `n` = reject / cancel, `e` = edit (type a change), or the option number |
+| Admin UI → Chat & Outbox | buttons (`POST /api/chat/click`) or plain replies ✅ / 📝 / ❌ |
+| Chat add-ons | the adapter's `present_card` hook renders native buttons where the platform has them |
+
+<Aside type="tip">
+`bin/squad run … --yes` answers every card with its primary option — handy for scripted runs and CI.
+</Aside>
+
+## Auto-approve (off by default)
+
+A bounded-window auto-approve exists for teams that want it: if nobody answers a parked gate within
+the window, the sweep approves it **and says so** ("auto-approved after X min — say 'cancel' to
+undo"). It is **disabled** by default and must be turned on explicitly by an operator.

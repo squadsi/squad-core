@@ -1,0 +1,66 @@
+---
+title: Builder 与安全
+description: 构建和测试如何被隔离、哪些内容默认不隔离，以及 Docker 选项。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+**builder**（`services/builder`，compose 服务`builder`，profile`builder`）是唯一运行仓库代码的地方：安装、构建、测试和 linter 都发送到`POST /run`。它在本地由`services/builder/Dockerfile`构建；不会从任何私有镜像仓库拉取内容。
+
+## 什么在隔离一次运行
+
+| 层 | 作用 |
+|---|---|
+| 容器 | 独立的文件系统和进程命名空间；只有`workspaces`卷与 agent 共享 |
+| 路径限定 | `cwd`（以及 Dockerfile 路径）必须解析到`WORKSPACES_ROOT`之内 |
+| 降权用户 | 服务器以 root 运行，但每个`/run`子进程都以 uid`runner`运行且**没有附加组**——不在`docker`组中，即使挂载了 Docker socket 也无法读取 |
+| 环境变量白名单 | 子进程获得固定的环境；`SQ_BUILDER_TOKEN`、`AWS_*`及其他服务器密钥永远不会传给它们 |
+| 限制 | 超时会终止整个进程组；输出有上限，形似密钥的字符串会被脱敏；并发 + 内存准入控制；`ulimit core 0` |
+| 认证 | 除`/healthz`外的所有端点都需要`Authorization: Bearer <SQ_BUILDER_TOKEN>`；没有令牌时 builder**默认拒绝**（401），除非设置了`SQ_ALLOW_UNSAFE_BUILDER=true`（仅限本地测试） |
+
+## 默认不隔离的内容
+
+- **网络出站**——安装依赖包需要它。如果你的策略有要求，请将 builder 放在有出站过滤的网络上。
+- 超出 Docker 默认值的**CPU / 内存**——在该服务上设置`deploy.resources.limits`。
+- **内核**——容器逃逸只差一个内核漏洞。参见下文的 gVisor / Sysbox。
+
+## builder 内的 Docker（需手动启用）
+
+运行测试不需要 Docker。构建**预览镜像**则需要。选择其中一种；默认是**无**。
+
+| 选项 | 文件 | 安全性 | 代价 |
+|---|---|---|---|
+| **无**（默认） | — | 无可访问的 Docker 守护进程 | 无预览镜像 |
+| **Rootless DinD 边车**（推荐） | `docker-compose.builder-dind.yml` | 在边车中以 uid 1000 运行独立的守护进程；从不挂载主机 socket；配合 Sysbox 可去掉`privileged`（`DIND_RUNTIME=sysbox-runc`） | 独立的镜像缓存，约 200 MB 内存 |
+| **主机 Docker socket** | `docker-compose.builder-docker.yml` | `/var/run/docker.sock`**在主机上等同于 root**；只有服务器使用它，子进程会降权 | 共享主机缓存（最快） |
+
+```bash
+# rootless sidecar
+docker compose -f docker-compose.yml -f docker-compose.builder-dind.yml --profile builder up -d
+# host socket (understand the risk first)
+docker compose -f docker-compose.yml -f docker-compose.builder-docker.yml --profile builder up -d
+```
+
+<Aside type="danger">
+挂载主机 Docker socket 会让任何能与之通信的程序获得主机上的 root 权限。只应在你信任的专用机器上使用。
+</Aside>
+
+**Podman**：使用`podman compose`运行，并像主机 socket 文件挂载`docker.sock`那样挂载 rootless Podman socket（`$XDG_RUNTIME_DIR/podman/podman.sock`）——rootless Podman socket 等同于你的用户权限，而不是 root。**gVisor**：在 builder 上设置`runtime: runsc`以使用用户态内核（I/O 较慢；DinD 在 gVisor 下无法工作）。
+
+## Claude Code CLI
+
+不包含在镜像中。单 agent 执行器（single-agent-exec，默认关闭）需要它：
+`--build-arg INSTALL_CLAUDE_CODE=1`（适用 Anthropic 商业条款）。之后它作为降权的`/run`子进程运行，不带任何云凭据。
+
+## 加固清单
+
+- [ ] 四个密钥全部设置且互不相同（`ADMIN_WEB_TOKEN`、`ADMIN_JWT_SECRET`、`POSTGRES_PASSWORD`、`SQ_BUILDER_TOKEN`）。
+- [ ] 端口保持在`127.0.0.1`；任何对外暴露的服务前面都有 TLS 反向代理。
+- [ ] GitHub App 仅限于 Squad 应当操作的仓库。
+- [ ] 除非需要预览镜像，否则不挂载主机 Docker socket。
+- [ ] 如策略要求，builder 位于有出站过滤的网络上。
+- [ ] 定期[备份](/zh-cn/guides/self-hosting/#备份与恢复)。
+
+## 验证
+
+`scripts/ci/builder_smoke.sh`会构建镜像，并通过`POST /run`执行一次真实的构建 + 测试，检查：无令牌时返回 401、构建 + pytest 通过、降权 uid 且不在 docker 组中、子进程环境中没有令牌、`cwd`限定、没有`docker.sock`，以及超时终止。

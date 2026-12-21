@@ -1,0 +1,96 @@
+---
+title: The pipeline
+description: analyze → plan → approve → execute → PR → verify — the stages every request goes through.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Every request — a bug report, a feature, a refactor — goes through the same stages. Each stage has a
+**stage model** (see [Models](/models/overview/)), and every state change is a message back to the
+person who asked, through their [channel](/concepts/channels/).
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> generating: request
+  generating --> pending_approval: spec ready
+  generating --> generation_failed
+  pending_approval --> approved: ✅
+  pending_approval --> revising: 📝 tweak
+  revising --> pending_approval
+  pending_approval --> rejected: ❌
+  approved --> executing
+  executing --> completed: verified
+  executing --> completed_unverified: no proof
+  executing --> partial_success
+  executing --> failed
+  completed --> [*]
+```
+
+## 1. Ingress
+
+The CLI, the Admin UI chat and webhook / chat add-ons all submit through one function,
+`channels.inbound.submit()`. Short requests are classified (question, task, follow-up) by the
+**light** stages; tasks open a session.
+
+## 2. Analyze
+
+Read-only, grounded exploration (`v2/agents/discovery/`, `v2/agents/diagnosis/`) over a checkout of
+the project's repositories and the [Atlas](/concepts/atlas/) index — symbols, routes, schemas and
+cross-repo links. For bugs, a diagnosis names the root cause before anything is planned.
+
+## 3. Plan (the spec)
+
+`v2/agents/spec_generator.py` writes a **spec**: the todos, which projects are **edited** and which
+are only **referenced**, and acceptance criteria per todo ("Done when …"). Validators
+(`v2/validators/*`) and an **intent-coverage judge** reconcile into one verdict — ship the plan,
+repair it, or ask you **one** clarifying question.
+
+<Aside>
+Test files are written only by **test todos**. If you want a test, say so ("… and add a test for
+it"); the plan then carries a 🧪 todo and the PR includes the test.
+</Aside>
+
+## 4. Approve
+
+The plan arrives as a card: ✅ *Looks good — go* · 📝 *Tweak something* · ❌ *Cancel*. Nothing is
+written to a branch before a human approves. See [Approvals & cards](/concepts/approvals/).
+
+## 5. Execute
+
+`v2/orchestration/spec_pipeline_v2.py` drives each todo: a short per-todo plan, then a tool loop
+(read / write / run — **no git**; the framework owns git), then a per-todo check. Cross-repo
+work is ordered by a dependency graph, and [contracts](/concepts/projects/#contract-check) between
+repositories are enforced.
+
+Non-code steps (DNS, cloud console, secrets) are classified **manual**: never executed, shown as
+🛠 *Manual step* with exact instructions.
+
+## 6. Pull request
+
+`pr_lifecycle/` and `githost/` create the branch, commits and a **draft** pull request with
+evidence (what changed, which checks ran). On a GitHub host this is a real PR; on the
+[local git host](/guides/self-hosting/#offline--air-gapped) it is a local record
+(`local://owner/repo/pull/N`).
+
+## 7. Verify
+
+The build + test gate runs in the sandboxed **builder**. The PR leaves draft —
+"✅ Ready for review — build verified" — only when the gate passes. Otherwise it stays a draft and
+says why. See [Verification & builder](/concepts/verification/).
+
+## Recovery
+
+`v2/recovery_agent.py` resumes or honestly fails sessions that were mid-flight when the worker
+restarted. Nothing is left silently "in progress".
+
+## Final states
+
+| State | Meaning |
+|---|---|
+| `completed` | every todo done; PRs verified |
+| `completed_unverified` | done, but the fix could not be proven (PR says why) |
+| `partial_success` | some todos done, some failed — each failure listed once |
+| `no_changes_needed` | the code already does what was asked |
+| `failed` · `generation_failed` | could not finish / could not write a plan |
+| `cancelled` · `rejected` · `expired` | stopped by you, or the approval window ran out |

@@ -1,0 +1,16 @@
+<RLM>*🔀 <FSI>PRs<PDI> ناطرة دمجك (2)*
+<RLM><FSI>Funnels<PDI> · الهدف 3
+
+<RLM>*شو صار:*
+<RLM>• <FSI>2 PR<PDI> جاهزين، وما في شي بيندمج بلاك.
+
+<RLM>*للدمج:*
+<RLM><FSI>1. funnelsback #31<PDI> — <FSI>Expose the ordered step sequence in the existing funnel rea<PDI>…
+<RLM>مراجعة: <https://github.com/acme/funnelsback/pull/31/files|PR funnelsback#31 · files>
+<RLM>دمج: <https://github.com/acme/funnelsback/pull/31|PR funnelsback#31>
+<RLM><FSI>2. funnelsfront #12<PDI> — <FSI>Front order<PDI>
+<RLM>مراجعة: <https://github.com/acme/funnelsfront/pull/12/files|PR funnelsfront#12 · files>
+<RLM>دمج: <https://github.com/acme/funnelsfront/pull/12|PR funnelsfront#12>
+
+<RLM>*💡 توصيتي:*
+<RLM>ادمجهم على <FSI>GitHub<PDI> بهالترتيب — بكمّل بعد كل دمج.

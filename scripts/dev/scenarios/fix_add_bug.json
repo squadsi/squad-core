@@ -1,0 +1,156 @@
+{
+  "name": "fix_add_bug",
+  "description": "Benchmark task fix_add_bug: calc.add subtracts; fix it so the existing tests pass (one code todo) -> verified PR",
+  "rules": [
+    {
+      "name": "spec",
+      "match": {
+        "tool": "submit_spec"
+      },
+      "tool_args": {
+        "intent": "Fix calc.add so add(2, 3) returns 5 and the existing tests pass",
+        "scope_hint": "single_project",
+        "confidence": 0.95,
+        "reasoning": "",
+        "acceptance_criteria": [
+          "add(2, 3) == 5",
+          "the existing tests in tests/test_calc.py pass"
+        ],
+        "todos": [
+          {
+            "id": "fix_add",
+            "title": "Fix calc.add",
+            "todo_type": "code_change",
+            "description": "In calc.py, add(a, b) returns a - b; make it return a + b. mul stays unchanged.",
+            "edit_project_ids": [
+              "{{project_id}}"
+            ],
+            "acceptance": "python -m pytest -q passes (test_add and test_mul)"
+          }
+        ],
+        "projects": {
+          "{{project_id}}": {
+            "role": "edit",
+            "why": "calc.py lives in this repo",
+            "expected_change": "add returns a + b"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan",
+      "match": {
+        "tool": "submit_plan"
+      },
+      "tool_args": {
+        "machine_plan": {
+          "files_to_modify": [
+            {
+              "path": "calc.py",
+              "line_start": 1,
+              "line_end": 2,
+              "reason": "add() subtracts",
+              "change_intent": "return a + b instead of a - b"
+            }
+          ],
+          "files_to_create": [],
+          "files_to_delete": [],
+          "tests_to_run": [
+            {
+              "command": "python -m pytest -q",
+              "required": true,
+              "reason": "the repo's test suite"
+            }
+          ],
+          "acceptance_criteria": [
+            "add(2, 3) == 5",
+            "python -m pytest -q passes"
+          ],
+          "risk_level": "LOW",
+          "contract_bindings": []
+        },
+        "executor_brief": "Edit calc.py: add(a, b) must return a + b (it returns a - b). Keep mul unchanged. Run python -m pytest -q; test_add and test_mul must pass. No other files change.",
+        "customer_summary": "Fixes calc.add (it subtracted), so add(2, 3) returns 5 and the existing tests pass."
+      }
+    },
+    {
+      "name": "discovery",
+      "match": {
+        "tool": "submit_discovery_report"
+      },
+      "tool_args": {
+        "summary": "calc.add returns a - b; tests/test_calc.py expects add(2, 3) == 5.",
+        "confidence": 0.9,
+        "per_project_analysis": [
+          {
+            "project_id": "{{project_id}}",
+            "affects": true,
+            "why": "calc.py is in this repo",
+            "summary": "make add return a + b"
+          }
+        ],
+        "component_inventory": [],
+        "findings": [
+          {
+            "text": "add(a, b) returns a - b",
+            "file": "calc.py",
+            "lines": "1-2"
+          }
+        ],
+        "plan": [
+          {
+            "title": "Fix calc.add",
+            "why": "add(2, 3) gives -1",
+            "files_hint": [
+              "calc.py"
+            ],
+            "acceptance_check": "python -m pytest -q passes"
+          }
+        ],
+        "questions": [],
+        "risks": [],
+        "unknowns": []
+      }
+    },
+    {
+      "name": "root_cause",
+      "match": {
+        "tool": "submit_root_cause"
+      },
+      "tool_args": {
+        "file": "calc.py",
+        "divergence": "add(a, b) returns a - b instead of a + b",
+        "confidence": 0.95
+      }
+    },
+    {
+      "name": "coverage_judge",
+      "match": {
+        "system": "requirements-coverage judge"
+      },
+      "json": {
+        "covered": true,
+        "missing": [],
+        "confidence": 0.95
+      }
+    },
+    {
+      "name": "exec_write_fix",
+      "match": {
+        "tool": "write_file",
+        "times": 1
+      },
+      "tool_args": {
+        "content": "def add(a, b):\n    return a + b\n\n\ndef mul(a, b):\n    return a * b\n",
+        "path": "calc.py"
+      }
+    },
+    {
+      "name": "exec_done",
+      "match": {
+        "tool": "write_file"
+      },
+      "content": "Done. calc.add now returns a + b, so add(2, 3) == 5; mul is unchanged and the existing tests pass. Files changed: calc.py."
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+# Paths of this repository that are NOT part of the public snapshot.
+# Read by scripts/release/make_public_snapshot.sh (removed from the snapshot tree; they stay on main)
+# and by scripts/ci/denylist_check.py --launch (not scanned, since they never ship).
+# One path per line; "dir/" = the whole directory. Internal development records only:
+STATUS.md      # internal dev log: owner approvals, spend, live-run details
+docs/status/   # internal proof transcripts, flag audit, benchmark run outputs

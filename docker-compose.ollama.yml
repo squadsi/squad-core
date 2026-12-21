@@ -1,0 +1,20 @@
+# Optional: a local Ollama for fully-local models and/or local embeddings.
+#   docker compose -f docker-compose.yml -f docker-compose.ollama.yml up -d
+#   docker compose -f docker-compose.yml -f docker-compose.ollama.yml exec ollama ollama pull mxbai-embed-large
+# Then SQ_EMBEDDINGS_PROVIDER=local (defaults to http://ollama:11434/v1 + mxbai-embed-large), and/or
+# point the 'local_openai' provider (Admin UI -> Models -> Providers) at http://ollama:11434/v1.
+# GPU: add a device reservation for your runtime (see the Ollama Docker docs).
+services:
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+volumes:
+  ollama:

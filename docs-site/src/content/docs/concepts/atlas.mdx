@@ -1,0 +1,32 @@
+---
+title: Atlas code index
+description: The map of your codebase that grounds analysis and planning.
+---
+
+**Atlas** is squad-core's index of your repositories. Analysis and planning read it so plans are
+grounded in code that exists — real symbols, real routes, real tables — instead of guesses.
+
+## What it holds
+
+- **Nodes** — `file`, `function`, `class`, `endpoint`, `route`, `caller`, `db_table`, `db_query`,
+  `env_var` and `config`, each with its file, line range and signature. Extractors exist for
+  Python, TypeScript / JavaScript and C#.
+- **Links** — `imports`, `calls`, `extends`, `endpoint_reads_table`, `endpoint_writes_table`,
+  `shares_table` and the cross-repo `frontend_calls_endpoint` (a web client calling an API route in
+  another repository).
+- **Summaries** — short descriptions of modules and projects, a **glossary** of domain terms and
+  **topic clusters**, written by the light-tier stage models `atlas_summary`,
+  `atlas_glossary` and `atlas_clustering`.
+- **Vectors** (optional) — embeddings for semantic search, stored in pgvector.
+
+## Search modes
+
+| Mode | Needs | Good at |
+|---|---|---|
+| **Keyword** (default) | nothing | exact names, paths, routes, error strings |
+| **Semantic** | an embeddings provider | "where is the auth handler?", fuzzy concepts |
+
+Embeddings are **off** by default (`SQ_EMBEDDINGS_PROVIDER=off`): Atlas and search work in keyword
+mode, with no extra service and no cloud account. Turning on semantic search, picking a provider
+(any OpenAI-compatible endpoint, a local Ollama, or Bedrock) and changing the vector size are
+covered in the [Atlas deep dive](/guides/atlas/).

@@ -1,0 +1,96 @@
+---
+title: 파이프라인
+description: analyze → plan → approve → execute → PR → verify — 모든 요청이 거치는 단계입니다.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+버그 보고, 기능, 리팩터링 등 모든 요청은 동일한 단계를 거칩니다. 각 단계에는
+**단계 모델**이 있으며([모델](/ko/models/overview/) 참고), 모든 상태 변경은 요청한 사람에게
+해당 [채널](/ko/concepts/channels/)을 통해 메시지로 전달됩니다.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> generating: request
+  generating --> pending_approval: spec ready
+  generating --> generation_failed
+  pending_approval --> approved: ✅
+  pending_approval --> revising: 📝 tweak
+  revising --> pending_approval
+  pending_approval --> rejected: ❌
+  approved --> executing
+  executing --> completed: verified
+  executing --> completed_unverified: no proof
+  executing --> partial_success
+  executing --> failed
+  completed --> [*]
+```
+
+## 1. 인그레스
+
+CLI, Admin UI 채팅, 웹훅 / 채팅 애드온은 모두 하나의 함수
+`channels.inbound.submit()`을 통해 제출합니다. 짧은 요청은 **light** 단계가 분류(질문, 작업, 후속 요청)하며,
+작업은 세션을 엽니다.
+
+## 2. 분석
+
+프로젝트 저장소의 체크아웃과 [Atlas](/ko/concepts/atlas/) 인덱스(심볼, 라우트, 스키마,
+저장소 간 링크)를 대상으로 하는 읽기 전용의 근거 기반 탐색(`v2/agents/discovery/`, `v2/agents/diagnosis/`)입니다.
+버그의 경우 계획을 세우기 전에 진단 단계에서 근본 원인을 밝힙니다.
+
+## 3. 계획(스펙)
+
+`v2/agents/spec_generator.py`가 **스펙**을 작성합니다. 스펙에는 할 일, **편집**할 프로젝트와
+**참조**만 할 프로젝트, 그리고 할 일별 수락 기준("Done when …", 즉 완료 조건)이 담깁니다. 검증기
+(`v2/validators/*`)와 **의도 커버리지 심사기**의 결과는 하나의 판정으로 정리됩니다. 계획을 그대로 내보내거나,
+수정하거나, 사용자에게 명확화 질문을 **하나** 합니다.
+
+<Aside>
+테스트 파일은 **테스트 할 일**에서만 작성됩니다. 테스트가 필요하면 요청에 명시하십시오("… 그리고 테스트도 추가해 줘").
+그러면 계획에 🧪 할 일이 포함되고 PR에 테스트가 들어갑니다.
+</Aside>
+
+## 4. 승인
+
+계획은 카드로 전달됩니다: ✅ *Looks good — go*(좋습니다, 진행) · 📝 *Tweak something*(일부 수정) · ❌ *Cancel*(취소).
+사람이 승인하기 전에는 브랜치에 아무것도 작성되지 않습니다. [승인과 카드](/ko/concepts/approvals/)를 참고하십시오.
+
+## 5. 실행
+
+`v2/orchestration/spec_pipeline_v2.py`가 각 할 일을 진행합니다. 할 일별 짧은 계획을 세우고, 도구 루프
+(읽기 / 쓰기 / 실행 — **git 없음**, git은 프레임워크가 담당)를 수행한 뒤, 할 일별 검사를 실행합니다. 저장소 간
+작업은 의존성 그래프에 따라 순서가 정해지며, 저장소 간 [계약](/ko/concepts/projects/#계약-검사)이
+강제됩니다.
+
+코드가 아닌 단계(DNS, 클라우드 콘솔, 시크릿)는 **수동**으로 분류됩니다. 이러한 단계는 절대 실행되지 않으며,
+정확한 안내와 함께 🛠 *Manual step*(수동 단계)으로 표시됩니다.
+
+## 6. 풀 리퀘스트
+
+`pr_lifecycle/`과 `githost/`가 브랜치, 커밋, 그리고 근거(무엇이 변경되었는지, 어떤 검사가 실행되었는지)가
+포함된 **초안** 풀 리퀘스트를 만듭니다. GitHub 호스트에서는 실제 PR이 되고,
+[로컬 git 호스트](/ko/guides/self-hosting/#오프라인--에어갭)에서는 로컬 레코드
+(`local://owner/repo/pull/N`)가 됩니다.
+
+## 7. 검증
+
+빌드 + 테스트 게이트는 샌드박스 **빌더**에서 실행됩니다. 게이트를 통과한 경우에만 PR이 초안 상태를 벗어나
+"✅ Ready for review — build verified"(검토 준비 완료 — 빌드 검증됨)로 표시됩니다. 그렇지 않으면 초안으로 남아
+그 이유를 알려 줍니다. [검증과 빌더](/ko/concepts/verification/)를 참고하십시오.
+
+## 복구
+
+`v2/recovery_agent.py`는 워커가 재시작될 때 진행 중이던 세션을 재개하거나, 정직하게 실패 처리합니다.
+조용히 "진행 중" 상태로 남는 것은 없습니다.
+
+## 최종 상태
+
+| 상태 | 의미 |
+|---|---|
+| `completed` | 모든 할 일 완료, PR 검증됨 |
+| `completed_unverified` | 완료했지만 수정 사항을 입증할 수 없음(PR에 이유 기재) |
+| `partial_success` | 일부 할 일은 완료, 일부는 실패 — 각 실패는 한 번씩 나열됨 |
+| `no_changes_needed` | 코드가 이미 요청한 대로 동작함 |
+| `failed` · `generation_failed` | 완료할 수 없음 / 계획을 작성할 수 없음 |
+| `cancelled` · `rejected` · `expired` | 사용자가 중단했거나 승인 대기 시간이 만료됨 |

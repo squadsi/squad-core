@@ -1,0 +1,41 @@
+{
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "POST",
+      "path": "/api/courses/{courseId}/generated-content"
+    },
+    "id": "save_course_content",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "request_body": {
+      "properties": {
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "description"
+      ],
+      "type": "object"
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "DRIFT",
+  "id": "py_wrong_service",
+  "kind": "wrong_service",
+  "note": "producer is the v1 (C#) service but the call targets the B2B base URL",
+  "partial": {},
+  "stack": "python-consumer"
+}

@@ -1,0 +1,96 @@
+---
+title: İşlem hattı
+description: analiz → plan → onay → yürütme → PR → doğrulama — her isteğin geçtiği aşamalar.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Her istek — bir hata bildirimi, bir özellik, bir yeniden düzenleme (refactor) — aynı aşamalardan geçer. Her aşamanın bir
+**aşama modeli** vardır (bkz. [Modeller](/tr/models/overview/)) ve her durum değişikliği, isteği yapan kişiye
+kendi [kanalı](/tr/concepts/channels/) üzerinden bir mesaj olarak geri iletilir.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> generating: request
+  generating --> pending_approval: spec ready
+  generating --> generation_failed
+  pending_approval --> approved: ✅
+  pending_approval --> revising: 📝 tweak
+  revising --> pending_approval
+  pending_approval --> rejected: ❌
+  approved --> executing
+  executing --> completed: verified
+  executing --> completed_unverified: no proof
+  executing --> partial_success
+  executing --> failed
+  completed --> [*]
+```
+
+## 1. Giriş
+
+CLI, Admin UI sohbeti ve webhook / sohbet eklentilerinin tümü tek bir fonksiyon üzerinden gönderim yapar:
+`channels.inbound.submit()`. Kısa istekler **light** aşamaları tarafından sınıflandırılır (soru, görev, devam
+isteği); görevler bir oturum açar.
+
+## 2. Analiz
+
+Projenin depolarının bir çalışma kopyası ve [Atlas](/tr/concepts/atlas/) dizini üzerinde salt okunur, kanıta dayalı
+inceleme (`v2/agents/discovery/`, `v2/agents/diagnosis/`) — semboller, rotalar, şemalar ve depolar arası
+bağlantılar. Hatalarda, herhangi bir planlama yapılmadan önce bir teşhis kök nedeni belirler.
+
+## 3. Plan (şartname)
+
+`v2/agents/spec_generator.py` bir **şartname (spec)** yazar: yapılacaklar, hangi projelerin **düzenlendiği** ve hangilerinin
+yalnızca **referans alındığı** ve her yapılacak için kabul kriterleri ("Şu durumda tamam: …"). Doğrulayıcılar
+(`v2/validators/*`) ve bir **niyet kapsamı değerlendiricisi** tek bir karar üzerinde uzlaşır — planı göndermek,
+onarmak ya da size **tek bir** netleştirici soru sormak.
+
+<Aside>
+Test dosyaları yalnızca **test yapılacakları** tarafından yazılır. Test istiyorsanız bunu belirtin ("… ve bunun için bir
+test ekle"); plan bu durumda bir 🧪 yapılacak içerir ve PR testi de kapsar.
+</Aside>
+
+## 4. Onay
+
+Plan bir kart olarak gelir: ✅ *Looks good — go* (uygun görünüyor — başla) · 📝 *Tweak something* (bir şeyi değiştir) · ❌ *Cancel* (iptal). Bir insan onaylamadan
+hiçbir dala hiçbir şey yazılmaz. Bkz. [Onaylar ve kartlar](/tr/concepts/approvals/).
+
+## 5. Yürütme
+
+`v2/orchestration/spec_pipeline_v2.py` her yapılacağı yürütür: önce yapılacağa özel kısa bir plan, ardından bir araç döngüsü
+(okuma / yazma / çalıştırma — **git yok**; git'i framework yönetir), ardından yapılacağa özel bir kontrol. Depolar arası
+işler bir bağımlılık grafiğine göre sıralanır ve depolar arasındaki [sözleşmeler](/tr/concepts/projects/#sözleşme-kontrolü)
+zorunlu kılınır.
+
+Kod dışı adımlar (DNS, bulut konsolu, gizli değerler) **manuel** olarak sınıflandırılır: asla yürütülmez,
+tam talimatlarla birlikte 🛠 *Manuel adım* olarak gösterilir.
+
+## 6. Çekme isteği
+
+`pr_lifecycle/` ve `githost/`, dalı, commit'leri ve kanıtlarla (neyin değiştiği, hangi kontrollerin çalıştığı) birlikte bir **taslak**
+çekme isteğini oluşturur. GitHub sunucusunda bu gerçek bir PR'dır;
+[yerel git sunucusunda](/tr/guides/self-hosting/#çevrimdışı--ağdan-yalıtılmış-air-gapped) ise yerel bir kayıttır
+(`local://owner/repo/pull/N`).
+
+## 7. Doğrulama
+
+Derleme + test kapısı yalıtılmış **builder** içinde çalışır. PR, taslak durumundan —
+"✅ Ready for review — build verified" — yalnızca kapı geçildiğinde çıkar. Aksi hâlde taslak olarak kalır ve
+nedenini belirtir. Bkz. [Doğrulama ve builder](/tr/concepts/verification/).
+
+## Kurtarma
+
+`v2/recovery_agent.py`, worker yeniden başladığında yarıda kalmış oturumları ya sürdürür ya da dürüstçe başarısız olarak
+işaretler. Hiçbir şey sessizce "devam ediyor" durumunda bırakılmaz.
+
+## Son durumlar
+
+| Durum | Anlamı |
+|---|---|
+| `completed` | tüm yapılacaklar tamamlandı; PR'lar doğrulandı |
+| `completed_unverified` | tamamlandı, ancak düzeltme kanıtlanamadı (PR nedenini belirtir) |
+| `partial_success` | bazı yapılacaklar tamamlandı, bazıları başarısız oldu — her başarısızlık bir kez listelenir |
+| `no_changes_needed` | kod zaten isteneni yapıyor |
+| `failed` · `generation_failed` | tamamlanamadı / plan yazılamadı |
+| `cancelled` · `rejected` · `expired` | sizin tarafınızdan durduruldu ya da onay süresi doldu |

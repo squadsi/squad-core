@@ -1,0 +1,149 @@
+---
+title: Self-hosting & operations
+description: Install, connect GitHub, run offline, back up, upgrade, scale and troubleshoot a squad-core install.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+## Requirements
+
+| | Minimum | Comfortable |
+|---|---|---|
+| CPU / RAM | 2 vCPU / 8 GB | 4+ vCPU / 16 GB |
+| Disk | 15 GB (builder image ~6 GB) | 40 GB+ (workspaces, Postgres, caches) |
+| Software | Docker + Compose v2 (or Podman compose) | — |
+| Network | your model provider and git host (none for `fully-local` + local git host) | — |
+
+## Install
+
+Follow the [Quickstart](/quickstart/). The stack is `postgres` (pgvector), `redis`, `migrate` (one-shot
+`alembic upgrade head`), `agent` (API), `worker`, `admin` and the optional `builder`. Every port binds
+to `127.0.0.1` (`AGENT_PORT` default 8000, `ADMIN_PORT` default 3002).
+
+## Connect GitHub
+
+<Steps>
+
+1. Create a GitHub App from `github-app-manifest.json` (GitHub → Settings → Developer settings →
+   GitHub Apps → *New*, or the manifest flow).
+2. Install it on the repositories Squad may change — only those.
+3. Set `GITHUB_APP_ID` and `GITHUB_APP_NAME` (the App's slug) in `.env`; `GITHUB_APP_CLIENT_ID`,
+   `GITHUB_APP_CLIENT_SECRET` and `GITHUB_APP_WEBHOOK_SECRET` are optional. Save the private key as
+   `secrets/github-app.pem` (git-ignored), mount it into `agent` and `worker`, make it readable by the
+   containers' user (uid 999) and set `GITHUB_APP_PRIVATE_KEY_FILE=/run/secrets/github-app.pem`:
+
+   ```yaml
+   # docker-compose.override.yml (next to docker-compose.yml; compose reads it automatically)
+   services:
+     agent:
+       volumes: ["./secrets/github-app.pem:/run/secrets/github-app.pem:ro"]
+     worker:
+       volumes: ["./secrets/github-app.pem:/run/secrets/github-app.pem:ro"]
+   ```
+
+   ```bash
+   sudo chown 999:999 secrets/github-app.pem && sudo chmod 0400 secrets/github-app.pem
+   ```
+4. `docker compose up -d` and check Admin UI → **Setup** → *Git host*.
+5. Bind the installation to your workspace. The first command lists your App's installations (as
+   the App, with its private key); the second binds one — this also works for an App installed
+   before squad-core existed:
+
+   ```bash
+   docker compose exec agent python -m tools.first_run github-install
+   docker compose exec agent python -m tools.first_run github-install --installation-id N
+   ```
+
+</Steps>
+
+## Offline / air-gapped
+
+`SQ_GIT_HOST=local` replaces GitHub with bare repositories on disk (`SQ_LOCAL_GIT_ROOT`, e.g.
+`/app/data/git`). Pull requests become local records (`local://owner/repo/pull/N` plus
+`refs/pull/N/head`) and merges use plain git. Combine with the `fully-local` preset and
+`SQ_EMBEDDINGS_PROVIDER=off` or `local` for an install that never leaves the machine. This is exactly
+how the CI end-to-end run works.
+
+Model servers on the host (Ollama, vLLM, LM Studio) are reachable from the containers at
+`http://host.docker.internal:<port>/v1` — the agent and worker map that name to the host gateway.
+
+## TLS and exposure
+
+Keep the ports on `127.0.0.1` and put a TLS reverse proxy (Caddy, nginx, Traefik) in front of the Admin
+UI (`/ops`) and, if needed, the API (`/api`, `/auth`). Set `CORS_ORIGINS` to the public origin. The
+`nginx/` folder has a starting point.
+
+## Backup & restore
+
+What to keep:
+
+| Item | How |
+|---|---|
+| Postgres (all state, Atlas, costs) | `pg_dump` (below) |
+| `.env` and the GitHub App private key | copy to your secret store |
+| `workspaces` volume | not needed — checkouts are re-cloned |
+| `builder-cache` volume | not needed — a cache |
+
+```bash
+# backup (compressed SQL dump)
+docker compose exec -T postgres pg_dump -U squad -d squad | gzip > squad-$(date +%F).sql.gz
+
+# restore into a fresh stack (stop the writers first)
+docker compose stop agent worker
+gunzip -c squad-2026-12-21.sql.gz | docker compose exec -T postgres psql -U squad -d squad -v ON_ERROR_STOP=1
+docker compose start agent worker
+```
+
+Use your `POSTGRES_USER` / `POSTGRES_DB` if you changed them. Restore into an **empty** database. For
+off-host backups, `scripts/backup.sh` verifies the dump (gzip integrity, trailer, minimum size) and
+uploads it with a checksum; `scripts/restore.sh` validates a dump before touching the target and
+restores in one transaction.
+
+## Upgrade
+
+<Steps>
+
+1. Back up (above).
+2. `git pull` (or check out the release tag).
+3. `docker compose --profile builder up -d --build` — the `migrate` service applies new migrations
+   before the API and worker start.
+4. `docker compose exec agent python -m tools.first_run check` and a look at Admin UI → **Setup**.
+
+</Steps>
+
+Migrations are additive; to roll back, restore the backup taken in step 1 and check out the previous
+version.
+
+## Scaling
+
+| Knob | Default | Effect |
+|---|---|---|
+| `AGENT_WORKERS` | 2 | uvicorn worker processes for the API |
+| `ARQ_MAX_JOBS` | 5 | concurrent jobs per worker container |
+| `docker compose up -d --scale worker=N` | 1 | more worker containers (they coordinate through Redis) |
+| builder resources | Docker defaults | `deploy.resources.limits` on `builder` |
+
+One install is sized for one organisation; a small team runs comfortably on the defaults. The model
+provider's rate limits are usually the first ceiling.
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| `ModelNotConfigured … pick a preset` | no model for a stage — `first_run preset apply <name>` |
+| `missing API key env: DEEPSEEK_API_KEY` | the preset's key is not in `.env` — add it, `docker compose up -d` |
+| `ModelCapabilityMissing` | the stage needs tools / vision the model lacks — see [Capabilities](/models/capabilities/) |
+| Admin UI sign-in fails | `ADMIN_JWT_SECRET` unset or equal to `ADMIN_WEB_TOKEN` |
+| `squad: cannot reach http://127.0.0.1:8000` | the stack is down — `docker compose ps`, `docker compose logs agent` |
+| PR stays draft | read the PR header: red build, no tests, or no build command — see [Verification](/concepts/verification/) |
+| builder `401` | `SQ_BUILDER_TOKEN` differs between agent/worker and builder (or is empty) |
+| local model unreachable | use `http://host.docker.internal:11434/v1` as the provider's API base |
+| `returned N dims; the schema needs M` | set `SQ_EMBEDDINGS_DIM=N` and run `python -m tools.embeddings reindex` |
+
+Logs: `docker compose logs -f worker` (the pipeline), `docker compose logs -f agent` (the API). Admin UI
+→ **Attention** lists failed jobs, stuck requests and provider errors with one action each.
+
+<Aside type="tip">
+`docker compose exec agent python -m tools.first_run check` prints what is left to configure — start
+there whenever something looks off.
+</Aside>

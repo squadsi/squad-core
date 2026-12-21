@@ -1,0 +1,42 @@
+---
+title: 基准测试
+description: 在每个模型上运行相同的任务——成功率、Squad 的结论、耗时、token 以及按标价计算的成本。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`scripts/bench/`在你列出的模型上运行同一组任务，并输出 JSON + 一个 markdown 表格，让你可以依据证据而不是口碑来选择预设。
+
+```bash
+scripts/bench/run_bench.sh                                  # mock model: free, offline — proves the harness
+scripts/bench/run_bench.sh --tasks health_endpoint
+# real models (spends money; needs keys in .env and network):
+SQ_E2E_EXTRA_COMPOSE=docker-compose.bench-online.yml SQ_BENCH_ALLOW_PAID=1 \
+  scripts/bench/run_bench.sh --models deepseek_direct/deepseek-v4-flash,anthropic_api/claude-sonnet-5-5
+```
+
+<Aside type="caution">
+除无需密钥的 mock 外，任何提供商都会被拒绝，除非设置了`SQ_BENCH_ALLOW_PAID=1`。
+</Aside>
+
+## 工作原理
+
+- **栈**——由`scripts/ci/e2e_mock.sh`携带基准测试驱动启动的端到端栈（本地 git 主机、builder、mock 模型）。真实模型还需要网络：
+  添加`docker-compose.bench-online.yml`。
+- **任务**——`scripts/bench/tasks.json`：每个任务包含一个小型仓库、请求，以及由测试框架（而非 Squad）在 PR head 上运行的**独立检查**。
+- **每一行**——`status`（pass = 已打开 PR **且**独立检查通过）、Squad 的`verdict`、`seconds`（请求 → PR）、`verdict_seconds`、输入/输出 token，以及`cost_usd`（token × `prices.json`中的标价；未定价时为空）。
+- **输出**——`docs/status/bench/bench-<date>.json`+ `.md`（可用`SQ_BENCH_OUT`覆盖）。
+
+## 示例（mock 模型——验证的是测试框架，而非模型质量）
+
+| 模型 | 任务 | 状态 | 结论 | 检查 | 秒 | 输入 token | 输出 token | 成本 |
+|---|---|---|---|---|--:|--:|--:|--:|
+| mock_local/mock-model | health_endpoint | pass | verified | pass | 58 | 160 | 192 | 0.0000 |
+| mock_local/mock-model | fizzbuzz_function | skipped（无 mock fixture） | — | not_run | — | 0 | 0 | — |
+| mock_local/mock-model | fix_add_bug | skipped（无 mock fixture） | — | not_run | — | 0 | 0 | — |
+
+没有 mock fixture 的任务在 mock 上会被报告为`skipped`——绝不伪造结果。
+
+## 添加任务
+
+追加到`tasks.json`（文件 + 请求 + 检查）。对于 mock，在`scripts/dev/scenarios/`中添加一个场景（复制`health_endpoint.json`）。

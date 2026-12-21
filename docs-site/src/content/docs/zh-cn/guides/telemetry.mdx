@@ -1,0 +1,63 @@
+---
+title: 遥测
+description: 需主动开启、默认关闭的匿名每日计数——以及确切的数据内容。
+---
+
+除非你主动开启，否则 squad-core**不会**发送任何关于你的安装的信息。启动时不会回传数据，没有崩溃上报，也没有更新检查。
+
+## 开启遥测（两个明确的步骤）
+
+1. **启用**——以下任一方式：
+   - Admin UI → **Setup** → *Anonymous usage counts* → on；
+   - `docker compose exec agent python -m tools.telemetry enable`；
+   - 在`.env`中设置`SQ_TELEMETRY=on`。
+
+   环境变量的值始终优先：`SQ_TELEMETRY=off`会强制关闭，无论 UI 中如何设置。
+2. **设置目标地址**——`SQ_TELEMETRY_ENDPOINT=https://…`（仅限 https；测试时可用`http://localhost`）。为空（默认）表示没有发送目标，因此即使已启用也不会发送任何内容。
+
+关闭方式相同（`python -m tools.telemetry disable`、UI 开关或`SQ_TELEMETRY=off`）。
+
+## 确切发送的内容
+
+每天一次（worker 定时任务，UTC 04:17），发送一个 HTTPS`POST`，请求体如下——除此之外别无其他：
+
+```json
+{
+  "schema": 1,
+  "install_id": "3f0c…(32 hex)",
+  "version": "0.1.0-dev",
+  "period_hours": 24,
+  "counts": {
+    "projects": 3,
+    "operators": 1,
+    "specs_created": 12,
+    "specs_completed": 9,
+    "prs_opened": 10
+  }
+}
+```
+
+| 字段 | 含义 |
+|---|---|
+| `schema` | 数据格式版本（1） |
+| `install_id` | 首次启用遥测时生成的**随机**uuid4——并非由主机、IP、用户、仓库或许可证派生 |
+| `version` | squad-core 版本（`SQUAD_CORE_VERSION`，默认`0.1.0-dev`） |
+| `period_hours` | 计数覆盖的时间窗口（24） |
+| `counts.projects` | 项目数量 |
+| `counts.operators` | 用户数量 |
+| `counts.specs_created` | 窗口内成为规格（spec）的请求 |
+| `counts.specs_completed` | 窗口内完成（completed / completed_unverified）的规格 |
+| `counts.prs_opened` | 为窗口内创建的规格所打开的拉取请求 |
+
+**绝不发送**：源代码、diff、文件或仓库名称、项目或用户名称、电子邮件地址、提示词、模型输出、模型或提供商名称、API 密钥、主机名。数据由固定的白名单构建，并在发送前进行校验（只允许上述键；每个计数都必须是 ≥ 0 的整数）；任何其他内容都会阻止发送。与任何 HTTPS 请求一样，接收服务器能看到请求的来源 IP——squad-core 不会把它加入数据中。
+
+## 亲自查看
+
+```bash
+docker compose exec agent python -m tools.telemetry status    # on/off, source (env/ui/default), endpoint
+docker compose exec agent python -m tools.telemetry preview   # the exact JSON it would send now
+```
+
+`GET /api/setup/telemetry`（管理员）返回相同的状态 + 预览；带`{"enabled": true|false}`的`PUT /api/setup/telemetry`就是 UI 开关（以`telemetry.toggle`记入审计）。
+
+测试套件（`tests/test_telemetry.py`）证明了这一点：默认关闭且不发送任何内容（网络被打补丁，一旦被访问测试即失败；计数器甚至不会被读取）、环境变量`off`优先于 UI、没有端点 = 不发送、只允许 https / localhost 端点、字段与上述完全一致。

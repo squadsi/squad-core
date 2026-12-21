@@ -1,0 +1,57 @@
+{
+  "atlas": {
+    "proj_prod": [
+      [
+        "GET",
+        "/v1/invoices"
+      ]
+    ]
+  },
+  "contract": {
+    "consumers": [
+      {
+        "project_id": "proj_cons",
+        "todo_id": "todo_cons",
+        "todo_idx": 1
+      }
+    ],
+    "endpoint": {
+      "method": "POST",
+      "path": "/v1/payments/sync"
+    },
+    "id": "grey_wrong_producer_named",
+    "producer": {
+      "project_id": "proj_prod",
+      "todo_id": "todo_prod",
+      "todo_idx": 0
+    },
+    "status": "locked",
+    "type": "http_api",
+    "version": 1
+  },
+  "expected": "MATCH",
+  "id": "grey_wrong_producer_named",
+  "kind": "",
+  "note": "",
+  "partial": {},
+  "parties": [
+    {
+      "dir": "party_auth",
+      "name": "auth-server",
+      "project_id": "proj_auth",
+      "todo_id": "todo_auth",
+      "todo_idx": 2
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj_prod",
+      "name": "billing-api"
+    },
+    {
+      "id": "proj_cons",
+      "name": "billing-worker"
+    }
+  ],
+  "stack": "python-consumer"
+}

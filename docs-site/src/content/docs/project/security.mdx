@@ -1,0 +1,44 @@
+---
+title: Security
+description: How to report a vulnerability, what is in scope, and how squad-core is secured.
+---
+
+## Reporting a vulnerability
+
+**Do not open a public issue, discussion or pull request for a security problem.** Report it
+privately:
+
+1. **GitHub private vulnerability reporting** — [*Security → Report a vulnerability*](https://github.com/squadsi/squad-core/security/advisories/new) on the repository.
+2. **E-mail** — the security contact in [`SECURITY.md`](https://github.com/squadsi/squad-core/blob/main/SECURITY.md) (PGP on request).
+
+Include what is affected (component, version / commit), the impact and preconditions, steps to
+reproduce, and any fix you suggest.
+
+| Step | Target |
+|---|---|
+| Acknowledgement | within 2 business days |
+| First assessment | within 5 business days |
+| Fix for critical / high issues | normally within 30 days |
+| Public advisory | when a fixed release is available, coordinated with you |
+
+Good-faith research that tests only your own installation, does not access other people's data and
+gives reasonable time to fix (90 days by default) is welcome — we will not take legal action and we
+credit reporters unless you prefer otherwise.
+
+## Scope
+
+In scope: the agent API and worker (`services/agent`), the builder (`services/builder`), the Admin UI
+(`apps/admin`), the CLI (`cli/`), compose files and migrations. Out of scope: third-party model
+providers, your own infrastructure, volumetric denial of service, findings that need a compromised
+host or a malicious operator. squad-core is pre-1.0: only the latest `main` / release gets fixes.
+
+## How squad-core is secured
+
+- **Admin access** — `ADMIN_WEB_TOKEN` or scoped, revocable service tokens (only the SHA-256 is
+  stored); admin sessions are short-lived JWTs signed with `ADMIN_JWT_SECRET`; no default super-admins.
+- **Ports** — every compose port binds to `127.0.0.1`.
+- **Secrets** — model keys stay in environment variables; Squad stores only their names. gitleaks on
+  every push.
+- **Builder sandbox** — demoted uid, no supplementary groups, allow-listed env, cwd clamp, timeouts,
+  no Docker socket by default ([Builder & security](/guides/builder-security/)).
+- **No hidden model fallback**, **telemetry off by default** ([Telemetry](/guides/telemetry/)).

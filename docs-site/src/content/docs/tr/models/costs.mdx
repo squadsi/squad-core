@@ -1,0 +1,40 @@
+---
+title: Fiyatlandırma ve maliyet takibi
+description: Aşama, model ve proje başına token kullanımı ve liste fiyatı üzerinden maliyet — faturayı sağlayıcınız keser, squad-core yalnızca ölçer.
+---
+
+squad-core'da faturalandırma yoktur. Model sağlayıcınız sizi doğrudan faturalandırır; squad-core paranın nereye gittiğini
+görebilmeniz için her çağrının ne kadar kullandığını **ölçer**.
+
+## Neler kaydedilir
+
+Her model çağrısı, **girdi / çıktı / önbellek token'larını**, **aşamayı**, **modeli** ve
+**projeyi** `costs` tablosuna yazar. Maliyet = token sayısı × modelin liste fiyatı.
+
+## Fiyatlar
+
+Liste fiyatları `services/agent/model_presets/prices.json` içinde veri olarak gelir — 1M token başına USD (girdi /
+çıktı / önbellek okuma); her biri kontrol edildiği tarih ve kaynağıyla birlikte:
+
+| Model | Girdi | Çıktı | Önbellek okuma | Tarih |
+|---|--:|--:|--:|---|
+| `deepseek_direct/deepseek-v4-flash` | 0.14 | 0.28 | — | 2026-11-11 |
+| `deepseek_direct/deepseek-v4-pro` | 0.66 | 1.98 | 0.022 | 2026-11-11 |
+| `moonshot_direct/kimi-k2.7-code` | 0.95 | 4.00 | — | 2026 |
+| `zhipu_direct/glm-5.1` | 1.00 | 3.00 | — | 2026 |
+| `zhipu_direct/glm-4.5-air` | 0.11 | 0.28 | — | 2026 |
+| `anthropic_api/claude-opus-5-5` | 4.00 | 20.00 | 0.20 | 2026-10 |
+| `anthropic_api/claude-sonnet-5-5` | 2.00 | 10.00 | 0.10 | 2026-10 |
+| `anthropic_api/claude-haiku-5-5` | 0.10 | 0.50 | 0.01 | 2026-10 |
+| `xai_direct/grok-4.5` | 2.00 | 6.00 | 0.30 | 2026-11-11 |
+| `local_openai/*` (kendi donanımınız) | 0 | 0 | 0 | — |
+
+Fiyatlar değişir. Bunları Admin UI → **Costs** bölümünden düzenleyin; fiyatı olmayan bir model, dolar tutarı olmadan
+yalnızca token sayısını gösterir (asla tahmin yapılmaz).
+
+## Nereye bakmalı
+
+- **Admin UI → Costs** — aşama, model ve proje başına, günlük harcama.
+- **İstek ayrıntısı** — tek bir isteğin maliyeti; zaman çizelgesi ve PR'larının yanında.
+- **[Kıyaslama (benchmark)](/tr/guides/benchmark/)** — aynı görevler birkaç model üzerinde; her çalıştırma için token sayısı ve
+  liste fiyatı üzerinden maliyetle birlikte.

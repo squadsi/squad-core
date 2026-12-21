@@ -1,0 +1,64 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+
+# Secrets & Data
+.env
+.env.local
+.env.*.local
+.env.*
+!.env.example
+*.bak
+*.bak.*
+.claude/settings.local.json
+.claude/settings.json
+ecosystem.json
+*.db
+*.sqlite
+*.sqlite3
+auth/
+# Anchored: an unanchored `logs/` matches ANY directory named logs at any
+# depth, which silently swallowed the apps/admin/src/app/infra/logs route.
+/logs/
+data/
+*.log
+*.err
+
+# Node
+node_modules/
+.next/
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+# Elastic Beanstalk Files
+.elasticbeanstalk/*
+!.elasticbeanstalk/*.cfg.yml
+!.elasticbeanstalk/*.global.yml
+*.litcoffee
+
+# TypeScript incremental build cache — generated, never commit
+*.tsbuildinfo
+.claude/worktrees/
+
+# Prometheus scrape bearer for /metrics (SQ_METRICS_TOKEN)
+monitoring/metrics_token
+
+# Self-host secrets (GitHub App private key) and local compose overrides
+secrets/
+*.pem
+docker-compose.override.yml

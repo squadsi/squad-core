@@ -1,0 +1,18 @@
+❓ A question before I continue
+بدي فانلز متل ClickFunnels · goal 6 · Course price at checkout
+
+Why I'm asking:
+This step lets a payment step take its price from one of your courses, so it needs your course list.
+I found no ready place in Python Backend V2 that returns that list, and I won't build one without your OK.
+
+The question:
+Where should the payment step get your course list from?
+
+💡 My recommendation:
+1️⃣ From Backend V1: what exists there — Fastest and safest: it exists and works, and V2 stays untouched.
+
+Your options:
+1️⃣ From Backend V1: what exists there
+2️⃣ Build a new endpoint in Python Backend V2
+3️⃣ Skip courses for now, custom amount only
+✏️ Other answer — send the answer as your next message

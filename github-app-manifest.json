@@ -1,0 +1,28 @@
+{
+  "name": "squad-core",
+  "description": "Self-hosted squad-core: plans a change, writes it on a branch, builds and tests it, and opens a pull request",
+  "url": "https://YOUR_SERVER",
+  "hook_attributes": {
+    "url": "https://YOUR_SERVER/webhook/github",
+    "active": true
+  },
+  "redirect_url": "https://YOUR_SERVER/api/github/callback",
+  "callback_urls": ["https://YOUR_SERVER/api/github/callback"],
+  "public": false,
+  "default_permissions": {
+    "contents": "write",
+    "pull_requests": "write",
+    "actions": "read",
+    "checks": "write",
+    "statuses": "write",
+    "metadata": "read"
+  },
+  "default_events": [
+    "push",
+    "pull_request",
+    "check_run",
+    "workflow_run",
+    "deployment_status",
+    "issue_comment"
+  ]
+}

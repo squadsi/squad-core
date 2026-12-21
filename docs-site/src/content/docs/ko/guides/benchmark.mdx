@@ -1,0 +1,47 @@
+---
+title: 벤치마크
+description: 모든 모델에서 같은 작업을 실행합니다 — 성공 여부, Squad의 판정, 시간, 토큰, 정가 기준 비용.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`scripts/bench/`는 지정한 모델들에서 하나의 작업 세트를 실행하고 JSON + 마크다운 표를 작성하므로, 평판이
+아니라 근거를 바탕으로 프리셋을 고를 수 있습니다.
+
+```bash
+scripts/bench/run_bench.sh                                  # mock model: free, offline — proves the harness
+scripts/bench/run_bench.sh --tasks health_endpoint
+# real models (spends money; needs keys in .env and network):
+SQ_E2E_EXTRA_COMPOSE=docker-compose.bench-online.yml SQ_BENCH_ALLOW_PAID=1 \
+  scripts/bench/run_bench.sh --models deepseek_direct/deepseek-v4-flash,anthropic_api/claude-sonnet-5-5
+```
+
+<Aside type="caution">
+키가 필요 없는 mock 이외의 프로바이더는 `SQ_BENCH_ALLOW_PAID=1`이 아니면 거부됩니다.
+</Aside>
+
+## 작동 방식
+
+- **스택** — 벤치 드라이버와 함께 `scripts/ci/e2e_mock.sh`로 부팅되는 엔드투엔드 스택(로컬 git 호스트,
+  빌더, mock 모델). 실제 모델은 네트워크도 필요하므로 `docker-compose.bench-online.yml`을 추가하십시오.
+- **작업** — `scripts/bench/tasks.json`: 작업마다 작은 저장소, 요청, 그리고 Squad가 아니라 하네스가
+  PR head에서 실행하는 **독립 검사**로 구성됩니다.
+- **행별 항목** — `status`(pass = PR이 열렸고 **동시에** 독립 검사를 통과함), Squad의 `verdict`,
+  `seconds`(요청 → PR), `verdict_seconds`, 입력 / 출력 토큰, `cost_usd`(토큰 × `prices.json`의 정가.
+  가격 정보가 없으면 비어 있음).
+- **출력** — `docs/status/bench/bench-<date>.json` + `.md`(`SQ_BENCH_OUT`으로 변경 가능).
+
+## 샘플(mock 모델 — 모델 품질이 아니라 하네스를 입증)
+
+| 모델 | 작업 | 상태 | 판정 | 검사 | 초 | 입력 토큰 | 출력 토큰 | 비용 |
+|---|---|---|---|---|--:|--:|--:|--:|
+| mock_local/mock-model | health_endpoint | pass | verified | pass | 58 | 160 | 192 | 0.0000 |
+| mock_local/mock-model | fizzbuzz_function | skipped(mock 픽스처 없음) | — | not_run | — | 0 | 0 | — |
+| mock_local/mock-model | fix_add_bug | skipped(mock 픽스처 없음) | — | not_run | — | 0 | 0 | — |
+
+mock 픽스처가 없는 작업은 mock에서 `skipped`로 보고되며, 절대 결과를 꾸며내지 않습니다.
+
+## 작업 추가하기
+
+`tasks.json`에 항목(파일 + 요청 + 검사)을 추가합니다. mock용으로는 `scripts/dev/scenarios/`에 시나리오를
+추가합니다(`health_endpoint.json`을 복사).

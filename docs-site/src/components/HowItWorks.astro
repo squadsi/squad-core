@@ -1,0 +1,174 @@
+---
+// "How it works" — the real pipeline as an animated rail (CSS only).
+// One signature effect for the landing page; reduced-motion shows it static.
+type Lang = 'en' | 'tr' | 'ar' | 'zh-cn' | 'ko' | 'ja';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props;
+const icons = ['💬', '🔎', '🗺️', '✅', '🛠️', '🔀', '🧪'];
+const copy: Record<Lang, { label: string; verdict: string; steps: [string, string][] }> = {
+	en: { label: 'How it works', verdict: 'Ready for review — build verified', steps: [
+		['Request', 'Plain language, from the CLI or the Admin UI'],
+		['Analyze', 'Read-only exploration grounded in Atlas'],
+		['Plan', 'A spec: todos + acceptance criteria'],
+		['Approve', 'Nothing is written before you say yes'],
+		['Execute', 'Code on a branch, one todo at a time'],
+		['PR', 'Draft pull request with evidence'],
+		['Verify', 'Build + tests in the sandboxed builder'],
+	] },
+	tr: { label: 'Nasıl çalışır', verdict: 'İncelemeye hazır — derleme doğrulandı', steps: [
+		['İstek', 'Sade bir dille, CLI’dan ya da Admin UI’dan'],
+		['Analiz', 'Atlas’a dayanan salt okunur keşif'],
+		['Plan', 'Bir şartname: yapılacaklar + kabul kriterleri'],
+		['Onay', 'Siz evet demeden hiçbir şey yazılmaz'],
+		['Uygulama', 'Bir dalda kod, her seferinde bir yapılacak'],
+		['PR', 'Kanıtlarıyla taslak çekme isteği'],
+		['Doğrulama', 'Yalıtılmış builder’da derleme + testler'],
+	] },
+	ar: { label: 'كيف يعمل', verdict: 'جاهز للمراجعة — تم التحقق من البناء', steps: [
+		['الطلب', 'بلغة عادية من CLI أو واجهة الإدارة'],
+		['التحليل', 'استكشاف للقراءة فقط مع Atlas'],
+		['الخطة', 'مواصفة: مهام ومعايير قبول'],
+		['الموافقة', 'لا يُكتب شيء قبل موافقتك'],
+		['التنفيذ', 'كود على فرع، خطوة بخطوة'],
+		['طلب الدمج', 'PR مسودة مع الأدلة'],
+		['التحقق', 'بناء واختبار في الـ builder'],
+	] },
+	'zh-cn': { label: '工作原理', verdict: '可供评审——构建已验证', steps: [
+		['请求', '用自然语言，通过 CLI 或 Admin UI 提出'],
+		['分析', '基于 Atlas 的只读探索'],
+		['计划', '一份规格：待办项 + 验收标准'],
+		['审批', '在你同意之前不写任何代码'],
+		['执行', '在分支上编码，一次一个待办项'],
+		['PR', '附带证据的草稿拉取请求'],
+		['验证', '在沙箱 builder 中构建 + 测试'],
+	] },
+	ko: { label: '작동 방식', verdict: '리뷰 준비 완료 — 빌드 검증됨', steps: [
+		['요청', 'CLI 또는 Admin UI에서 평범한 말로'],
+		['분석', 'Atlas 기반의 읽기 전용 탐색'],
+		['계획', '스펙: 할 일 + 수락 기준'],
+		['승인', '승인 전에는 아무것도 쓰지 않습니다'],
+		['실행', '브랜치에 코드, 할 일 하나씩'],
+		['PR', '근거가 담긴 초안 풀 리퀘스트'],
+		['검증', '샌드박스 빌더에서 빌드 + 테스트'],
+	] },
+	ja: { label: '仕組み', verdict: 'レビュー可能 — ビルド検証済み', steps: [
+		['リクエスト', 'CLI または Admin UI から普段の言葉で'],
+		['分析', 'Atlas に基づく読み取り専用の調査'],
+		['計画', '仕様：ToDo＋受け入れ基準'],
+		['承認', '承認するまで何も書き込みません'],
+		['実行', 'ブランチ上で ToDo を一つずつ実装'],
+		['PR', '根拠付きのドラフト PR'],
+		['検証', 'サンドボックスのビルダーでビルド＋テスト'],
+	] },
+};
+const c = copy[lang] ?? copy.en;
+const steps = c.steps.map(([title, body], i) => [icons[i], title, body]);
+const verdict = c.verdict;
+---
+<section class="sq-hiw" aria-label={c.label}>
+	<ol class="sq-rail">
+		{steps.map(([icon, title, body], i) => (
+			<li class="sq-step" style={`--i:${i}`}>
+				<span class="sq-node" aria-hidden="true">{icon}</span>
+				<span class="sq-title">{title}</span>
+				<span class="sq-body">{body}</span>
+			</li>
+		))}
+	</ol>
+	<p class="sq-verdict"><span aria-hidden="true">✅</span> <b>{verdict}</b></p>
+</section>
+
+<style>
+	.sq-hiw {
+		--n: 7;
+		--cycle: 8.4s;
+		margin: 1.5rem 0 0.5rem;
+		padding: 1.5rem 1.25rem 1rem;
+		border: 1px solid var(--sl-color-hairline);
+		border-radius: 16px;
+		background:
+			radial-gradient(1200px 200px at 50% -60px, color-mix(in srgb, var(--sl-color-accent) 18%, transparent), transparent),
+			var(--sl-color-gray-6);
+	}
+	.sq-rail {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+		gap: 0.5rem;
+		position: relative;
+	}
+	.sq-rail::before {
+		content: '';
+		position: absolute;
+		inset-inline: calc(100% / var(--n) / 2);
+		top: 22px;
+		height: 2px;
+		background: linear-gradient(90deg, var(--sl-color-hairline-light), var(--sl-color-accent), var(--sl-color-hairline-light));
+		background-size: 200% 100%;
+		animation: sq-flow var(--cycle) linear infinite;
+		opacity: 0.8;
+	}
+	:global([dir='rtl']) .sq-rail::before { animation-direction: reverse; }
+	.sq-step {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
+		gap: 0.3rem;
+		margin: 0 !important;
+	}
+	.sq-node {
+		width: 44px;
+		height: 44px;
+		display: grid;
+		place-items: center;
+		border-radius: 12px;
+		background: var(--sl-color-black);
+		border: 1px solid var(--sl-color-hairline-light);
+		font-size: 1.2rem;
+		z-index: 1;
+		animation: sq-pulse var(--cycle) var(--sq-ease) infinite;
+		animation-delay: calc(var(--i) * var(--cycle) / var(--n));
+	}
+	.sq-title {
+		font-family: var(--sq-display);
+		font-weight: 600;
+		font-size: 0.92rem;
+		color: var(--sl-color-white);
+	}
+	.sq-body {
+		font-size: 0.75rem;
+		line-height: 1.4;
+		color: var(--sl-color-gray-3);
+	}
+	.sq-verdict {
+		margin: 1.1rem auto 0 !important;
+		width: fit-content;
+		padding: 0.35rem 0.9rem;
+		border-radius: 999px;
+		font-size: 0.85rem;
+		border: 1px solid color-mix(in srgb, var(--sq-success) 45%, transparent);
+		background: color-mix(in srgb, var(--sq-success) 14%, transparent);
+		animation: sq-verdict var(--cycle) var(--sq-ease) infinite;
+	}
+	@keyframes sq-flow { from { background-position: 200% 0; } to { background-position: 0 0; } }
+	@keyframes sq-pulse {
+		0%, 100% { transform: scale(1); border-color: var(--sl-color-hairline-light); box-shadow: none; }
+		4% { transform: scale(1.08); border-color: var(--sl-color-accent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--sl-color-accent) 22%, transparent); }
+		14% { transform: scale(1); border-color: var(--sl-color-accent); box-shadow: none; }
+	}
+	@keyframes sq-verdict { 0%, 84% { opacity: 0.35; } 90%, 100% { opacity: 1; } }
+	@media (max-width: 50rem) {
+		.sq-rail { grid-template-columns: 1fr; gap: 0.75rem; }
+		.sq-rail::before { inset-inline: auto; inset-inline-start: 21px; top: 22px; bottom: 22px; width: 2px; height: auto; }
+		.sq-step { flex-direction: row; text-align: start; align-items: center; gap: 0.75rem; }
+		.sq-title { min-width: 5.5rem; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.sq-rail::before, .sq-node, .sq-verdict { animation: none; }
+		.sq-verdict { opacity: 1; }
+	}
+</style>

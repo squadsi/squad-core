@@ -1,0 +1,46 @@
+---
+title: 能力
+description: 每个模型能做什么，是根据列表检查的，而不是根据名称猜测的。
+---
+
+解析器从`services/agent/model_presets/models.json`读取模型能做什么：
+
+| 模型 | 工具 | JSON模式 | 视觉 | 上下文 | 最大输出 |
+|---|:-:|:-:|:-:|--:|--:|
+| `deepseek_direct/deepseek-v4-flash` | ✓ | ✓ | — | 1,000,000 | 384,000 |
+| `deepseek_direct/deepseek-v4-pro` | ✓ | ✓ | — | 1,000,000 | 384,000 |
+| `moonshot_direct/kimi-k2.7-code` | ✓ | ✓ | — | 262,144 | 128,000 |
+| `zhipu_direct/glm-5.1` | ✓ | ✓ | — | — | 128,000 |
+| `zhipu_direct/glm-4.5-air` | ✓ | ✓ | — | — | — |
+| `anthropic_api/claude-opus-5-5` | ✓ | — | ✓ | 1,000,000 | 128,000 |
+| `anthropic_api/claude-sonnet-5-5` | ✓ | — | ✓ | 1,000,000 | 128,000 |
+| `anthropic_api/claude-haiku-5-5` | ✓ | — | ✓ | 1,000,000 | 128,000 |
+| `xai_direct/grok-4.5` | ✓ | ✓ | — | 500,000 | — |
+| `local_openai/qwen3-coder:30b` | ✓ | ✓ | — | — | 16,000 |
+| `local_openai/qwen3:8b` | ✓ | ✓ | — | — | 8,000 |
+
+`presets.json`中的每个层级都声明了其阶段**需要**什么：`reasoning`和`coding`需要`tools`，`vision`需要`vision`（可选地还有`min_context_tokens`）。
+
+## 规则
+
+- 如果某个阶段指向的模型在列表中**没有**所需的能力，就会以`ModelCapabilityMissing`失败，例如：*stage 'visual_review' (vision tier) needs vision, which model deepseek_direct/deepseek-v4-flash does not support … Pick a model that has it for this stage*（阶段需要视觉能力，但该模型不支持……请为此阶段选择具备该能力的模型）。
+- 设置`SQ_MODEL_FALLBACK=on`后，链会跳过不具备能力的模型继续尝试。
+- 输出上限来自`max_output_tokens`；不在列表中的模型会使用一个保守的默认值。
+- 两份列表中**都没有**的模型属于*未知*模型：默认允许使用并给出一次性警告；若设置`SQ_MODEL_CAPS_UNKNOWN=refuse`，则在需要某项能力的阶段上拒绝使用。
+
+## 描述你自己的模型
+
+对于Ollama、vLLM或代理，编写一个结构相同的JSON文件，并将`SQ_MODELS_FILE`指向它。它会覆盖合并到内置列表之上：
+
+```json
+{
+  "models": {
+    "ollama_local/qwen3-coder": {
+      "provider_id": "ollama_local", "model": "qwen3-coder",
+      "tools": true, "json_mode": true, "vision": false,
+      "context_tokens": 131072, "max_output_tokens": 8192,
+      "source": "my notes"
+    }
+  }
+}
+```
