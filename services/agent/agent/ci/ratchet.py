@@ -130,11 +130,14 @@ async def _inline_fix(cwd: str, fix_task: str, project_id: str, *, model_overrid
                 _monitor,
                 check_interval_seconds=15.0,
             )
-            charge_completion(
-                kwargs=_rat_kwargs,
-                resp=resp,
-                latency_ms=int((_t_rat.perf_counter() - _t0_rat) * 1000),
-            )
+            # pytest #14853 run 4: the explicit charge ran OUTSIDE the stage scope → the static-repair row had no stage
+            from cost import context as _cost_ctx_ch  # noqa: PLC0415
+            with _cost_ctx_ch.scope(stage=cost_stage or "preflight_ratchet"):
+                charge_completion(
+                    kwargs=_rat_kwargs,
+                    resp=resp,
+                    latency_ms=int((_t_rat.perf_counter() - _t0_rat) * 1000),
+                )
         except StalledError as _stall:
             # LLM hung — log and break; caller (run_ratchet) treats this
             # iteration as "agent made no changes" and moves to the next.
