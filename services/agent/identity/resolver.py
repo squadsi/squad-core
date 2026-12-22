@@ -459,7 +459,8 @@ def save_json(name: str, data: dict):
                 # a stale load_json("projects") copy written back must never re-create it (pytest #14853 runs 3/4:
                 # DELETE then «add project» 2 s later resurrected the deleted project with its old created_at — it
                 # was re-indexed, charged, and its repo cloned twice by the journey check).
-                print(f"[resolver] save_json(projects): not re-creating deleted project {pid}", flush=True)
+                from observability.logging import get_logger  # noqa: PLC0415
+                get_logger("squadcode.resolver").warning("resolver.deleted_project_not_recreated", project_id=pid)
             else:
                 db.create_project({"id": pid, **p})
     elif name == "memberships":
