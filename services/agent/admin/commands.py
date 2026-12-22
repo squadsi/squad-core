@@ -199,8 +199,7 @@ def add_project(pid: str, name: str, repos: dict, allowed_tools: list, requires_
     1. Saves to projects.json
     2. Creates project folder + base structure files
     """
-    projects = load_json("projects")
-    if pid in projects:
+    if db.get_project(pid):
         return f"❌ A project named *{name}* already exists"
     from entitlements import check as _ent_check  # Option B: codebase cap
     _d = _ent_check(tenant_id or "", "codebases", adding=len(repos or {}))
@@ -217,8 +216,11 @@ def add_project(pid: str, name: str, repos: dict, allowed_tools: list, requires_
     }
     if tenant_id:
         proj_data["tenant_id"] = tenant_id
-    projects[pid] = proj_data
-    save_json("projects", projects)
+    # Insert ONLY the new project: writing the whole (possibly stale, cached) projects dict back re-created a project
+    # deleted a moment earlier (pytest #14853 runs 3/4).
+    db.create_project(proj_data)
+    from identity.resolver import invalidate_cache  # noqa: PLC0415
+    invalidate_cache("load_json:projects")
 
     # domain_urls is TEXT[] — save separately (generic update wraps lists as JSONB)
     if domain_urls:

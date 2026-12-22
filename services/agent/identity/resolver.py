@@ -449,10 +449,17 @@ def save_json(name: str, data: dict):
             else:
                 db.create_workspace({"id": wid, **w})
     elif name == "projects":
+        from datetime import datetime as _dt  # noqa: PLC0415
         for pid, p in data.items():
             existing = db.get_project(pid)
             if existing:
                 db.update_project(pid, p)
+            elif isinstance((p or {}).get("created_at"), _dt):
+                # A row read from the database (its created_at is a datetime) that is gone now was DELETED meanwhile:
+                # a stale load_json("projects") copy written back must never re-create it (pytest #14853 runs 3/4:
+                # DELETE then «add project» 2 s later resurrected the deleted project with its old created_at — it
+                # was re-indexed, charged, and its repo cloned twice by the journey check).
+                print(f"[resolver] save_json(projects): not re-creating deleted project {pid}", flush=True)
             else:
                 db.create_project({"id": pid, **p})
     elif name == "memberships":
