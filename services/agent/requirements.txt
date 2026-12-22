@@ -41,7 +41,7 @@ langchain-openai==1.1.10
 
 # LangChain + LangGraph
 langchain==1.2.10
-langchain-core==1.2.16
+langchain-core==1.3.3
 langgraph==1.0.9
 langgraph-prebuilt==1.0.8
 
