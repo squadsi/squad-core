@@ -413,6 +413,8 @@ _RUN_ENV_ALLOWLIST = frozenset({
     "NUGET_PACKAGES", "DOTNET_CLI_HOME", "NPM_CONFIG_CACHE", "GOCACHE", "GOPATH",
     "CARGO_HOME", "RUSTUP_HOME", "GRADLE_USER_HOME", "MAVEN_USER_HOME", "JAVA_HOME",
     "PYTHONUNBUFFERED", "PYTHONDONTWRITEBYTECODE",
+    # uv (repos whose hooks / tests run through «uv run»): cache + managed Pythons in the cache volume
+    "UV_CACHE_DIR", "UV_PYTHON_INSTALL_DIR", "UV_NO_PROGRESS", "UV_LINK_MODE",
 })
 _RUN_ENV_PREFIXES = ("LC_", "DOTNET_")
 _SECRETISH_ENV_RE = re.compile(
@@ -516,6 +518,8 @@ def _run_identity(cwd: Optional[Path]) -> Optional[tuple[int, int, dict[str, str
             "NUGET_PACKAGES": str(home / ".caches/nuget"),
             "DOTNET_CLI_HOME": str(home / ".caches/dotnet"),
             "GOCACHE": str(home / ".caches/go-build"),
+            "UV_CACHE_DIR": str(home / ".caches/uv"),
+            "UV_PYTHON_INSTALL_DIR": str(home / ".caches/uv/python"),
         }
     return uid, gid, overrides
 

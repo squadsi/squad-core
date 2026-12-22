@@ -58,6 +58,11 @@ ENV DOTNET_CLI_TELEMETRY_OPTOUT=1
 ENV DOTNET_NOLOGO=1
 ENV DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
 
+# uv (Astral, pinned by version + digest): repos whose pre-commit hooks / tests run through «uv run»
+# (MCP python-sdk #156: «Executable `uv` not found» — the repo's own checks never ran). Same pin as scripts/deps/lock.sh.
+COPY --from=ghcr.io/astral-sh/uv:0.13.1@sha256:4a1f3666816dafadd20ceb71eac9a7d56d7ef30279f7d64048519ab901ada336 /uv /uvx /usr/local/bin/
+ENV UV_NO_PROGRESS=1 UV_LINK_MODE=copy
+
 # Go 1.22.5 (Go projects) — checksum-verified.
 ARG INSTALL_GO=1
 RUN if [ "$INSTALL_GO" = "1" ]; then curl -fsSL https://go.dev/dl/go1.22.5.linux-amd64.tar.gz -o /tmp/go.tgz \

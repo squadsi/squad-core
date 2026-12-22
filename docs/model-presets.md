@@ -14,7 +14,7 @@ A **preset** maps the three stage *tiers* to one model each:
 | light | yes | — | classification, dialogue/intent classification, summaries |
 | vision | no | images | screenshot review (only when a preset sets it) |
 
-## The four presets (`services/agent/model_presets/presets.json`)
+## The presets (`services/agent/model_presets/presets.json`)
 
 | Preset | reasoning | coding | light | Key(s) to set in `.env` |
 |---|---|---|---|---|
@@ -22,6 +22,16 @@ A **preset** maps the three stage *tiers* to one model each:
 | `best-quality` | Claude Opus 5.5 | Claude Sonnet 5.5 | Claude Haiku 5.5 | `ANTHROPIC_API_KEY` |
 | `all-chinese` | DeepSeek V4 Pro | Kimi K2.7 Code | GLM-4.5-Air | `DEEPSEEK_API_KEY`, `MOONSHOT_API_KEY`, `ZHIPU_API_KEY` |
 | `fully-local` | Qwen3-Coder 30B | Qwen3-Coder 30B | Qwen3 8B | none (Ollama / vLLM / LM Studio at `local_openai`) |
+| `deepseek-pro` | DeepSeek V4 Pro | DeepSeek V4 Pro | DeepSeek V4 Flash | `DEEPSEEK_API_KEY` |
+| `claude` | Claude Sonnet 5.6 | Claude Sonnet 5.6 | Claude Haiku 5.5 | `ANTHROPIC_API_KEY` |
+| `claude-plan-deepseek-code` | Claude Sonnet 5.6 | DeepSeek V4 Pro (static repair: Claude Sonnet 5.6) | DeepSeek V4 Flash | `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY` |
+| `claude-opus-plan` | Claude Sonnet 5.6 (planning, spec, repair: Claude Opus 5.6) | Claude Sonnet 5.6 | Claude Haiku 5.5 | `ANTHROPIC_API_KEY` |
+
+A preset may also carry `"stages": {stage: provider_id/model}` — per-stage overrides applied after the tier
+mapping (`claude-plan-deepseek-code`: the `static_repair` stage on Claude Sonnet 5.6; `claude-opus-plan`:
+`planning`, `spec_generation`, `static_repair` on Claude Opus 5.6). `requirements_check` (reasoning tier) checks the
+request's items against the plan and the diff; `static_repair` (coding tier) repairs new static-check errors, failing
+tests, missing requested items and a broken clean-environment import.
 
 Prices are public list prices with a date and source (`prices.json`);
 `models.json` records per-model capabilities (tools, JSON mode, vision, context,

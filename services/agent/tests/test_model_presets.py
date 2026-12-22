@@ -10,8 +10,9 @@ def test_shipped_preset_data_is_consistent():
     assert ms.validate_data() == []
 
 
-def test_the_four_presets_exist_and_cover_every_required_tier():
-    assert set(ms.presets()) == {"cheapest", "best-quality", "all-chinese", "fully-local"}
+def test_the_presets_exist_and_cover_every_required_tier():
+    assert set(ms.presets()) == {"cheapest", "best-quality", "all-chinese", "fully-local", "deepseek-pro", "claude",
+                                 "claude-plan-deepseek-code", "claude-opus-plan"}
     req = [t for t, v in ms.tiers().items() if v.get("required")]
     for name, p in ms.presets().items():
         assert all(p["tiers"].get(t) for t in req), name

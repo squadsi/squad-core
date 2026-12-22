@@ -291,8 +291,8 @@ def test_detect_lists_the_repos_own_fixers(tmp_path):
     (tmp_path / ".pre-commit-config.yaml").write_text(
         "repos:\n- repo: x\n  hooks:\n  - id: ruff\n    args: [--fix]\n  - id: ruff-format\n  - id: mypy\n"
         "  - id: check-yaml\n")
-    assert sc.detect(str(tmp_path)) == [{"kind": "pre-commit", "all_files": ["mypy"], "fixers": ["ruff",
-                                                                                                "ruff-format"]}]
+    assert sc.detect(str(tmp_path)) == [{"kind": "pre-commit", "all_files": ["mypy"], "fixers": ["ruff", "ruff-format"],
+                                         "hooks": ["ruff", "ruff-format", "mypy", "check-yaml"]}]
     d = tmp_path / "b"
     d.mkdir()
     (d / "pyproject.toml").write_text("[tool.ruff]\nline-length = 100\n[tool.ruff.format]\nquote-style = 'double'\n")

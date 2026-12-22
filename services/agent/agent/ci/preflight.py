@@ -458,6 +458,16 @@ class PreflightResult:
     static_summary: str = ""
     static_tools: str = ""
     static_chat: str = ""          # «Static checks: round 1 6→2, round 2 2→0 ✅» (agent/ci/static_repair.py)
+    # the strict «ready» gate (MCP python-sdk #156, pytest #14853 run 5): the repo's own tests vs the base, the request's
+    # items vs the diff, a clean-environment install + import — each green | red | not_run | none | off
+    tests_summary: str = ""
+    tests_new: list = field(default_factory=list)
+    requirements: str = "none"
+    requirements_summary: str = ""
+    requirements_missing: list = field(default_factory=list)
+    pkg_import: str = "none"
+    pkg_import_summary: str = ""
+    gate_lines: list = field(default_factory=list)   # one «✅ / ❌ / ⚠️ check: what» line per check, for the verdict
 
 
 def _sib_guard(cwd: str, fixed: list) -> list:
@@ -960,6 +970,106 @@ async def _static_checks(cwd: str, *, build_cmd: str, base_branch: str, project_
         return {"static": sc.NOT_RUN, "why": f"internal error ({type(e).__name__})", "tools": ""}
 
 
+def gate_line(name: str, status: str, text: str) -> str:
+    """PURE. One verdict line: ✅ ran and passed · ❌ ran and failed · ⚠️ could not run (never a pass)."""
+    mark = {"green": "✅", "clean": "✅", "red": "❌", "not_run": "⚠️", "unavailable": "⚠️"}.get(str(status or ""), "")
+    if not mark:
+        return ""
+    body = str(text or "").strip()
+    return f"{mark} {body}" if body else f"{mark} {name}: {status}"
+
+
+async def _ready_gates(cwd: str, *, base_branch: str, project_id: str, spec_id: str, tenant_id: str,
+                       build_cmd: str, on_status) -> dict:
+    """The strict «ready» gate after a green build: the repo's own static checks (+ repair), its own test suite vs the
+    base (+ repair), the request's items vs the diff (+ repair), a clean-environment install + import for a Python
+    library (+ repair). A repair that changed files re-runs the checks before it so nothing is reported from a stale
+    head. → {static: <static_checks.run dict>, tests: <repo_tests.run>, requirements: <requirements_coverage.run>,
+    import: <pkg_import.run>, iterations, files_changed, lines}. Never raises."""
+    import asyncio  # noqa: PLC0415
+
+    from agent.ci import gate_repair as gr  # noqa: PLC0415
+    from agent.ci import pkg_import as pi  # noqa: PLC0415
+    from agent.ci import repo_tests as rt  # noqa: PLC0415
+    from agent.ci import static_checks as sc  # noqa: PLC0415
+    from observability.logging import get_logger  # noqa: PLC0415
+    from v2 import requirements_coverage as rc  # noqa: PLC0415
+    _gate_log = get_logger("squadcode.preflight")
+    out: dict = {"static": {"static": "none", "tools": ""}, "tests": {"tests": "none"}, "requirements":
+                 {"requirements": "none"}, "import": {"import": "none"}, "iterations": 0, "files_changed": [],
+                 "lines": []}
+
+    def _within_cap() -> bool:
+        if not spec_id:
+            return True
+        from cost.meter import cap_status  # noqa: PLC0415
+        return bool(cap_status(spec_id=spec_id, tenant_id=tenant_id).get("within_cap", True))
+
+    def _touch(files) -> None:
+        for f in files or []:
+            if f not in out["files_changed"]:
+                out["files_changed"].append(f)
+
+    request = ""
+    try:
+        from v2.spec import get_spec  # noqa: PLC0415
+        request = rc.request_text(str((await asyncio.to_thread(get_spec, spec_id) or {}).get("user_message") or ""))
+    except Exception as e:  # noqa: BLE001
+        _gate_log.warning("preflight.request_text_unavailable", error=type(e).__name__)
+    base_sha = await asyncio.to_thread(sc.merge_base, cwd, base_branch)
+
+    def _fixer(kind: str):
+        async def fx(*, problems=None, new=None, failures=None, details=None, recheck=None):
+            items = list(problems or new or [k for k, _e in (failures or [])])
+            det = dict(details or {k: e for k, e in (failures or [])})
+            return await gr.repair_loop(cwd=cwd, base_sha=base_sha, kind=kind, problems=items, details=det,
+                                        check=recheck, budget_ok=_within_cap, on_status=on_status,
+                                        original_task=request, project_id=project_id)
+        return fx
+
+    # 1. static checks (own repair loop, agent/ci/static_repair.py)
+    out["static"] = await _static_checks(cwd, build_cmd=build_cmd, base_branch=base_branch, project_id=project_id,
+                                         original_task=request or "the requested change", max_iterations=3,
+                                         on_status=on_status, spec_id=spec_id, tenant_id=tenant_id)
+    _touch(out["static"].get("files_changed"))
+    out["iterations"] += int(out["static"].get("iterations") or 0)
+    # 2. the repo's own test suite vs the base commit
+    out["tests"] = await rt.run(cwd, base_branch=base_branch, fixer=_fixer("tests"))
+    _touch(out["tests"].get("files_changed"))
+    out["iterations"] += len(out["tests"].get("rounds") or [])
+    # 3. the request's items vs the diff
+    gates = {"tests": out["tests"].get("tests"), "static": out["static"].get("static")}
+    out["requirements"] = await rc.run(cwd, spec_id=spec_id, base_sha=base_sha, gates=gates,
+                                       fixer=_fixer("requirements"))
+    _touch(out["requirements"].get("files_changed"))
+    out["iterations"] += len(out["requirements"].get("rounds") or [])
+    if out["requirements"].get("files_changed"):        # the items repair edited code: the checks again, no repair
+        out["static"] = {**await sc.run(cwd, base_branch=base_branch), "rounds": out["static"].get("rounds") or []}
+        out["tests"] = {**await rt.run(cwd, base_branch=base_branch), "rounds": out["tests"].get("rounds") or []}
+        out["tests"]["summary"] = rt.summary(out["tests"])
+    # 4. a Python library imports in a clean environment with only its declared dependencies
+    out["import"] = await pi.run(cwd, base_branch=base_branch, fixer=_fixer("import"))
+    _touch(out["import"].get("files_changed"))
+    out["iterations"] += len(out["import"].get("rounds") or [])
+    if out["import"].get("files_changed"):
+        out["static"] = {**await sc.run(cwd, base_branch=base_branch), "rounds": out["static"].get("rounds") or []}
+    st = out["static"]
+    out["lines"] = [x for x in (
+        gate_line("static checks", str(st.get("static") or ""), sc.summary(st)),
+        gate_line("repo tests", str(out["tests"].get("tests") or ""), str(out["tests"].get("summary") or "")),
+        gate_line("requested items", str(out["requirements"].get("requirements") or ""),
+                  str(out["requirements"].get("summary") or "")),
+        gate_line("clean-environment import", str(out["import"].get("import") or ""),
+                  str(out["import"].get("summary") or ""))) if x]
+    if on_status:
+        for ln in out["lines"]:
+            try:
+                await on_status(ln)
+            except Exception as e:  # noqa: BLE001
+                _gate_log.debug("preflight.gate_status_failed", error=type(e).__name__)
+    return out
+
+
 async def run_preflight(
     cwd: str,
     project: dict,
@@ -1008,28 +1118,32 @@ async def run_preflight(
                 missing_tool=missing_tool,
             )
 
-        _t = {"tests": "not_run", "command": "", "error": ""}
-        if todo_idx is None and spec_id:          # the finalize / layer build only
-            from agent.ci import selftest  # noqa: PLC0415
-            _t = await selftest.run(cwd, base=base_branch)
-            if on_status and _t["tests"] in ("red", "unavailable"):
-                await on_status(f"Tests ({_t['command']}): {_t['tests']}")
-        _s: dict = {"static": "none", "tools": ""}
-        if todo_idx is None and spec_id and _t["tests"] != "red":
-            _s = await _static_checks(cwd, build_cmd=build_cmd, base_branch=base_branch, project_id=project_id,
-                                      original_task=original_task, max_iterations=max_iterations,
-                                      on_status=on_status, spec_id=spec_id, tenant_id=tenant_id)
-            for f in _s.get("files_changed") or []:
+        if todo_idx is None and spec_id:          # the finalize / layer build: the strict «ready» gate
+            g = await _ready_gates(cwd, base_branch=base_branch, project_id=project_id, spec_id=spec_id,
+                                   tenant_id=tenant_id, build_cmd=build_cmd, on_status=on_status)
+            for f in g["files_changed"]:
                 if f not in touched:
                     touched.append(f)
-            iters += int(_s.get("iterations") or 0)
-        from agent.ci import static_checks as _sc  # noqa: PLC0415
-        return PreflightResult(
-            green=True, iterations=iters, files_changed=touched,
-            tests=_t["tests"], test_error=_t["error"], test_command=_t["command"],
-            static=str(_s.get("static") or "none"), static_summary=_sc.summary(_s),
-            static_tools=str(_s.get("tools") or ""), static_chat=_sc.chat_line(_s),
-        )
+            iters += int(g.get("iterations") or 0)
+            from agent.ci import static_checks as _sc  # noqa: PLC0415
+            _s, _rt, _rq, _im = g["static"], g["tests"], g["requirements"], g["import"]
+            tv = str(_rt.get("tests") or "none")
+            return PreflightResult(
+                green=True, iterations=iters, files_changed=touched,
+                tests={"not_run": "unavailable", "off": "unavailable"}.get(tv, tv),
+                test_error=str(_rt.get("why") or "")[:400] or "\n".join(
+                    f"{i}: {str(d)[-300:]}" for i, d in list((_rt.get("details") or {}).items())[:4])[:2000],
+                test_command=str(_rt.get("command") or ""),
+                tests_summary=str(_rt.get("summary") or ""), tests_new=list(_rt.get("new") or [])[:40],
+                static=str(_s.get("static") or "none"), static_summary=_sc.summary(_s),
+                static_tools=str(_s.get("tools") or ""), static_chat=_sc.chat_line(_s),
+                requirements=str(_rq.get("requirements") or "none"),
+                requirements_summary=str(_rq.get("summary") or ""),
+                requirements_missing=[str(m.get("text") or "")[:200] for m in _rq.get("missing") or []][:20],
+                pkg_import=str(_im.get("import") or "none"), pkg_import_summary=str(_im.get("summary") or ""),
+                gate_lines=list(g.get("lines") or []),
+            )
+        return PreflightResult(green=True, iterations=iters, files_changed=touched)
     except Exception as _exc:
         # Preflight's own bug shouldn't crash the executor. Report as a
         # red preflight with the error — caller (option A) pushes

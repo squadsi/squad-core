@@ -181,6 +181,9 @@ def repair_model() -> tuple:
     try:
         from claude_runner import _provider_creds_present  # noqa: PLC0415
         from v2.stage_models import get_stage_models  # noqa: PLC0415
+        own = [(m, p) for m, p in (get_stage_models("static_repair") or []) if _provider_creds_present(p)]
+        if own and not os.getenv("SQ_STATIC_REPAIR_MODEL", "").strip():   # the stage's own model (a preset override)
+            return own[0][0], own[0][1], "the static_repair stage model"
         chains = {s: list(get_stage_models(s) or []) for s in CODING_STAGES}
         return pick_model(chains, os.getenv("SQ_STATIC_REPAIR_MODEL", "").strip(), creds=_provider_creds_present,
                           tools_ok=_tools_ok)

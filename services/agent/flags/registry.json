@@ -584,6 +584,13 @@
   "description": "Seconds an automatic fix attempt for a failing CI run is considered in progress before another can start (default 3600, minimum 600); raise if autofix runs take longer than an hour.",
   "type": "int"
  },
+ "SQ_CLEAN_IMPORT": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "Whether the finalize build installs a Python library from the PR head into a fresh environment with only its declared dependencies and imports its public modules + runs a smoke test, compared with the base commit (default on); a new failure means not ready.",
+  "type": "str"
+ },
  "SQ_CLONE_FAILURE_CACHE_DISABLED": {
   "area": "execution",
   "category": "internal",
@@ -1234,6 +1241,13 @@
   "category": "internal",
   "default": null,
   "description": "Global override for validation gates: set to shadow to make every gate log-only instead of blocking (default empty: per-gate settings apply); a panic switch.",
+  "type": "str"
+ },
+ "SQ_GATE_REPAIR_ROUNDS": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "How many model rounds the gate repair may spend on new test failures, missing requested items or a broken clean-environment import (default 2, 0 = none, max 5); it uses the static_repair stage model, reverts rounds that undo the requested change or do not reduce the problems.",
   "type": "str"
  },
  "SQ_GITHUB_INSTALL_STATE_SECRET": {
@@ -2334,6 +2348,27 @@
   "description": "Number of consecutive unverified or failed attempts on the same request after which a silent runtime diagnosis is forced before trying again (count, default 2, minimum 1).",
   "type": "str"
  },
+ "SQ_REPO_TESTS": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "Whether the finalize build runs the repository's OWN test suite in the builder sandbox (pytest with a per-test time limit, or the repo's test commands), compares every failure with the base commit so only new failures count, and sends new failures through the gate repair before the verdict (default on); off = the tests are not run and the verdict can never say ready.",
+  "type": "str"
+ },
+ "SQ_REPO_TESTS_PER_TEST_S": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "Per-test time limit in seconds when Squad runs the repository's pytest suite (default 120, minimum 10); a test still running after it fails as a hang.",
+  "type": "str"
+ },
+ "SQ_REPO_TESTS_TIMEOUT_S": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "Time budget in seconds for one run of the repository's own test suite incl. setting up its test environment (default 2400, minimum 300); a run that does not finish reports the running test as a hang (a failure).",
+  "type": "str"
+ },
  "SQ_REPO_TEST_CONVENTIONS": {
   "area": "planning",
   "category": "internal",
@@ -2347,6 +2382,13 @@
   "default": "2",
   "description": "Maximum repair attempts when the bug-reproduction check shows the fix did not work (count, default 2, range 1-3).",
   "type": "int"
+ },
+ "SQ_REQUIREMENTS_CHECK": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "Whether the request's explicit items are extracted into a checklist at plan time, re-checked against every plan revision (a dropped item is put back) and verified against the diff with evidence lines before the verdict (default on); missing items go through the gate repair, else the verdict says ready except the missing items.",
+  "type": "str"
  },
  "SQ_REQUIREMENT_LEDGER_DAYS": {
   "area": "planning",
