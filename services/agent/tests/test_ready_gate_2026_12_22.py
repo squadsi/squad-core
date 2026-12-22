@@ -187,6 +187,21 @@ def test_detect_pytest_plans(tmp_path):
         "pytest", "command")
 
 
+def test_a_tagless_checkout_of_a_vcs_versioned_project_gets_a_release_version(tmp_path):
+    """Comparison run C1: pytest installed as 0.1.devN from a tagless clone; its own minversion refused to start."""
+    _git(tmp_path, "init", "-q", "-b", "main")
+    (tmp_path / "pyproject.toml").write_text('[build-system]\nrequires = ["setuptools", "setuptools-scm"]\n')
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-qm", "x")
+    assert rtr.scm_env(str(tmp_path)) == {"SETUPTOOLS_SCM_PRETEND_VERSION": "9999.0.0",
+                                          "PDM_BUILD_SCM_VERSION": "9999.0.0"}
+    _git(tmp_path, "tag", "v8.0.0")
+    assert rtr.scm_env(str(tmp_path)) == {}                    # a real tag: the real version
+    (tmp_path / "pyproject.toml").write_text('[project]\nversion = "1.0"\n')
+    _git(tmp_path, "tag", "-d", "v8.0.0")
+    assert rtr.scm_env(str(tmp_path)) == {}                    # a static version: nothing to pretend
+
+
 def test_the_guard_plugin_turns_a_hang_into_a_failure_for_real(tmp_path, monkeypatch):
     """A real pytest run through the runner: a passing test, a failing one and one that never returns."""
     (tmp_path / "tests").mkdir()
