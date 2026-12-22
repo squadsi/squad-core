@@ -70,12 +70,8 @@ def test_low_quality_specs_not_in_outbox(monkeypatch):
         sent.append(payload)
 
     monkeypatch.setattr(ops_notify, "_send_ops", fake)
-    monkeypatch.delenv("SQ_OPS_LOW_QUALITY_SPECS", raising=False)
     asyncio.run(ops_notify.notify_low_quality_specs([{"spec_id": "spec_1"}]))
     assert sent == []
-    monkeypatch.setenv("SQ_OPS_LOW_QUALITY_SPECS", "on")
-    asyncio.run(ops_notify.notify_low_quality_specs([{"spec_id": "spec_1"}]))
-    assert len(sent) == 1
 
 
 def test_inline_fix_charge_carries_cost_stage():

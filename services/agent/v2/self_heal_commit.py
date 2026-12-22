@@ -78,7 +78,8 @@ def _static_files(ws: str) -> set:
     try:
         with open(os.path.join(ws, ".git", STATIC_MARK), encoding="utf-8") as fh:
             return {ln.strip() for ln in fh if ln.strip()}
-    except OSError:
+    except OSError as e:          # no marker: the static-check repair changed nothing here
+        _log.debug("self_heal_commit.no_static_mark", error=type(e).__name__)
         return set()
 
 
@@ -116,8 +117,8 @@ def commit(ws: str, tenant_id: str = "") -> str:
             return ""
         try:
             os.remove(os.path.join(ws, ".git", STATIC_MARK))
-        except OSError:
-            pass
+        except OSError as e:
+            _log.debug("self_heal_commit.mark_not_removed", error=type(e).__name__)
         sha = (_git(ws, "rev-parse", "HEAD").stdout or "").strip()
         _log.info("self_heal_commit.committed", sha=sha[:12], files=len(files))
         return sha

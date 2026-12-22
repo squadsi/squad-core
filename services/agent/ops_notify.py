@@ -87,13 +87,10 @@ async def notify_sisa_daily(text: str, *, day: str = "") -> Optional[dict]:
 
 async def notify_low_quality_specs(low_rated: list) -> None:
     """Internal review signal: logged, never put in the outbox (pytest #14853 run 4: «[low_quality_specs] …» showed up
-    in the chat outbox with no recipient). SQ_OPS_LOW_QUALITY_SPECS=on sends it to the ops recipient again."""
+    in the chat outbox with no recipient)."""
+    from observability.logging import get_logger  # noqa: PLC0415
     ids = ", ".join(str((x or {}).get("spec_id") or (x or {}).get("id") or "?")[:12] for x in (low_rated or [])[:10])
-    reason = f"{len(low_rated or [])} low-rated specs: {ids}"
-    if os.getenv("SQ_OPS_LOW_QUALITY_SPECS", "off").strip().lower() in ("1", "on", "true", "yes"):
-        await _send_ops(OpsEvent(event_type="low_quality_specs", reason=reason))
-        return
-    print(f"[ops] low_quality_specs {reason}", flush=True)
+    get_logger("squadcode.ops_notify").info("ops.low_quality_specs", count=len(low_rated or []), specs=ids)
 
 
 async def notify_spec_finished(spec_id: str, results: list[dict]) -> None:
