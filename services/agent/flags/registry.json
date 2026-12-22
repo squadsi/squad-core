@@ -2642,6 +2642,20 @@
   "description": "Time budget in seconds for one run of the repository's own static checks in the builder (default 1200, minimum 120); a run that does not finish is reported as not run, never as passed.",
   "type": "str"
  },
+ "SQ_STATIC_REPAIR_MODEL": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "The model the static-check repair rounds use (a configured stage model, e.g. deepseek-v4-pro); unset = the strongest configured coding model (the priciest tool-capable model of the coding / reasoning stages).",
+  "type": "str"
+ },
+ "SQ_STATIC_REPAIR_ROUNDS": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "How many model rounds the static-check repair may spend on the new errors the repository's own checks report (default 3, 0 = none, max 8). The repo's own auto-fixers run first; a round that does not lower the error count is reverted, and the loop stops early when clean or when a round leaves the same errors.",
+  "type": "str"
+ },
  "SQ_STEP_POST_HOLD_MAX_S": {
   "area": "chat",
   "category": "internal",

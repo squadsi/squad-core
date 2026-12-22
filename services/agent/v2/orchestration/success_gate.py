@@ -687,7 +687,8 @@ def record_build(spec_ref: Any, project_id: str, verdict: str,
             if str(getattr(pf, "static", "") or "none") not in ("none", ""):   # agent/ci/static_checks.py
                 rec.update(static=str(getattr(pf, "static", ""))[:12],
                            static_summary=str(getattr(pf, "static_summary", "") or "")[:400],
-                           static_tools=str(getattr(pf, "static_tools", "") or "")[:120])
+                           static_tools=str(getattr(pf, "static_tools", "") or "")[:120],
+                           static_chat=str(getattr(pf, "static_chat", "") or "")[:200])
         if isinstance(offload, dict) and offload.get("status"):   # integrations/build_offload.py
             rec.update(offload=str(offload["status"])[:12], offload_cap=int(offload.get("cap") or 0))
         update_spec(sid, analysis={f"{BUILD_PREFIX}{project_id}": rec})

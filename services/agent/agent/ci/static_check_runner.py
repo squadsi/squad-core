@@ -4,6 +4,7 @@ Copied by agent/ci/static_checks.py next to the workspace and run by the builder
 
     python3 static_check_runner.py record  --plan PLAN.json --out STATE.json      (on the base checkout)
     python3 static_check_runner.py compare --plan PLAN.json --baseline STATE.json (on the PR head)
+    python3 static_check_runner.py autofix --plan PLAN.json --files a.py,b.py     (the repo's own fixers, on the head)
 
 PLAN = {"checks": [{"kind": "pre-commit", "all_files": ["mypy"]} | {"kind": "ruff"|"mypy"|"flake8"} |
         {"kind": "npm", "script": "lint"}], "files": [...changed paths...], "timeout": 900}
@@ -12,7 +13,9 @@ record  writes {not_run, errors: {key: count}, examples: {key: [line]}} (exit 0;
 compare runs the same checks, subtracts the baseline counts and prints ONLY the errors the change added, one
 "path:line:col: message" line each (the build self-heal parses that shape): exit 1 = new errors, 0 = clean,
 3 = could not run ("SQUAD_STATIC_NOT_RUN: why" — never reported as green). Output stays under ~1.9 kB (the builder
-keeps the last 2 kB). Tools are installed once into a venv in the builder cache ($HOME/.caches/sq-static);
+keeps the last 2 kB); the full list of new error lines is also written to new.json beside the baseline (the static-check
+repair reads it — agent/ci/static_repair.py). autofix runs only the repo's OWN auto-fixers the plan lists (pre-commit
+fixer hooks such as ruff --fix / ruff-format, or ruff check --fix with safe fixes only) on the given files. Tools are installed once into a venv in the builder cache ($HOME/.caches/sq-static);
 pre-commit hook environments live in $HOME/.caches/pre-commit, so later runs are offline and fast.
 """
 from __future__ import annotations
@@ -244,6 +247,38 @@ def render(new: list, base_total: int, limit: int = 1800) -> str:
     return "\n".join(lines)
 
 
+def autofix(plan: dict, files: list, cwd: str) -> list:
+    """The repo's own auto-fixers on files (never a formatter the repo does not configure). → the fixers that ran."""
+    deadline = time.time() + float(plan.get("timeout") or 900)
+    files = [f for f in files if f and os.path.exists(os.path.join(cwd, f))]
+    ran: list = []
+    if not files:
+        return ran
+    for check in plan.get("checks") or []:
+        fixers = [str(h) for h in check.get("fixers") or [] if str(h).strip()]
+        if not fixers:
+            continue
+        if check.get("kind") == "pre-commit":
+            ensure_tools(["pre-commit"], deadline)
+            env = {"PRE_COMMIT_HOME": os.path.join(_CACHE, "pre-commit"), "PRE_COMMIT_COLOR": "never", "NO_COLOR": "1"}
+            for hook in fixers:
+                _run([_venv_bin("pre-commit"), "run", "--color", "never", hook, "--files", *files], cwd,
+                     deadline - time.time(), env)
+                ran.append(hook)
+        elif check.get("kind") == "ruff":
+            py = [f for f in files if f.endswith(_PY)]
+            if not py:
+                continue
+            ensure_tools(["ruff"], deadline)
+            _run([_venv_bin("ruff"), "check", "--fix", "--exit-zero", "--output-format=concise", *py], cwd,
+                 deadline - time.time(), {"NO_COLOR": "1"})       # safe fixes only (no --unsafe-fixes)
+            ran.append("ruff --fix")
+            if check.get("format"):
+                _run([_venv_bin("ruff"), "format", *py], cwd, deadline - time.time(), {"NO_COLOR": "1"})
+                ran.append("ruff format")
+    return ran
+
+
 def main(argv: list) -> int:
     mode = argv[1] if len(argv) > 1 else ""
     args = dict(zip(argv[2::2], argv[3::2]))
@@ -254,6 +289,15 @@ def main(argv: list) -> int:
         log(f"no plan: {type(ex).__name__}")
         say(f"SQUAD_STATIC_NOT_RUN: no plan ({type(ex).__name__})")
         return NOT_RUN
+    if mode == "autofix":
+        try:
+            ran = autofix(plan, [f for f in str(args.get("--files") or "").split(",") if f], os.getcwd())
+        except NotRun as ex:
+            log(f"autofix not run: {ex}")
+            say(f"SQUAD_STATIC_NOT_RUN: autofix: {ex}")
+            return NOT_RUN
+        say("SQUAD_STATIC_AUTOFIX: " + (", ".join(ran) or "none"))
+        return CLEAN
     try:
         state = collect(plan, os.getcwd())
     except NotRun as ex:
@@ -277,6 +321,12 @@ def main(argv: list) -> int:
         return NOT_RUN
     new = new_errors(state, base)
     base_total = sum((base.get("errors") or {}).values())
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(args["--baseline"])), "new.json"), "w",
+                  encoding="utf-8") as f:
+            json.dump({"new": new[:300], "base_total": base_total}, f)
+    except OSError as ex:
+        log(f"new.json not written: {type(ex).__name__}")
     if not new:
         say(f"SQUAD_STATIC: clean — no new errors (pre-existing on the base: {base_total})")
         return CLEAN

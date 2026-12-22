@@ -223,7 +223,8 @@ def _ar(text: str) -> bool:
 
 def criterion(ctx: dict, lang_text: str = "") -> str:
     """PURE. The extra acceptance criterion: the scenario the requester reported works end to end."""
-    c = re.sub(r"\s+", " ", str(ctx.get("complaint") or "")).strip()
+    from v2.owner_words import strip_internal  # noqa: PLC0415 — never Squad's own prompt text (pytest #14853 run 3)
+    c = re.sub(r"\s+", " ", strip_internal(str(ctx.get("complaint") or ""))).strip()
     c = c if len(c) <= 220 else c[:220].rsplit(" ", 1)[0] + "…"
     if _ar(lang_text or c):
         return f"السيناريو الذي أبلغ عنه صاحب الطلب يعمل من البداية إلى النهاية دون خطأ: «{c}»"
@@ -387,6 +388,8 @@ def on_persist(*, session_id: str, tenant_id: str, phone: str, user_message: str
     try:
         if not on(tenant_id) or not user_message:
             return analysis, acceptance_criteria
+        from v2.owner_words import request_of  # noqa: PLC0415
+        user_message = request_of(user_message)      # a revised plan: the request, not the revise prompt
         pids = sorted({p for t in todos or [] if isinstance(t, dict) for p in (t.get("project_ids") or []) if p})
         ctx = find(text=user_message, tenant_id=tenant_id, phone=phone, session_id=session_id,
                    project_ids=pids or None, thread_parent_session=_thread_parent(session_id))

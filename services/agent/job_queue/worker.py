@@ -442,7 +442,9 @@ async def run_indexing(ctx, project_id: str, project_dict: dict, admins: list[st
 
         # Notify admins
         msg = f"✅ *{project_dict.get('name', project_id)} indexing complete!*\n📂 {total_files} files indexed"
-        for phone in admins:
+        from job_queue.index_notice import claim as _claim_notice  # noqa: PLC0415 — once per result, not per re-index
+        _notify = await loop.run_in_executor(None, _claim_notice, project_id, total_files, bool(force_full))
+        for phone in admins if _notify else []:
             try:
                 await wa_send(phone, msg)
             except Exception:

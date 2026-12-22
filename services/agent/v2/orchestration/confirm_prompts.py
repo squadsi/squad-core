@@ -33,8 +33,10 @@ def _points(points) -> tuple[str, str]:
     return ", ".join(p), "، ".join(p)
 
 
-def spec_prompt(lang: str, *, action: str, scope: str, points, feedback: str = "") -> str:
-    """Prompt for the spec gate (_open_confirmation_window)."""
+def spec_prompt(lang: str, *, action: str, scope: str, points, feedback: str = "", explicit: bool = False) -> str:
+    """Prompt for the spec gate (_open_confirmation_window). explicit = the owner asked for the revision (📝 /
+    keyword) WITH a note: feedback_window fires it after the short debounce, so the card says so (pytest #14853
+    run 3: «Nothing changes until you confirm» — and the revision started 7 s later, before the ✅)."""
     en_pts, ar_pts = _points(points)
     whole = scope == "all"
     note = (feedback or "").strip()
@@ -44,6 +46,12 @@ def spec_prompt(lang: str, *, action: str, scope: str, points, feedback: str = "
             return (f"*خلّينا نعدّل {label}.*\n"
                     "اكتب شو بدك تغيّر، وبعدين ابعت ✅ لتطبيقه.\n"
                     "_(ما رح يتغيّر شي قبل ما تأكّد. ابعت ❌ للإلغاء.)_")
+        if action == "revise" and explicit:
+            where = "" if whole else f" ({label})"
+            return (f"*تمام — رح عدّل الخطة{where}:*\n"
+                    f"_“{note}”_\n"
+                    "ببلّش خلال ثواني — إذا عندك تفاصيل إضافية اكتبها هلّق، ابعت ✅ لنبلّش فوراً، أو ❌ لتبقى الأمور "
+                    "كما هي.")
         if action == "revise":
             where = "" if whole else f" ({label})"
             return (f"*تمام — رح عدّل الخطة{where}:*\n"
@@ -60,6 +68,12 @@ def spec_prompt(lang: str, *, action: str, scope: str, points, feedback: str = "
         return (f"*Let's update {label}.*\n"
                 "Tell me what you'd like to change, then send ✅ to apply it.\n"
                 "_(Nothing changes until you confirm. Send ❌ to cancel.)_")
+    if action == "revise" and explicit:
+        where = "" if whole else f" ({label})"
+        return (f"*Got it — I'll revise the plan{where}:*\n"
+                f"_“{note}”_\n"
+                "I'll start in a few seconds — add more detail now, send ✅ to start right away, or ❌ to keep things "
+                "as they are.")
     if action == "revise":
         where = "" if whole else f" ({label})"
         return (f"*Got it — I'll revise the plan{where}:*\n"

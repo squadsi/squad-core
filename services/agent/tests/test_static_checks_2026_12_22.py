@@ -96,12 +96,13 @@ def test_detect_precommit_with_mypy_hook(tmp_path):
     (tmp_path / ".pre-commit-config.yaml").write_text(
         "repos:\n-   repo: https://github.com/pre-commit/mirrors-mypy\n    rev: v1.13.0\n    hooks:\n"
         "    -   id: mypy\n        files: ^(src/|testing/)\n")
-    assert sc.detect(str(tmp_path)) == [{"kind": "pre-commit", "all_files": ["mypy"]}]
+    assert sc.detect(str(tmp_path)) == [{"kind": "pre-commit", "all_files": ["mypy"], "fixers": []}]
 
 
 def test_detect_fallback_tools_and_npm(tmp_path):
     (tmp_path / "pyproject.toml").write_text("[tool.ruff]\nline-length = 100\n\n[tool.mypy]\nfiles = ['src']\n")
-    assert sc.detect(str(tmp_path)) == [{"kind": "ruff"}, {"kind": "mypy", "configured_files": True}]
+    assert sc.detect(str(tmp_path)) == [{"kind": "ruff", "fixers": ["ruff"], "format": False},
+                                        {"kind": "mypy", "configured_files": True}]
     js = tmp_path / "js"
     js.mkdir()
     (js / "package.json").write_text(json.dumps({"scripts": {"lint": "eslint .", "typecheck": "tsc --noEmit"}}))

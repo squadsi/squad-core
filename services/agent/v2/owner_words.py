@@ -54,8 +54,57 @@ _TAIL_REMINDER = (
     "feedback does not mention\" never keeps something the correction rejects.")
 
 
+_SEE_TOP = "(OWNER CORRECTION: see the very top of this prompt — it wins.)"
+_ORIG_RX = re.compile(r"ORIGINAL REQUEST \(context[^)]*\):\n?")
+_ORIG_STOPS = ("\n\nRevise ONLY this todo:", "CURRENT DRAFT SPEC —", _TAIL_REMINDER)
+
+
 def enabled() -> bool:
     return True
+
+
+def _drop_head(t: str) -> str:
+    """The CORRECTION_HEAD (or a cut-off prefix of it, ≥ 24 chars) removed wherever it starts."""
+    start = t.find(CORRECTION_HEAD[:24])
+    while start != -1:
+        n = 0
+        while n < len(CORRECTION_HEAD) and start + n < len(t) and t[start + n] == CORRECTION_HEAD[n]:
+            n += 1
+        t = t[:start] + t[start + n:]
+        start = t.find(CORRECTION_HEAD[:24])
+    return t
+
+
+def strip_internal(text: str) -> str:
+    """PURE. User-visible text without Squad's internal prompt directives: the «OWNER CORRECTION — highest
+    priority …» head (whole or cut off), the reminder, the OWNER_WORDS / STANDING_REQUIREMENTS markers and the
+    «ORIGINAL REQUEST (context …):» label (pytest #14853 run 3: the head leaked into a PR's acceptance list)."""
+    src = str(text or "")
+    t = _drop_head(src)
+    for s in (_TAIL_REMINDER, _SEE_TOP, OPEN, CLOSE, REQ_OPEN, REQ_CLOSE):
+        t = t.replace(s, " ")
+    t = _ORIG_RX.sub(" ", t)
+    if t == src:
+        return src
+    t = re.sub(r"[ \t]{2,}", " ", t)
+    return re.sub(r"\s*\n\s*\n\s*", "\n\n", t).strip(" \t\n,.;:—-")
+
+
+def request_of(text: str) -> str:
+    """PURE. The requester's own request inside a (possibly nested) revise prompt — revise_prompt /
+    scoped_revise_prompt put the owner's tweak first and the ORIGINAL REQUEST after it; a plan revised twice nests
+    them. Other text is returned unchanged."""
+    t = str(text or "")
+    for _ in range(10):
+        if CORRECTION_HEAD[:24] not in t:
+            return t
+        m = _ORIG_RX.search(t)
+        if not m:
+            return strip_internal(t)
+        rest = t[m.end():]
+        cut = min([j for j in (rest.find(s) for s in _ORIG_STOPS) if j != -1] or [len(rest)])
+        t = rest[:cut].strip()
+    return strip_internal(t)
 
 
 def _int_env(name: str, default: int) -> int:
