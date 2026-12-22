@@ -120,7 +120,7 @@ def _checker(w, prep, calls):
     def run_cmd(cwd, cmd, timeout):
         calls.append(cmd.split()[2])
         if " autofix " in cmd:
-            src = (w / "a.py").read_text().replace("BAD3 = 5\n", "")      # the fixer fixes the lint one
+            src = (w / "a.py").read_text().replace("BAD3 = 5", "OK3 = 5")   # the fixer fixes the lint one
             (w / "a.py").write_text(src)
             return _R(True, "SQUAD_STATIC_AUTOFIX: ruff")
         lines = (w / "a.py").read_text().splitlines()
@@ -147,8 +147,8 @@ def test_two_rounds_to_clean_with_context_in_the_prompt(ws):
     async def fix(cwd, task, project_id, **kw):
         tasks.append((task, kw))
         src = (ws / "a.py").read_text()
-        (ws / "a.py").write_text(src.replace("BAD1 = 3\n", "") if len(tasks) == 1
-                                 else src.replace("BAD2 = 4\n", "").replace("BAD3 = 5\n", ""))
+        (ws / "a.py").write_text(src.replace("BAD1 = 3", "OK1 = 3") if len(tasks) == 1
+                                 else src.replace("BAD2 = 4", "OK2 = 4").replace("BAD3 = 5", "OK3 = 5"))
         return ["a.py"]
 
     res = asyncio.run(sr.repair(cwd=str(ws), prep=prep, command=sc.compare_command(prep), output=_first(run_cmd, prep),
@@ -198,7 +198,8 @@ def test_a_worse_round_is_reverted_and_the_next_round_still_runs(ws):
         n.append(1)
         src = (ws / "a.py").read_text()
         (ws / "a.py").write_text(src + "BAD9 = 1\nBAD8 = 2\n" if len(n) == 1 else
-                                 src.replace("BAD1 = 3\n", "").replace("BAD2 = 4\n", "").replace("BAD3 = 5\n", ""))
+                                 src.replace("BAD1 = 3", "OK1 = 3").replace("BAD2 = 4", "OK2 = 4")
+                                 .replace("BAD3 = 5", "OK3 = 5"))
         return ["a.py"]
 
     res = asyncio.run(sr.repair(cwd=str(ws), prep=prep, command=sc.compare_command(prep), output=_first(run_cmd, prep),
@@ -253,7 +254,7 @@ def test_autofix_first_for_lint_errors(ws):
 
     async def fix(cwd, task, project_id, **kw):
         assert "E501" not in task                       # the fixer already took the lint error
-        (ws / "a.py").write_text((ws / "a.py").read_text().replace("BAD1 = 3\n", "").replace("BAD2 = 4\n", ""))
+        (ws / "a.py").write_text((ws / "a.py").read_text().replace("BAD1 = 3", "OK1 = 3").replace("BAD2 = 4", "OK2 = 4"))
         return ["a.py"]
 
     res = asyncio.run(sr.repair(cwd=str(ws), prep=prep, command=sc.compare_command(prep), output=_first(run_cmd, prep),
@@ -341,3 +342,47 @@ def test_preflight_static_checks_use_the_static_repair():
     from agent.ci import preflight
     src = inspect.getsource(preflight._static_checks)
     assert "sr.repair(" in src and "budget_ok=_within_cap" in src and "fixer=_fixer" in src
+
+
+
+# ── run 4: a round that «fixes» the errors by undoing the requested change is reverted ─────────────────────────────
+def test_undone_lines_flags_a_removed_guard_and_a_removed_typing_assertion():
+    change_added = [("src/f.py", "    if not TYPE_CHECKING:"), ("src/f.py", "        def __call__(self, *a: Any) -> Any:"),
+                    ("src/f.py", '            "https://docs.pytest.org/en/stable/deprecations.html#calling-fixtures-directly"'),
+                    ("testing/t.py", 'check("ignored")  # type: ignore[operator]'),
+                    ("src/f.py", "    from typing_extensions import TypeVar"), ("src/f.py", "import unused_thing")]
+    removed = [("src/f.py", "    if not TYPE_CHECKING:"), ("src/f.py", "        def __call__(self, *a: Any) -> Any:"),
+               ("src/f.py", '            "https://docs.pytest.org/en/stable/deprecations.html#calling-fixtures-directly"'),
+               ("testing/t.py", 'check("ignored")  # type: ignore[operator]'),
+               ("src/f.py", "    from typing_extensions import TypeVar"), ("src/f.py", "import unused_thing")]
+    added = [("src/f.py", "    def __call__(self, *a: Any) -> Any:"),                       # re-indented: kept
+             ("src/f.py", '            "https://docs.pytest.org/en/stable/deprecations.html"'),  # wrapped: kept
+             ("src/f.py", '            "#calling-fixtures-directly"'),
+             ("src/f.py", "    from typing_extensions import TypeVar"),                    # moved: kept
+             ("testing/t.py", 'check("ignored")')]
+    errors_at = {("src/f.py", "importunused_thing")}                                         # F401 fix deletes it
+    out = sr.undone_lines(removed, added, change_added, errors_at)
+    assert out == ["src/f.py: if not TYPE_CHECKING:",
+                   'testing/t.py: check("ignored")  # type: ignore[operator] (a typing-test assertion was removed)']
+
+
+def test_a_round_that_undoes_the_change_is_reverted_and_reported(ws):
+    prep = _prep(ws)
+    run_cmd = _checker(ws, prep, [])
+    n = []
+
+    async def fix(cwd, task, project_id, **kw):
+        n.append(task)
+        src = (ws / "a.py").read_text()
+        if len(n) == 1:      # «fix» by deleting the change's own lines
+            (ws / "a.py").write_text(src.replace("BAD1 = 3\nBAD2 = 4\nBAD3 = 5\n", ""))
+        return ["a.py"]
+
+    res = asyncio.run(sr.repair(cwd=str(ws), prep=prep, command=sc.compare_command(prep), output=_first(run_cmd, prep),
+                                run_cmd=run_cmd, fix=fix, max_rounds=2))
+    assert not res["ok"] and res["rounds"][0]["undid"] == 3 and res["rounds"][0]["reverted"]
+    assert "BAD1 = 3" in (ws / "a.py").read_text()
+    assert "REVERTED — your edit deleted lines the change was asked to add" in n[1]
+    assert "NEVER undo what the change was asked to do" in n[0]
+    out = {"static": sc.RED, "tools": "t", "rounds": res["rounds"], "new_count": 3}
+    assert "round 1 3→3 (reverted: it undid the requested change)" in sc.summary(out)

@@ -354,6 +354,8 @@ def for_spec_gen(user_prompt: str, *, message: str, tenant_id: str, session_id: 
         if not on(tenant_id):
             return user_prompt
         pids = list((discovery or {}).get("discovery_affected_project_ids") or []) if isinstance(discovery, dict) else []
+        from v2.owner_words import request_of  # noqa: PLC0415 — a revised plan: the request, never the revise prompt
+        message = request_of(message)
         ctx = find(text=message, tenant_id=tenant_id, phone=phone, session_id=session_id, project_ids=pids or None,
                    thread_parent_session=_thread_parent(session_id))
         return prompt_block(ctx, message) + "\n\n" + user_prompt
