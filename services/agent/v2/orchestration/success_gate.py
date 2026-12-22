@@ -102,6 +102,15 @@ def _env_int(name: str, default: int, floor: int) -> int:
         return default
 
 
+def _local_host() -> bool:
+    try:
+        from githost import is_local  # noqa: PLC0415
+        return is_local()
+    except Exception as e:  # noqa: BLE001
+        _log.debug("success_gate.githost_failed", error=type(e).__name__)
+        return False
+
+
 def ci_wait_s() -> int:
     return _env_int("SQ_SUCCESS_GATE_CI_WAIT_S", 1800, 60)
 
@@ -226,25 +235,33 @@ def evaluate(*, prs: list, builds: dict, ci: dict, blockers: list,
     failing: list = []
     per_pr: list = []
     waiting = no_ci = False
+    local = _local_host()
     for pr in prs or []:
         url = str(pr.get("url") or "")
         pid = str(pr.get("project_id") or "")
         sandbox = str((builds.get(pid) or {}).get("verdict") or "").lower()
+        static = str((builds.get(pid) or {}).get("static") or "").lower()   # agent/ci/static_checks.py
         c = ci.get(url) or {"state": "pending", "failing": [], "pending": [], "passed": []}
         st = c.get("state")
+        if local and st in ("pending", "none", None):
+            st = "none"                 # a local git host has no CI: never wait for one
         if st == "red":
             failing.append({"url": url, "checks": list(c.get("failing") or [])[:8]})
             verdict = "red"
-        elif sandbox in ("red", "red_tests"):   # red_tests: self build+test (selftest.py)
-            failing.append({"url": url, "checks": ["sandbox tests" if sandbox == "red_tests"
-                                                   else "sandbox build"]})
+        elif sandbox in ("red", "red_tests", "red_static"):   # red_tests: self build+test (selftest.py)
+            failing.append({"url": url, "checks": [{"red_tests": "sandbox tests", "red_static": "static checks"}
+                                                   .get(sandbox, "sandbox build")]})
             verdict = "red"
-        elif st == "green" or _rr.sandbox_green(sandbox, st):   # built, tests n/a
+        elif st == "green" or (_rr.sandbox_green(sandbox, st) and static != "not_run"):   # built, tests n/a
             verdict = "green"           # green_build (repo HAS CI) waits for that CI below
+        elif local and sandbox == "green_build" and static == "clean":
+            verdict = "green"           # no CI on this host: Squad's build + the repo's own static checks decide
         elif st == "none" and c.get("docs_only") and docs_only_gate():
             verdict = "green"           # sq-draft: a documentation-only PR has nothing to build or run
-        elif st == "pending" or (st == "none" and now - started_at < no_ci_grace_s()
-                                 and not _cip.not_on_base(c.get("presence"))):   # its CI never runs here
+        elif (local and not sandbox) or (not local and (
+                st == "pending" or (st == "none" and now - started_at < no_ci_grace_s()
+                                    and not _cip.not_on_base(c.get("presence"))))):   # its CI never runs here
+            # local host: only Squad's own sandbox build is awaited (it is recorded minutes after the PR opens)
             verdict = "pending"
             waiting = True
         else:
@@ -252,7 +269,7 @@ def evaluate(*, prs: list, builds: dict, ci: dict, blockers: list,
             no_ci = True
         off = (builds.get(pid) or {}).get("offload")
         per_pr.append({"url": url, "project_id": pid, "ci": st, "sandbox": sandbox,
-                       "verdict": verdict, **({"ci_presence": c["presence"]} if c.get("presence") else {}),
+                       "verdict": verdict, **({"static": static} if static else {}), **({"ci_presence": c["presence"]} if c.get("presence") else {}),
                        **({"head": str(c["head"])[:40], "passed": list(c.get("passed") or [])[:6]}
                           if c.get("head") else {}),
                        **({"offload": off, "offload_cap": (builds.get(pid) or {}).get("offload_cap")}
@@ -426,8 +443,11 @@ def header_evidence_on() -> bool:
 
 _EVIDENCE_EN = {"ci": "CI passed", "build": "build verified",
                 "docs": "documentation only (no code to build; this repository has no CI checks)",
-                "checks": "checks passed"}
+                "checks": "checks passed",
+                "static": "built in Squad's sandbox and the repository's own static checks (linters / type checker) "
+                          "show no new errors"}
 _EVIDENCE_AR = {"ci": "فحص الـ CI نجح", "build": "البناء تأكّد",
+                "static": "انبنى ببيئة Squad وفحوصات المستودع نفسه (الـ linters وفحص الأنواع) ما بيّنت أخطاء جديدة",
                 "docs": "تغيير توثيق بس (ما في كود ينبنى، وما في CI على هالمستودع)", "checks": "الفحوصات نجحت"}
 
 
@@ -437,6 +457,8 @@ def evidence_kind(row: Optional[dict]) -> str:
     r = row if isinstance(row, dict) else {}
     if r.get("ci") == "green":
         return "ci"
+    if str(r.get("static") or "") == "clean" and str(r.get("sandbox") or "").lower() in ("green", "green_build"):
+        return "static"
     if str(r.get("sandbox") or "").lower() == "green":
         return "build"
     if r.get("docs_only"):
@@ -661,6 +683,11 @@ def record_build(spec_ref: Any, project_id: str, verdict: str,
         if pf is not None:
             rec.update(tests=str(getattr(pf, "tests", "") or "")[:20],
                        test_command=str(getattr(pf, "test_command", "") or "")[:200])
+            rec["iterations"] = int(getattr(pf, "iterations", 0) or 0)   # self-heal rounds (final_no_wait.repair_ran)
+            if str(getattr(pf, "static", "") or "none") not in ("none", ""):   # agent/ci/static_checks.py
+                rec.update(static=str(getattr(pf, "static", ""))[:12],
+                           static_summary=str(getattr(pf, "static_summary", "") or "")[:400],
+                           static_tools=str(getattr(pf, "static_tools", "") or "")[:120])
         if isinstance(offload, dict) and offload.get("status"):   # integrations/build_offload.py
             rec.update(offload=str(offload["status"])[:12], offload_cap=int(offload.get("cap") or 0))
         update_spec(sid, analysis={f"{BUILD_PREFIX}{project_id}": rec})

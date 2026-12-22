@@ -232,6 +232,136 @@ def _endpoint_links(routes: list, link_src: Optional[dict], complete: bool, stat
     return out
 
 
+def _summary_concurrency() -> int:
+    """SQ_ATLAS_SUMMARY_CONCURRENCY (default 6, 1 = the old serial pass, max 32)."""
+    try:
+        return max(1, min(32, int(os.getenv("SQ_ATLAS_SUMMARY_CONCURRENCY", "6") or 6)))
+    except ValueError:
+        _xlog().warning("atlas_summary_concurrency_invalid")
+        return 6
+
+
+def _file_specs(rel_path: str, text: str) -> list:
+    specs = list(_extract_one(rel_path, text))
+    # Phase 1C (2026-05-13): one 'file' node per source file (the universal anchor for
+    # semantic search over filenames + first-line summaries) + env_var / config keys.
+    specs.extend(_emit_file_node(rel_path, text))
+    specs.extend(_emit_env_vars(rel_path, text))
+    specs.extend(_emit_config_keys(rel_path, text))
+    return [_s for _s in specs if not _is_legacy_route_spec(rel_path, _s)]   # the resolver owns routes
+
+
+def _upsert_spec(ids: dict, rel_path: str, spec: dict, file_lines: list) -> bool:
+    """One node upsert (on a fresh node: one LLM summary + embed). Never raises."""
+    try:
+        upsert_node(
+            ids["tenant_id"], workspace_id=ids["workspace_id"], project_id=ids["project_id"],
+            repo_name=ids["repo_name"], kind=spec["kind"], name=spec["name"], file_path=rel_path,
+            line_start=spec.get("line_start"), line_end=spec.get("line_end"),
+            signature=spec.get("signature"), attrs=spec.get("attrs") or {},
+            body_snippet=_capture_snippet(file_lines, spec.get("kind", ""),
+                                          spec.get("line_start"), spec.get("line_end")),
+        )
+        return True
+    except Exception as e:  # noqa: BLE001
+        # Per-row failure — keep going. Surface for observability.
+        print(f"[atlas.extract] upsert failed {rel_path}#{spec.get('name','?')}: "
+              f"{type(e).__name__}: {str(e)[:120]}", flush=True)
+        return False
+
+
+def _extract_files(files_list: list, fully_indexed: list, *, ids: dict, ev: Any,
+                   every: int, secs: int, start: float, base_total: int) -> int:
+    """The per-file atlas pass; returns the number of nodes upserted.
+
+    2026-12-22 (live pytest #14853 trial): the upserts ran one after another — every
+    fresh symbol is an LLM summary + embed, so pytest's 312 files / ~2700 summaries
+    took 42 min inside ONE run_indexing job (the watchdog then read that running job
+    as a wedge, and planning ran on a half-built atlas). They now run on a bounded
+    thread pool (SQ_ATLAS_SUMMARY_CONCURRENCY, default 6; each task carries the
+    caller's contextvars — billing + tenant scope). Per-file bookkeeping is unchanged:
+    a file is prune-eligible only when every one of its specs upserted cleanly, the
+    progress event fires every EVERY files or SECS seconds, and a big file
+    heartbeats repo_status while its symbols are still running.
+    """
+    import contextvars  # noqa: PLC0415
+    from collections import deque  # noqa: PLC0415
+    from concurrent.futures import Future, ThreadPoolExecutor, wait  # noqa: PLC0415
+
+    project_id, repo_name, n_files = ids["project_id"], ids["repo_name"], len(files_list)
+    workers = _summary_concurrency()
+    pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="atlas-sum") if workers > 1 else None
+    st = {"added": 0, "last_event": start}
+    window: deque = deque()
+
+    def _submit(rel_path: str, spec: dict, lines: list) -> Future:
+        if pool is not None:
+            return pool.submit(contextvars.copy_context().run, _upsert_spec, ids, rel_path, spec, lines)
+        f: Future = Future()
+        f.set_result(_upsert_spec(ids, rel_path, spec, lines))
+        return f
+
+    def _heartbeat(msg: str) -> None:
+        try:
+            from workspace.status import update_repo_progress as _urp
+            _urp(project_id, repo_name, 95, msg)
+        except Exception as _hb_err:  # noqa: BLE001
+            _xlog().warning("atlas_heartbeat_failed", error=type(_hb_err).__name__)
+
+    def _finish(idx: int, rel_path: str, futs: list) -> None:
+        pending, ok_all = set(futs), True
+        while pending:
+            # 2026-10-29: heartbeat INSIDE a file too — one big file (1000+ symbols)
+            # ran past the 40-min stuck-indexing watchdog with no heartbeat.
+            done, pending = wait(pending, timeout=max(1, secs))
+            for f in done:
+                ok = bool(f.result())
+                st["added"] += int(ok)
+                ok_all = ok_all and ok
+            if pending:
+                _heartbeat(f"Extracting atlas {idx + 1}/{n_files} "
+                           f"({len(futs) - len(pending)}/{len(futs)} symbols)")
+        # Only a file that was extracted AND fully upserted this pass is safe to prune
+        # ghosts for — a partially-upserted file is excluded (no data loss).
+        if ok_all and futs:
+            fully_indexed.append(rel_path)
+        now = time.time()
+        hit_count, hit_time = (idx + 1) % every == 0, (now - st["last_event"]) >= secs
+        if ev and (hit_count or hit_time):
+            st["last_event"] = now
+            nodes = base_total + st["added"]
+            ev(project_id, "atlas.progress", repo_name=repo_name,
+               message=f"Extracted {nodes} nodes from {idx + 1}/{n_files} files",
+               details={"processed": idx + 1, "total": n_files, "nodes_so_far": nodes,
+                        "duration_ms": int((now - start) * 1000),
+                        "trigger": "count" if hit_count else "time"})
+            # Heartbeat repo_status.updated_at to keep the watchdog calm.
+            try:
+                from workspace.status import update_repo_progress as _urp
+                _urp(project_id, repo_name, 95, f"Extracting atlas {idx + 1}/{n_files}")
+            except Exception:
+                pass
+
+    try:
+        for idx, (rel_path, text) in enumerate(files_list):
+            try:
+                specs = _file_specs(rel_path, text)
+            except Exception as e:  # noqa: BLE001
+                print(f"[atlas.extract] {rel_path}: extractor crashed: {type(e).__name__}: {str(e)[:160]}",
+                      flush=True)
+                continue
+            lines = text.splitlines() if isinstance(text, str) else []   # split once per file
+            window.append((idx, rel_path, [_submit(rel_path, s, lines) for s in specs]))
+            while window and (len(window) > workers or sum(len(w[2]) for w in window) > workers * 8):
+                _finish(*window.popleft())
+        while window:
+            _finish(*window.popleft())
+    finally:
+        if pool is not None:
+            pool.shutdown(wait=True)
+    return st["added"]
+
+
 def extract_for_repo(
     *,
     tenant_id: str,
@@ -295,7 +425,6 @@ def extract_for_repo(
     _atlas_every = int(os.getenv("SQ_ATLAS_PROGRESS_EVERY", "50") or 50)
     _atlas_secs = int(os.getenv("SQ_ATLAS_PROGRESS_SECS", "20") or 20)
     _atlas_start = time.time()
-    _atlas_last_event = _atlas_start
     if _ev:
         _ev(project_id, "atlas.start", repo_name=repo_name,
             message=f"Extracting atlas nodes from {_atlas_total} files",
@@ -355,99 +484,11 @@ def extract_for_repo(
                 message=f"Resolved {_rs['routes']} HTTP routes ({_rs['pruned']} stale removed)",
                 details=_rs)
 
-    total = _route_upserts
-    for idx, (rel_path, text) in enumerate(files_list):
-        try:
-            specs = list(_extract_one(rel_path, text))
-            # Phase 1C (2026-05-13): emit one `file` node per source
-            # file + extract env_var / config from this file. The
-            # `file` node is the universal anchor for semantic search
-            # over filenames + first-line summaries.
-            specs.extend(_emit_file_node(rel_path, text))
-            specs.extend(_emit_env_vars(rel_path, text))
-            specs.extend(_emit_config_keys(rel_path, text))
-            if _resolver:
-                specs = [_s for _s in specs if not _is_legacy_route_spec(rel_path, _s)]
-        except Exception as e:  # noqa: BLE001
-            print(
-                f"[atlas.extract] {rel_path}: extractor crashed: {type(e).__name__}: {str(e)[:160]}",
-                flush=True,
-            )
-            continue
-        # Pre-split file text once per file so per-spec snippet slicing
-        # is O(1) per node instead of re-splitting for every spec.
-        _file_lines = text.splitlines() if isinstance(text, str) else []
-        _file_ok = True  # every spec upserted cleanly → file is prune-eligible
-        _hb_last = time.time()
-        for _si, spec in enumerate(specs):
-            # 2026-10-29: heartbeat INSIDE a file too. A single big file (v1API
-            # ReportsService.cs, 1000+ symbols, each a summary + embed) ran past
-            # the 40-min watchdog with no heartbeat → "Indexing was stuck for
-            # 40 min" kills (9 in 14 d) on healthy, progressing passes.
-            if _si and (time.time() - _hb_last) >= _atlas_secs:
-                _hb_last = time.time()
-                try:
-                    from workspace.status import update_repo_progress as _urp_in
-                    _urp_in(project_id, repo_name, 95,
-                            f"Extracting atlas {idx + 1}/{_atlas_total} ({_si}/{len(specs)} symbols)")
-                except Exception as _hb_err:  # noqa: BLE001
-                    _xlog().warning("atlas_heartbeat_failed", error=type(_hb_err).__name__)
-            try:
-                upsert_node(
-                    tenant_id,
-                    workspace_id=workspace_id,
-                    project_id=project_id,
-                    repo_name=repo_name,
-                    kind=spec["kind"],
-                    name=spec["name"],
-                    file_path=rel_path,
-                    line_start=spec.get("line_start"),
-                    line_end=spec.get("line_end"),
-                    signature=spec.get("signature"),
-                    attrs=spec.get("attrs") or {},
-                    body_snippet=_capture_snippet(
-                        _file_lines,
-                        spec.get("kind", ""),
-                        spec.get("line_start"),
-                        spec.get("line_end"),
-                    ),
-                )
-                total += 1
-            except Exception as e:  # noqa: BLE001
-                # Per-row failure — keep going. Surface for observability.
-                _file_ok = False  # partial file → NOT prune-eligible (no data loss)
-                print(
-                    f"[atlas.extract] upsert failed {rel_path}#{spec.get('name','?')}: "
-                    f"{type(e).__name__}: {str(e)[:120]}",
-                    flush=True,
-                )
-        # Only a file that was extracted AND fully upserted this pass is safe to
-        # prune ghosts for — a crashed (continue above) or partially-upserted
-        # file is excluded, so its rows are never deleted on a bad pass.
-        if _file_ok and specs:
-            _fully_indexed.append(rel_path)
-        # Fire on EITHER trigger so neither bursty walks (200 files/5s)
-        # nor heavy single files (90s for one LLM description) leave
-        # the dashboard silent.
-        _now = time.time()
-        _hit_count = (idx + 1) % _atlas_every == 0
-        _hit_time = (_now - _atlas_last_event) >= _atlas_secs
-        if _ev and (_hit_count or _hit_time):
-            _elapsed = _now - _atlas_start
-            _atlas_last_event = _now
-            _ev(project_id, "atlas.progress", repo_name=repo_name,
-                message=f"Extracted {total} nodes from {idx + 1}/{_atlas_total} files",
-                details={"processed": idx + 1, "total": _atlas_total,
-                         "nodes_so_far": total,
-                         "duration_ms": int(_elapsed * 1000),
-                         "trigger": "count" if _hit_count else "time"})
-            # Heartbeat repo_status.updated_at to keep the watchdog calm.
-            try:
-                from workspace.status import update_repo_progress as _urp
-                _urp(project_id, repo_name, 95,
-                     f"Extracting atlas {idx + 1}/{_atlas_total}")
-            except Exception:
-                pass
+    total = _route_upserts + _extract_files(
+        files_list, _fully_indexed,
+        ids={"tenant_id": tenant_id, "workspace_id": workspace_id, "project_id": project_id,
+             "repo_name": repo_name},
+        ev=_ev, every=_atlas_every, secs=_atlas_secs, start=_atlas_start, base_total=_route_upserts)
 
     # ── Ghost-node delta-delete (2026-08-11 line audit, Subsystem 2 #1) ──────
     # Every current symbol has now been re-upserted (indexed_at bumped to

@@ -65,15 +65,29 @@ _NEG = re.compile(
     r"(?:^|\s)(?:لا|ما|مش)\s+(?:\S+\s+){0,2}?(?:" + _AR_WORD + "|" + _AR_AMBIG + r")", re.I)
 
 
+# "Extend testing/typing_checks.py with …" / "update tests/test_api.py": the user names
+# a test FILE to change — as explicit as "add tests" (live pytest #14853 run, 2026-12-22:
+# the step was stripped three times, also after the user asked twice to put it back)
+_EN_EDIT_PATH = re.compile(
+    r"\b(?:extend|extending|update|updating|edit|editing|modify|modifying|change|changing|"
+    r"add\s+to|adding\s+to|put\s+back)\s+(?:the\s+|a\s+)?[`'\"]?([\w./\\-]+\.\w+)", re.I)
+
+
+def _names_test_file(t: str) -> bool:
+    return any(is_test_path(m.group(1).strip("`'\".,;:")) for m in _EN_EDIT_PATH.finditer(t))
+
+
 def explicit_request(text: str) -> bool:
-    """PURE. True iff the USER's text explicitly and directly asks to write/add tests.
-    Negated mentions («بدون tests», "no tests") never count."""
+    """PURE. True iff the USER's text explicitly and directly asks to write/add tests
+    (or to change a test file it names). Negated mentions («بدون tests», "no tests")
+    never count."""
     raw = str(text or "")
     if MARK_OFF in raw:
         return False
     t = _NEG.sub(" ", raw)
     return bool(_EN_VERB.search(t) or _EN_NOUN.search(t) or _EN_FOR.search(t)
-                or _AR_1.search(t) or _AR_2.search(t) or _AR_3.search(t))
+                or _AR_1.search(t) or _AR_2.search(t) or _AR_3.search(t)
+                or _names_test_file(t))
 
 
 def any_request(texts) -> bool:
@@ -252,6 +266,18 @@ def write_block(path: str, bctx: Optional[dict], exists: bool = False) -> str:
 
 # ── run-time decision for one build (spec → project owner words / user message) ──
 
+def spec_allows_tests(analysis) -> bool:
+    """PURE. The stored spec says tests are part of it (2026-12-22, v2/repo_test_conventions):
+    the repo's own conventions require them, or the user asked in a plan tweak (the
+    revision feedback is the user's own words). A refusal in the feedback wins."""
+    a = analysis if isinstance(analysis, dict) else {}
+    pol = a.get("tests_policy") if isinstance(a.get("tests_policy"), dict) else {}
+    fb = str(a.get("revision_feedback") or "")
+    if fb and _NEG.search(fb) and not explicit_request(fb):
+        return False
+    return bool(pol.get("required")) or explicit_request(fb)
+
+
 def removal_for_spec(spec_id: str, task: str = "") -> bool:
     """Builder: is this run an owner-requested test REMOVAL? The task's own mark, else the
     spec's stored request (a todo-level task may not carry the project brief). Never raises."""
@@ -277,12 +303,14 @@ def requested_for_spec(spec_id: str, task: str = "") -> bool:
     try:
         if spec_id:
             import db  # noqa: PLC0415
-            row = db.fetch_one("SELECT tenant_id, user_message, initiative_id FROM specs "
+            row = db.fetch_one("SELECT tenant_id, user_message, initiative_id, analysis FROM specs "
                                "WHERE id = %s", (spec_id,)) or {}
             msg = str(row.get("user_message") or "")
             m = marked(msg)
             if m is not None:
                 return m
+            if spec_allows_tests(row.get("analysis")):
+                return True
             iid = row.get("initiative_id") or ""
             if iid:
                 from initiatives import test_guard  # noqa: PLC0415

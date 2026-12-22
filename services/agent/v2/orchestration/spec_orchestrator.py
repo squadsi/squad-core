@@ -40,6 +40,7 @@ the conversation handle.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json as _j
 import os
 import time
@@ -353,10 +354,7 @@ _PROGRESS_HEARTBEATS: tuple[tuple[float, str], ...] = (
     (10.0, "progress_reading_code"),
     (25.0, "progress_drafting_plan"),
     (40.0, "progress_almost_ready"),
-    (70.0, "progress_still_working"),
-    (110.0, "progress_still_working"),
-    (160.0, "progress_still_working"),
-)
+)   # then v2/progress_keepalive: 30/60/120/180 s backoff with stage + elapsed (2026-12-22)
 _PROGRESS_KEEPALIVE_SECONDS = float(os.getenv("PROGRESS_KEEPALIVE_S", "30"))
 
 
@@ -1234,6 +1232,11 @@ class SpecOrchestrator:
                 error=str(_ae),
             )
 
+        if session is not None and __import__("v2.intake_recovery", fromlist=["_"]).should_restart(session, phone, text):
+            # the open intake died (infra error) or this is the same request again with nobody working on it:
+            # start over — never «adding this to the same request» to a dead intake (pytest #14853 run 2)
+            __import__("v2.intake_recovery", fromlist=["_"]).close_for_restart(session)
+            session = None
         if session is None:
             _iso.note_isolated(phone, tenant_id)   # thread-scoped-routing measure (log only)
         elif _rscope.intake_running(session):   # joins, no 2nd discovery
@@ -1303,8 +1306,7 @@ class SpecOrchestrator:
                         _localize(
                             "spec_cancelled_drafting", _lang,
                             "🛑 Cancelled — I stopped drafting. Send a new "
-                            "request whenever you're ready. · تم الإلغاء — "
-                            "وقّفت التجهيز. ابعت طلبك من جديد وقت ما بدك.",
+                            "request whenever you're ready.",
                         ),
                         channel, chat_id,
                     )
@@ -1313,8 +1315,7 @@ class SpecOrchestrator:
                     phone,
                     _localize(
                         "spec_still_drafting", _lang,
-                        "⏳ Still drafting your plan — I'll send it here "
-                        "shortly. · لسا عم جهّز خطتك، بتوصلك بعد لحظات.",
+                        "⏳ Still drafting your plan — I'll send it here shortly.",
                     ),
                     channel, chat_id,
                 )
@@ -1586,23 +1587,18 @@ class SpecOrchestrator:
                         phone_suffix=(phone or "")[-6:],
                         error=str(_se),
                     )
-            # Phase 2 — keepalive loop, runs until cancelled. Cycle
-            # through three variants so a long wait doesn't repeat the
-            # exact same sentence over and over (the pre-2026-06 UX:
-            # "Still working — this is a complex request..." forever).
-            # Resolve per-iteration so the cycle works in every language.
-            _keepalive_keys = (
-                "progress_still_working",
-                "progress_still_working_2",
-                "progress_still_working_3",
-            )
-            _ka_i = 0
-            while True:
-                await asyncio.sleep(_PROGRESS_KEEPALIVE_SECONDS)
-                keepalive_msg = _localize(_keepalive_keys[_ka_i % 3], lang)
-                _ka_i += 1
-                if not keepalive_msg:
+            # Phase 2 — keepalive until cancelled (2026-12-22, pytest #14853 trial: "Still on
+            # it…" every 30 s for 15 min): backoff 30/60/120/180 s, each ping names the stage
+            # + elapsed minutes, an identical ping is never repeated.
+            from v2 import progress_keepalive as _pk  # noqa: PLC0415
+            _prev_msg = ""
+            for _gap in _pk.delays():
+                await asyncio.sleep(_gap)
+                _last += _gap
+                keepalive_msg = _pk.message(lang, _last)
+                if keepalive_msg == _prev_msg:
                     continue
+                _prev_msg = keepalive_msg
                 try:
                     await self.wa_send(phone, keepalive_msg, channel, chat_id)
                     _log.info(
@@ -2324,6 +2320,14 @@ class SpecOrchestrator:
                 phone_suffix=(phone or "")[-6:],
                 error=str(_gx),
             )
+            _irec = __import__("v2.intake_recovery", fromlist=["_"])
+            if _irec.is_infra_error(_gx) and _irec.retry_on() and _irec.live_for_phone(phone):
+                # pytest #14853 run 2: a DB restart is no failed request — main._intake_infra_retry tells the user it
+                # is saved and runs it again with backoff (closing may itself fail while the DB is down); a background
+                # caller (no live /message handler) keeps the old «try again» message below
+                with contextlib.suppress(Exception):
+                    session_manager.close(sid, "failed")
+                raise
             # ── 2026-06-04 persist the failure cause ────────────────
             # Pre-fix this branch logged via structlog + pipeline_log
             # but never wrote to session.data, so when a customer
@@ -2785,6 +2789,10 @@ class SpecOrchestrator:
                 error=f"{type(_afg_err).__name__}: {str(_afg_err)[:200]}",
             )
 
+        # 2026-12-22 (pytest #14853 trial: planned on 42/317 indexed files): a large repo's
+        # FIRST index finishes (or reaches 90 %) before discovery; the customer sees the count.
+        from v2 import first_index_gate as _fig  # noqa: PLC0415
+        await _fig.wait_for_first_index(projects, lambda m: self.wa_send(phone, m, channel, chat_id), lang=language)
         # Build the project list in the shape DiscoveryAgent expects.
         # tenant_id + workspace_id are now carried (Phase 5) so the
         # agent can build atlas tools alongside per-project local tools.
@@ -7119,7 +7127,7 @@ class SpecOrchestrator:
         _gen_kw = dict(
             projects=proj_list, history=[], user_role=self._resolve_role(phone),
             session_id=sid, phone=phone, tenant_id=tenant_id, workspace_id=workspace_id,
-            user_language=_user_lang, locked_project_ids=_locked_ids,
+            user_language=_user_lang, locked_project_ids=_locked_ids, revision_feedback=feedback,
         )
         result = await asyncio.to_thread(generate_spec, message=prompt_text, **_gen_kw)
         parsed = result.get("parsed") or {}

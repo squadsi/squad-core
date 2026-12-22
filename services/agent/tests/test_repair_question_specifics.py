@@ -25,7 +25,7 @@ def test_partially_covered_lists_the_uncovered_items():
     assert "• Upsell step" in q
     assert "• Downsell step" in q
     assert "aren't accounted for" not in q  # the blind template is gone
-    assert q.strip().endswith("?")
+    assert '"include"' in q and '"later"' in q   # the choices are offered
 
 
 def test_zero_todos_lists_gap_components():
@@ -60,7 +60,7 @@ def test_unsafe_items_are_dropped_not_rewritten():
 def test_all_unsafe_falls_back_to_template():
     q = _question_from([_v(
         "INVENTORY_GAPS_PARTIALLY_COVERED",
-        uncovered_components=["POST /api/orders", "OrdersController.cs"],
+        uncovered_components=["POST /api/orders", "GET /v1/orders"],   # routes are never rewritten
     )])
     # nothing safe survives → the old template, not an empty list question
     assert "•" not in q
@@ -83,3 +83,33 @@ def test_arabic_component_names_survive():
         gap_components=["صفحة إضافة مدرب", "قائمة المدربين"],
     )])
     assert "• صفحة إضافة مدرب" in q
+
+
+# ── 2026-12-22 live pytest #14853 trial: a file-naming item was dropped → blind question ──
+
+TRIAL_ITEM = "Extend testing/typing_checks.py with assert_type checks for plain fixture, yield fixture, the factor"
+
+
+def test_file_naming_item_is_named_by_its_area_and_survives_the_emit_gate():
+    from v2.orchestration.spec_orchestrator import _customer_safe_question
+    q = _question_from([_v("INVENTORY_GAPS_PARTIALLY_COVERED", uncovered_components=[TRIAL_ITEM],
+                           uncovered_count=1)])
+    assert "typing_checks" in q and "aren't accounted for" not in q
+    assert "testing/" not in q and ".py" not in q          # no path / extension reaches the customer
+    assert len(q) <= 295 and _customer_safe_question(q) == q   # the emit gate keeps it
+
+
+def test_file_stem_when_prose_is_still_unsafe():
+    items = _safe_items_from(_v("INVENTORY_GAPS_PARTIALLY_COVERED",
+                                uncovered_components=["OrdersController.cs", "Add an endpoint in api/Orders.cs"]))
+    assert items[0] == "OrdersController"
+    assert items[1] == "Orders"          # the prose has banned jargon → the file stem alone
+
+
+def test_long_lists_fit_the_emit_gate():
+    from v2.orchestration.spec_orchestrator import _customer_safe_question
+    q = _question_from([_v("INVENTORY_GAPS_PARTIALLY_COVERED",
+                           uncovered_components=[f"A fairly long uncovered component name number {i} here"
+                                                 for i in range(9)])])
+    assert len(q) <= 295 and _customer_safe_question(q) == q
+    assert "more)" in q and q.count("•") >= 1

@@ -6458,8 +6458,32 @@ def _build_pr_meta_for_milestone(
         "customer_label": customer_label,
         "triggered_by":   triggered_by,
         "all_todos":      all_todos,
-        "commit_type":    "fix" if (ms.get("kind") == "bug" or "fix" in (ms.get("title") or "").lower()) else "feat",
+        "commit_type":    _commit_type_for(ms),   # by intent; '' = the title decides
     }
+
+
+def _commit_type_for(ms: dict) -> str:
+    """The commit type of one milestone's commits by its todo's intent: the milestone row first, then the todo row
+    it runs (todo_type / touches_files_glob / description — pytest #14853 run 2: the typing-checks and docs todos
+    were todo_type code_change, so their commits came out feat). Never raises."""
+    import branding  # noqa: PLC0415
+    try:
+        ct = branding.todo_commit_type(ms)
+        tid = str((ms or {}).get("todo_id") or "")
+        if ct or not tid:
+            return ct
+        import db  # noqa: PLC0415
+        with db.get_cursor() as cur:
+            cur.execute("SELECT description, data FROM todos WHERE id = %s", (tid,))
+            row = cur.fetchone()
+        if not row:
+            return ""
+        data = row["data"] if isinstance(row["data"], dict) else {}
+        return branding.todo_commit_type({"description": row["description"] or "", "data": data})
+    except Exception as e:  # noqa: BLE001
+        __import__("observability.logging", fromlist=["_"]).get_logger("squadcode.pipeline").debug(
+            "pipeline.commit_type_lookup_failed", error=type(e).__name__)
+        return ""
 
 
 def _fire_terminal_write_guard(*, mid: str, session: dict, phase: str) -> None:

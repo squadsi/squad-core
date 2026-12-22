@@ -38,6 +38,7 @@ it owns the customer path.
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Optional
 
@@ -404,6 +405,11 @@ _DETAILS_ITEMS_KEY: dict[str, str] = {
 
 _MAX_QUESTION_ITEMS = 4
 _MAX_ITEM_CHARS = 70
+# the grounded-clarification emit gate (spec_orchestrator._customer_safe_question)
+# drops any question over 300 chars — a listed question must fit, or it is never sent
+_MAX_LISTED_QUESTION_CHARS = 295
+_PATHISH = re.compile(r"[\w.-]*[\\/][\w./\\-]*[\w-]|\b[\w-]+\.(?:cs|ts|tsx|js|jsx|py|pyi|cshtml|razor|sql|json|ya?ml|csproj|rst|md|toml|go|rb|java|kt|php)\b")
+_ROUTEISH = re.compile(r"\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b\s*/\S*|(?:^|\s)/[\w{}:.-]+(?:/[\w{}:.-]+)*")
 
 _GENERIC_QUESTION = (
     "I drafted a plan but need one detail to finalize it — could you confirm "
@@ -427,13 +433,38 @@ def _safe_items_from(violation: Violation) -> list[str]:
         return []  # no scrubber ⇒ no specifics — fail toward the template
     out: list[str] = []
     for item in raw:
-        s = scrub_label(str(item or ""))
-        if not s:
+        s = scrub_label(str(item or "")) or _area_label(str(item or ""), scrub_label)
+        if not s or s in out:
             continue
         out.append(_truncate_on_boundary(s, _MAX_ITEM_CHARS))
         if len(out) >= _MAX_QUESTION_ITEMS:
             break
     return out
+
+
+def _area_label(item: str, scrub) -> str:
+    """2026-12-22 (pytest #14853 trial): an uncovered item that names a file
+    ("Extend testing/typing_checks.py with assert_type checks …") failed the scrubber,
+    so the customer got "a couple of areas still aren't accounted for" with nothing
+    named. Name the AREA instead: every file path becomes its stem (no folder, no
+    extension — the emit gate drops paths), backticks go; an HTTP route still drops
+    the item (never rewritten into something else). Re-checked by the scrubber; if
+    the prose still is not safe, the file stems alone are the label. '' = drop."""
+    s = str(item or "").strip()
+    if not s or _ROUTEISH.search(s):
+        return ""
+    stems = []
+
+    def _stem(m) -> str:
+        base = re.split(r"[\\/]", m.group(0))[-1].rsplit(".", 1)[0]
+        stems.append(base)
+        return base
+    s = _PATHISH.sub(_stem, s).replace("`", "")
+    s = re.sub(r"\s{2,}", " ", s).strip(" ,;:-")
+    if s and scrub(s):
+        return s
+    names = [x for x in dict.fromkeys(stems) if x and scrub(x)]
+    return ", ".join(names[:3])
 
 
 # Every todo in the plan re-creates work discovery marked complete —
@@ -469,21 +500,28 @@ def _question_from(violations: list[Violation]) -> str:
             if items:
                 _key = _DETAILS_ITEMS_KEY[(v.code or "").strip()]
                 _total = len((v.details or {}).get(_key) or [])
-                more = f" (+{_total - len(items)} more)" if _total > len(items) else ""
-                bullets = "\n".join(f"• {i}" for i in items)
-                listed = (
-                    "My plan covers most of it, but these points aren't "
-                    f"covered yet{more}:\n{bullets}\n"
-                    "Should I include them in this change, or leave them "
-                    "for later?"
-                )
-                # a named list needs room a one-liner doesn't
-                return _truncate_on_boundary(listed, 480)
+                return _listed_question(items, _total)
             chosen = mapped
             break
     if chosen is None:
         chosen = _GENERIC_QUESTION
     return _truncate_on_boundary(chosen, 240)
+
+
+def _listed_question(items: list[str], total: int) -> str:
+    """The named list + the choices, sized to pass the emit gate (<= 295 chars):
+    items are shortened, then dropped from the end (counted in "+N more")."""
+    head = "My plan doesn't cover these yet{more}:\n"
+    tail = ("\nReply \"include\" to add them to this change, \"later\" to leave them out, "
+            "or name the ones you want.")
+    for per_item in (_MAX_ITEM_CHARS, 55, 40, 30):
+        for n in range(len(items), 0, -1):
+            shown = [_truncate_on_boundary(i, per_item) for i in items[:n]]
+            more = f" (+{total - n} more)" if total > n else ""
+            q = head.format(more=more) + "\n".join(f"• {i}" for i in shown) + tail
+            if len(q) <= _MAX_LISTED_QUESTION_CHARS:
+                return q
+    return _truncate_on_boundary(head.format(more="") + f"• {items[0]}" + tail, _MAX_LISTED_QUESTION_CHARS)
 
 
 def _veto_contract_producer_drops(spec_parsed: dict, drop_idxs: set, repairs: list) -> set:

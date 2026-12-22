@@ -2041,20 +2041,31 @@ def delete_project(project_id: str) -> bool:
     project = get_project(project_id)
     tenant_id = project.get("tenant_id") if project else None
 
-    with get_cursor() as cur:
-        # Delete related data first (foreign key style cleanup)
-        cur.execute("DELETE FROM memberships WHERE project_id = %s", (project_id,))
+    class _NotDeleted(Exception):
+        pass
 
-        # Clean up code index data
-        try:
-            cur.execute("DELETE FROM code_index WHERE project_id = %s", (project_id,))
-            cur.execute("DELETE FROM index_meta WHERE project_id = %s", (project_id,))
-        except Exception:
-            pass  # Tables might not exist in some setups
-
-        # Delete the project itself
-        cur.execute("DELETE FROM projects WHERE id = %s", (project_id,))
-        deleted = cur.rowcount > 0
+    import contextlib  # noqa: PLC0415
+    deleted = False
+    try:
+        # pytest #14853 run 2: under the caller's RLS scope the projects DELETE matched 0 rows while the index rows
+        # went — the API said «deleted», the row stayed and reindex_stuck re-indexed it. Now: the project's own
+        # tenant scope, the project row first, and nothing is removed unless the row really goes (one transaction).
+        with _rls.tenant_scope(tenant_id) if tenant_id else contextlib.nullcontext():
+            with get_cursor() as cur:
+                cur.execute("DELETE FROM projects WHERE id = %s", (project_id,))
+                if cur.rowcount <= 0:
+                    raise _NotDeleted()
+                cur.execute("DELETE FROM memberships WHERE project_id = %s", (project_id,))
+                for _tbl in ("code_index", "index_meta"):   # tables might not exist in some setups
+                    cur.execute("SAVEPOINT sq_del_idx")
+                    try:
+                        cur.execute(f"DELETE FROM {_tbl} WHERE project_id = %s", (project_id,))
+                        cur.execute("RELEASE SAVEPOINT sq_del_idx")
+                    except Exception:
+                        cur.execute("ROLLBACK TO SAVEPOINT sq_del_idx")
+                deleted = True
+    except _NotDeleted:
+        deleted = False
 
     # Invalidate cache
     _cache_invalidate("projects:")

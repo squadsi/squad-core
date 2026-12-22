@@ -131,6 +131,8 @@ def shadow_write_spec(
         "confidence": parsed.get("confidence", 0.0),
         "llm_scope_hint": parsed.get("scope_hint", "unknown"),
     }
+    if isinstance(parsed.get("tests_policy"), dict) and parsed["tests_policy"]:
+        analysis_blob["tests_policy"] = parsed["tests_policy"]   # repo conventions / plan tweak (2026-12-22)
 
     try:
         bundle = persist_spec_bundle(

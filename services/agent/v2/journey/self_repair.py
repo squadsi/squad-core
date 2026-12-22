@@ -180,7 +180,7 @@ def max_rounds(tenant_id: str = "") -> int:
 
 # ── PURE helpers ─────────────────────────────────────────────────────────
 def repo_of(url: str) -> str:
-    m = re.search(r"github\.com/([^/\s]+/[^/\s]+)/pull/\d+", str(url or ""))
+    m = re.search(r"(?:github\.com|local:/)/([^/\s]+/[^/\s]+)/pull/\d+", str(url or ""))   # + the local git host
     return m.group(1) if m else ""
 
 

@@ -25,7 +25,7 @@ except ImportError:
 
 # Public server URL
 def _public_url() -> str:
-    return os.getenv("SQUADCODE_PUBLIC_URL", f"http://{os.getenv('SERVER_IP','54.166.23.180')}:8000")
+    return os.getenv("SQUADCODE_PUBLIC_URL", f"http://{os.getenv('SERVER_IP', 'localhost')}:8000")
 
 
 # ══════════════════════════════════════════════════════

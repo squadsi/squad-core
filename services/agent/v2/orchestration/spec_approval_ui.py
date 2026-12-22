@@ -909,6 +909,8 @@ def _format_owner_card(
             joined = [x for x in (done_when, "" if ref_names else ref) if x]
             if len(joined) == 2 and not joined[0].rstrip().endswith((".", "!", "?", "؟", "۔")):
                 joined[0] = joined[0].rstrip() + "."
+            if not joined and title:   # never a step without its criterion (pytest #14853 run 2: «Done when.»)
+                joined = [f"«{title.rstrip('.')}» is in place and its checks pass."]
             if joined:
                 lines.append("     " + " ".join([S(_pco.DONE_WHEN)] + [S(x) for x in joined]))
             if ref and ref_names:

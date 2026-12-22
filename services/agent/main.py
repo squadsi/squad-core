@@ -2139,6 +2139,40 @@ async def _inbound_handler(*, sender: str, text: str, channel: str = "web", chat
         _TRUSTED_INGRESS.reset(tok)
 
 
+def _intake_infra_retry(exc: BaseException, phone: str, text: str, channel: str, chat_id: str,
+                        tenant_id: "str | None", wal_id: object) -> bool:
+    """The handler died on an INFRA error (DB restart, lost connection): tell the user once that the request is
+    saved, retry it by itself with backoff, mark the WAL row processed when it went through. False = not an infra
+    error (the old «something went wrong» path). Never raises."""
+    try:
+        from v2 import intake_recovery as _irec  # noqa: PLC0415
+        if not _irec.is_infra_error(exc) or not _irec.retry_on():
+            return False
+        _irec.mark_failed(phone, text, f"{type(exc).__name__}: {exc}")
+        _lang = _phone_lang_cache.get(phone, "en")
+        asyncio.create_task(wa_send(phone, _irec.text_for(_irec.RETRYING_TEXT, _lang), channel, chat_id))
+
+        async def _again() -> None:
+            _irec.stamp_failed_sessions(phone, tenant_id or "")
+            with _irec.live(phone, text):
+                await _handle_v2_message(phone, text, channel, chat_id, explicit_tenant_id=tenant_id)
+
+        def _ok() -> None:
+            _irec.clear_failed(phone, text)
+            import db as _wdb  # noqa: PLC0415
+            _wdb.wal_mark_processed(wal_id)
+
+        async def _give_up() -> None:
+            await wa_send(phone, _irec.text_for(_irec.GAVE_UP_TEXT, _lang), channel, chat_id)
+
+        _irec.schedule_retry(_irec.key_of(phone, text), _again, on_ok=_ok, on_give_up=_give_up)
+        _log.warning("v2.intake_infra_retry_scheduled", phone=_hash6(phone), error=type(exc).__name__)
+        return True
+    except Exception as e:  # noqa: BLE001
+        _log.warning("v2.intake_infra_retry_failed", error=f"{type(e).__name__}: {str(e)[:160]}")
+        return False
+
+
 @app.post("/message")
 @_inbox_track
 async def handle_message(msg: IncomingMessage, request: Request):
@@ -2389,13 +2423,15 @@ async def handle_message(msg: IncomingMessage, request: Request):
                 # to a positive number (e.g. for testing); 0 / unset means
                 # "no deadline".
                 _dispatch_timeout = float(os.getenv("V2_DISPATCH_TIMEOUT", "0"))
-                if _dispatch_timeout > 0:
-                    async with asyncio.timeout(_dispatch_timeout):
+                from v2 import intake_recovery as _irec  # pytest #14853 run 2: a dead intake is retried / restarted
+                with _irec.live(phone, text):
+                    if _dispatch_timeout > 0:
+                        async with asyncio.timeout(_dispatch_timeout):
+                            v2_result = await _handle_v2_message(phone, text, channel, chat_id,
+                                                                  explicit_tenant_id=(msg.tenant_id or None))
+                    else:
                         v2_result = await _handle_v2_message(phone, text, channel, chat_id,
                                                               explicit_tenant_id=(msg.tenant_id or None))
-                else:
-                    v2_result = await _handle_v2_message(phone, text, channel, chat_id,
-                                                          explicit_tenant_id=(msg.tenant_id or None))
                 _log.info(
                     "v2.handler_returned",
                     phone=_hash6(phone),
@@ -2436,6 +2472,8 @@ async def handle_message(msg: IncomingMessage, request: Request):
             except Exception as _v2_exc:
                 import traceback
                 _log.error("v2.error", error=str(_v2_exc), phone=_hash6(phone), trace=traceback.format_exc()[:1500])
+                if _intake_infra_retry(_v2_exc, phone, text, channel, chat_id, msg.tenant_id or None, _wal_id):
+                    return {"reply": None}   # saved + retried by itself with backoff (v2/intake_recovery.py)
                 # Tell the user something went wrong, in their language.
                 try:
                     _err_lang = _phone_lang_cache.get(phone, "en")
@@ -4717,7 +4755,7 @@ async def handle_message(msg: IncomingMessage, request: Request):
                     await wa_send(phone,
                         "⚠️ *No Jira integration connected*\n\n"
                         "Connect Jira from the admin panel:\n"
-                        "🌐 http://54.166.23.180/integrations",
+                        f"🌐 {(os.getenv('ADMIN_URL') or os.getenv('APP_URL') or 'http://localhost:8080').rstrip('/')}/integrations",
                         channel=channel, chat_id=chat_id or phone
                     )
                     return

@@ -60,15 +60,16 @@ def test_extract_captures_pass_start_timestamp():
 
 
 def test_partial_or_crashed_file_is_not_prune_eligible():
-    ex = _fn(_EX, "extract_for_repo")
-    body = ast.get_source_segment(_EX, ex)
-    # a per-row upsert failure flips _file_ok False
-    assert "_file_ok = False" in body
+    # 2026-12-22: the per-file pass moved to _extract_files (parallel summaries)
+    body = ast.get_source_segment(_EX, _fn(_EX, "_extract_files"))
+    # a per-row upsert failure flips the file's ok flag False
+    assert "ok_all = ok_all and ok" in body
     # only a clean, non-empty file is added to the prune set
-    assert "if _file_ok and specs:" in body
-    assert "_fully_indexed.append(rel_path)" in body
+    assert "if ok_all and futs:" in body
+    assert "fully_indexed.append(rel_path)" in body
     # the crashed-extractor path `continue`s BEFORE the append (no eligibility)
     assert "continue" in body
+    assert "_fully_indexed" in ast.get_source_segment(_EX, _fn(_EX, "extract_for_repo"))
 
 
 def test_prune_call_is_guarded_by_timestamp_and_eligible_files():

@@ -68,6 +68,9 @@ def _flag(monkeypatch):
     "اكتب tests للصفحة", "اكتب اختبارات للـ API", "ضيف تستات", "بدي unit tests",
     "اختبارات وحدة للحاسبة", "cover it with tests", "add integration tests too",
     "أصلح زر آبل باي مع اختبار شامل",
+    # the user names a test file to change (live pytest #14853 run, 2026-12-22)
+    "Extend testing/typing_checks.py with assert_type checks for a plain fixture.",
+    "update tests/test_api.py for the new route", "put back the `testing/typing_checks.py` step",
 ])
 def test_explicit_request_counts(text):
     assert tp.explicit_request(text)
@@ -79,6 +82,8 @@ def test_explicit_request_counts(text):
     "ضيف صفحة اختبارات", "it should pass the acceptance checks", "we use Stripe test mode",
     "how will you know it worked? 20 test payments match", "A/B test the landing page",
     "اختبار يدوي من العميل", "بدي اختبار شامل للطلاب بآخر الدورة",
+    "Extend src/pytest/__init__.py with the new export", "update the README.md",
+    "don't change tests/test_api.py",
 ])
 def test_not_a_request(text):
     assert not tp.explicit_request(text)

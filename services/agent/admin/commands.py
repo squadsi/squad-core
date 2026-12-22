@@ -295,7 +295,9 @@ def remove_project(pid: str) -> str:
     if not project:
         return "❌ Project not found"
     name = project.get("name", pid)
-    db.delete_project(pid)
+    if not db.delete_project(pid) or db.get_by_id("projects", pid):
+        # never «deleted» while the row stays (pytest #14853 run 2 → reindex_stuck re-indexed the «deleted» project)
+        return f"❌ Project *{name}* could not be deleted — nothing was removed. Please try again."
     return f"✅ Project *{name}* deleted"
 
 

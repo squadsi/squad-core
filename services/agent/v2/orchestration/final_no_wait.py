@@ -321,6 +321,7 @@ _T = {
                       "ci_red": "The CI check failed — details on the PR",
                       "build_red": "Squad's build failed — details on the PR",
                       "build": "The build could not be verified — details on the PR",
+                      "static": "Built, but the repository's own checks could not run — details on the PR",
                       "visual_regression": "The page screenshots show a visual problem — details on the PR",
                       "other": "Still a draft — the reason is on the PR",
                       "wait": "The checks are still running — the result goes on the PR"},
@@ -335,6 +336,7 @@ _T = {
                              "ci_red": "فحص الـCI فشل — التفاصيل بالـPR",
                              "build_red": "البناء عندنا فشل — التفاصيل بالـPR",
                              "build": "ما قدرنا نتأكد من البناء — التفاصيل بالـPR",
+                             "static": "انبنى، بس فحوصات المستودع نفسه ما قدرت تشتغل — التفاصيل بالـPR",
                              "visual_regression": "صور الصفحات بيّنت مشكلة بالشكل — التفاصيل بالـPR",
                              "other": "لسا مسودة — السبب بالـPR",
                              "wait": "الفحوصات لسا شغّالة — النتيجة بتنزل عالـPR"},
@@ -349,22 +351,27 @@ _T = {
                        "ci_red": "فشل فحص CI — التفاصيل في طلب الدمج",
                        "build_red": "فشل البناء لدينا — التفاصيل في طلب الدمج",
                        "build": "تعذّر التحقق من البناء — التفاصيل في طلب الدمج",
+                       "static": "بُني، لكن تعذّر تشغيل فحوصات المستودع نفسه — التفاصيل في طلب الدمج",
                        "visual_regression": "أظهرت صور الصفحات مشكلة في الشكل — التفاصيل في طلب الدمج",
                        "other": "ما زال مسودة — السبب في طلب الدمج",
                        "wait": "الفحوصات ما زالت جارية — تُنشر النتيجة في طلب الدمج"},
             "fu_bad": "⚠️ تحديث: {what} ({refs})", "fu_good": "✅ تحديث: نجحت الفحوصات — {refs} جاهز للدمج"},
 }
+STATIC_NOT_RUN = "static_not_run"   # with_static_kind(): built, the repo's own checks could not run
 # sq-merge-safety: «the fix did not work» first — it is the one thing the owner must know
 _STATUS_ORDER = (("fix_red", "fix_red"), ("journey_failed", "journey_failed"), ("journey_not_run", "journey_not_run"),
                  ("contract_mismatch", "contract_mismatch"),
                  ("needs_migration", "needs_migration"), ("ci_red", "ci_red"), ("build_red", "build_red"),
-                 ("visual_regression", "visual_regression"), ("unverified", "build"), ("build_oom", "build"),
+                 ("visual_regression", "visual_regression"), (STATIC_NOT_RUN, "static"), ("unverified", "build"),
+                 ("build_oom", "build"),
                  ("redgreen_not_built", "build"))
 _FU = {
     "en": {"journey_failed": "the user-journey check still fails", "build_red": "the build still fails",
            "fix_red": "the reported problem still happens after the change",
            "journey_not_run": "Squad could not start the product to try the change",
            "ci_red": "the CI check still fails", "build": "Squad could not confirm that it builds",
+           "static": "it builds in Squad's sandbox, but the repository's own checks (linters / type checker) could "
+                     "not run, so it is not verified",
            "contract_mismatch": "some front-end calls still have no matching server route",
            "needs_migration": "the database migration is still missing",
            "visual_regression": "the page screenshots still show a visual problem", "other": "it is not ready yet",
@@ -373,6 +380,7 @@ _FU = {
                   "fix_red": "المشكلة لسّا بتصير بعد التعديل",
                   "journey_not_run": "ما قدرنا نشغّل المنتج لنجرّب التعديل",
                   "ci_red": "فحص الـCI لسا فاشل", "build": "ما قدرنا نتأكد إنه بينبني",
+                  "static": "بينبني عنا، بس فحوصات المستودع نفسه (الـ linters وفحص الأنواع) ما قدرت تشتغل، فما تأكّد",
                   "contract_mismatch": "في طلبات من الواجهة لسا ما إلها مقابل بالسيرفر",
                   "needs_migration": "لسا ناقصه ملف تغيير قاعدة البيانات",
                   "visual_regression": "صور الصفحات لسا بتبيّن مشكلة بالشكل", "other": "لسا مش جاهز",
@@ -381,11 +389,40 @@ _FU = {
             "fix_red": "ما زالت المشكلة تحدث بعد التعديل",
             "journey_not_run": "تعذّر تشغيل المنتج لتجربة التعديل",
             "ci_red": "ما زال فحص CI يفشل", "build": "تعذّر التأكد من البناء",
+            "static": "يُبنى لدينا، لكن تعذّر تشغيل فحوصات المستودع نفسه (أدوات الفحص وفحص الأنواع)، فلم يُتحقَّق منه",
             "contract_mismatch": "ما زالت طلبات من الواجهة بلا مسار مقابل في الخادم",
             "needs_migration": "ما زال ملف تغيير قاعدة البيانات ناقصًا",
             "visual_regression": "ما زالت صور الصفحات تُظهر مشكلة في الشكل", "other": "لم يجهز بعد",
             "tried": " بعد محاولات Squad لإصلاحه بنفسه", "line": "⚠️ تحديث: {what}{tried} ({refs})"},
 }
+
+
+def with_static_kind(an: Any, kinds: list) -> list:
+    """PURE. An «unverified» PR whose build was green but whose repository checks could not run says THAT (pytest
+    #14853 run 3: «could not confirm that it builds» although it built and only the static checks did not run)."""
+    a = an if isinstance(an, dict) else {}
+    ks = list(kinds or [])
+    if "unverified" not in ks or STATIC_NOT_RUN in ks:
+        return ks
+    recs = [v for k, v in a.items() if str(k).startswith("sg_build:") and isinstance(v, dict)]
+    if recs and all(str(v.get("verdict") or "") in ("green", "green_build") for v in recs) \
+            and any(str(v.get("static") or "") == "not_run" for v in recs):
+        return [STATIC_NOT_RUN, *ks]
+    return ks
+
+
+def repair_ran(an: Any) -> bool:
+    """PURE. Squad really tried to repair something: a journey code repair / setup re-derivation, or a sandbox
+    build / static-check self-heal round (sg_build iterations > 0). A build attempt (tries) or a journey record
+    that only says «rewalk not run» is no repair (pytest #14853 run 2: «… after Squad's own repair attempts»
+    while nothing was ever repaired)."""
+    a = an if isinstance(an, dict) else {}
+    jr = a.get("journey") if isinstance(a.get("journey"), dict) else {}
+    sr = jr.get("self_repair") if isinstance(jr.get("self_repair"), dict) else {}
+    if any(isinstance(x, dict) and x.get("kind") in ("code_repair", "setup_rederive") for x in sr.get("actions") or []):
+        return True
+    return any(str(k).startswith("sg_build:") and isinstance(v, dict) and int(v.get("iterations") or 0) > 0
+               for k, v in a.items())
 
 
 def fu_verdict_on(tenant_id: str = "") -> bool:
@@ -673,10 +710,9 @@ async def followup(spec_id: str, *, send: Optional[Callable] = None, get_spec: O
                 _log.debug("final_no_wait.session_failed", error=type(e).__name__)
                 session = {}
         lang, dialect = _om.lang_dialect(session, str(st.get("lang") or rec.get("lang") or ""))
-        jr = an.get("journey") if isinstance(an.get("journey"), dict) else {}
-        tried = bool(jr.get("self_repair")) or any(isinstance(b, dict) and b.get("verdict") == "red"
-                                                    for b in (st.get("builds") or {}).values())
-        line = followup_line(held, kinds, prs, lang, dialect, verdict=fu_verdict_on(tid), tried=tried)
+        tried = repair_ran(an)
+        line = followup_line(held, with_static_kind(an, kinds), prs, lang, dialect, verdict=fu_verdict_on(tid),
+                             tried=tried)
         from v2.orchestration import spec_status as _ss  # noqa: PLC0415 — sa-fixes2: one status, one verdict
         said = _ss.ATTENTION if held else _ss.READY
         ok_say, why = _ss.allow(an, said, now=now, prs=prs, kinds=kinds if held else None, tenant_id=tid)

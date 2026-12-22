@@ -102,6 +102,15 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+    # the image's HEALTHCHECK curls the API on :8000, which the worker does not serve
+    # (it was always "unhealthy"); arq's own check reads the health key the worker
+    # records in Redis every health_check_interval
+    healthcheck:
+      test: ["CMD", "python", "-m", "arq", "--check", "job_queue.worker.WorkerSettings"]
+      interval: 30s
+      timeout: 20s
+      retries: 5
+      start_period: 60s
 
   admin:
     build:

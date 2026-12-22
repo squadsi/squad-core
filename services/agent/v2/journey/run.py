@@ -1146,7 +1146,31 @@ def _workspace_repos(spec: dict) -> list:
     for r in rows or []:
         for gh in store._github_names(r.get("repos"))[:1]:
             out.append((gh, r.get("default_branch"), r["id"]))
+    out = only_affected(out, spec.get("_prs"), _todo_project_ids(spec))
     return _sr.pr_first(out, spec.get("_prs"), str(spec.get("tenant_id") or ""))[:6]   # PR repos first
+
+
+def _todo_project_ids(spec: dict) -> set:
+    try:
+        from v2.spec import list_todos_for_spec  # noqa: PLC0415
+        return {str(p) for t in list_todos_for_spec(str(spec.get("id") or "")) or []
+                for p in (t.get("project_ids") or []) if p}
+    except Exception as e:  # noqa: BLE001
+        log.debug("journey.todo_projects_failed", error=type(e).__name__)
+        return set()
+
+
+def only_affected(rows: list, prs: Any, todo_pids: set) -> list:
+    """PURE. The repos a journey clones: the projects this request changes (its todos / PRs) — never an unrelated
+    workspace project (pytest #14853 run 2 tried to clone the broken sandbox repo). Unchanged when the request's
+    projects are unknown."""
+    from v2.journey.self_repair import repo_of  # noqa: PLC0415
+    want = {repo_of(str((p or {}).get("url") or "")).lower() for p in prs or [] if isinstance(p, dict)}
+    want.discard("")
+    if not todo_pids and not want:
+        return list(rows or [])
+    keep = [r for r in rows or [] if str(r[2]) in todo_pids or str(r[0]).lower() in want]
+    return keep or list(rows or [])
 
 
 def _stored_recipe(project_ids: list) -> Optional[dict]:

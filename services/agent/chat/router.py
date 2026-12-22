@@ -147,6 +147,22 @@ async def maybe_route(*, phone: str, text: str, channel: str, chat_id: str,
         return None
 
 
+def plan_card_pending(phone: str, tenant_id: str, *, get_active=None) -> bool:
+    """A plan card (or its revision confirm / a planning question) waits for this user in an open request: a
+    «drop / remove / change step N» message is a plan tweak for THAT request. Never raises."""
+    try:
+        if get_active is None:
+            from v2.orchestration import session_manager  # noqa: PLC0415
+            get_active = session_manager.get_active_session
+        s = get_active(phone, tenant_id) or {}
+        from v2.states import is_awaiting_human  # noqa: PLC0415
+        st = str(s.get("state") or "")
+        return bool(st) and (is_awaiting_human(st) or st in ("revising", "spec_revising", "generating"))
+    except Exception as e:  # noqa: BLE001
+        log.debug("plan_card_pending_failed", error=type(e).__name__)
+        return False
+
+
 async def _pr_triage(*, phone: str, text: str, channel: str, chat_id: str,
                      tenant_id: str) -> Optional[str]:
     """2026-11-01: «نضّف الـPRs» opens the stale-PR card; «سكّر 3» / «خلّيه 3» /
@@ -157,6 +173,11 @@ async def _pr_triage(*, phone: str, text: str, channel: str, chat_id: str,
     nomerge = no_merge.is_phrase(text)   # 2026-11-02 «اعتبر الخطوة خلصت بلا merge»
     # 2026-11-03 (Alex 11:16): «شيل الـtests من PR #N» / «شيل الخطوة N» — owner-only, confirm card
     ownreq = owner_ask.is_phrase(text) and owner_ask.enabled(tenant_id)
+    if ownreq and (owner_ask.parse(text) or {}).get("op") == "drop_step" and plan_card_pending(phone, tenant_id):
+        # pytest #14853 run 2: «Drop step 5 …» while the PLAN card waited for the user went to the goal-level
+        # owner ask («Which project? Open it first») — a pending plan card owns «drop / remove / change step N»
+        log.info("chat_intent", tenant_id=tenant_id, channel=channel, decision="plan_tweak_pending_card")
+        return None
     if not cleanup and not nomerge and not ownreq and not pr_triage.parse_typed(text):
         return None
     from chat import pending, ui  # noqa: PLC0415

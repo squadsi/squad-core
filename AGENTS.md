@@ -267,3 +267,19 @@ CLOSED
 If one stage leaks into another:
 → system becomes unreliable
 → hallucination risk increases
+
+---
+
+# For maintainers and coding agents working on this repository
+
+- Development happens directly on `squadsi/squad-core` `main` (this public repository). There is no
+  separate private copy; do not create parallel branches or copies of the same work.
+- Internal development notes (the former `STATUS.md` and `docs/status/`) live in the maintainers'
+  private plan tracker (`squad-oss-plan/internal/squad-core/`), never in this repository; both paths
+  are in `.gitignore`.
+- Before every push, run the public-release scan and gitleaks, and push only when both are clean:
+
+  ```bash
+  python3 scripts/ci/denylist_check.py --launch   # exceptions only via scripts/ci/denylist.allow
+  gitleaks git --config .gitleaks.toml .          # and: gitleaks dir --config .gitleaks.toml .
+  ```

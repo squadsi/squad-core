@@ -48,10 +48,15 @@ def analysis_extras(parsed: Any) -> dict:
     inferred = str(p.get("contracts_inferred") or "").strip()
     if not inferred and p.get("contracts_degraded"):
         inferred = FORCED_SERIAL
-    return {
+    out = {
         "dag": [e for e in dag if isinstance(e, dict)] if isinstance(dag, list) else [],
         "contracts_inferred": inferred,
     }
+    # 2026-12-22: the kept-tests decision (repo conventions / plan tweak) — the builder's
+    # write guard and the commit guard read it (v2/repo_test_conventions).
+    if isinstance(p.get("tests_policy"), dict) and p["tests_policy"]:
+        out["tests_policy"] = p["tests_policy"]
+    return out
 
 
 def analysis_with_extras(parsed: Any) -> dict:

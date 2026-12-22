@@ -257,8 +257,12 @@ def test_changed_signature_is_not_reused(monkeypatch):
 
 def test_atlas_extraction_heartbeats_inside_one_big_file():
     src = (_AGENT / "atlas" / "extractors" / "__init__.py").read_text()
-    loop = src[src.index("for _si, spec in enumerate(specs):"):src.index("upsert_node(", src.index("for _si, spec"))]
-    assert "update_repo_progress" in loop and "_atlas_secs" in loop
+    # 2026-12-22: the per-file pass runs in _extract_files (parallel summaries); while a big
+    # file's symbols are still running, _finish heartbeats repo_status every SECS seconds
+    fin = src[src.index("    def _finish("):src.index("    try:\n        for idx, (rel_path, text)")]
+    assert "_heartbeat(" in fin and "timeout=max(1, secs)" in fin
+    hb = src[src.index("    def _heartbeat("):src.index("    def _finish(")]
+    assert "update_repo_progress" in hb
 
 
 # ──────────────────────────────── vibe stamp ───────────────────────────────

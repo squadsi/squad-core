@@ -155,6 +155,13 @@
   "description": "Age in hours after which a project's atlas is considered stale and picked up by the periodic background refresh (default 24). Raise to refresh less often and save cost.",
   "type": "str"
  },
+ "SQ_ATLAS_SUMMARY_CONCURRENCY": {
+  "area": "indexing",
+  "category": "internal",
+  "default": "6",
+  "description": "How many code-atlas symbol summaries (one LLM call plus embedding each) run in parallel during an index pass (default 6, 1 = one after another, max 32); lower it if the summary model rate-limits, raise it to index large repositories faster.",
+  "type": "str"
+ },
  "SQ_ATTACH_DIR": {
   "area": "storage",
   "category": "internal",
@@ -604,6 +611,13 @@
   "default": 300,
   "description": "Minimum seconds between automatic recovery attempts when the queue-consumer watchdog detects a stuck worker (default 300, floor 60); raise to avoid repeated restarts.",
   "type": "int"
+ },
+ "SQ_CONSUMER_WATCHDOG_AUTORECOVER": {
+  "area": "queue",
+  "category": "internal",
+  "default": null,
+  "description": "Whether the queue watchdog restarts a stuck job consumer on its own (default on): a frozen consumer or one that leaves a runnable job unclaimed with free slots gets a graceful restart, a consumer busy on every slot only an alert; set to off for alerts only.",
+  "type": "str"
  },
  "SQ_CONSUMER_WATCHDOG_INTERVAL_SEC": {
   "area": "queue",
@@ -1145,6 +1159,55 @@
   "description": "Maximum seconds the final result message is held waiting for verification before it is sent anyway (default 600, minimum 60); lower for faster replies.",
   "type": "int"
  },
+ "SQ_FIRST_INDEX_GATE": {
+  "area": "indexing",
+  "category": "internal",
+  "default": null,
+  "description": "Whether planning waits for a large repository's first index before reading the code (default on); set to off to plan at once on whatever is indexed so far.",
+  "type": "str"
+ },
+ "SQ_FIRST_INDEX_LARGE_FILES": {
+  "area": "indexing",
+  "category": "internal",
+  "default": "150",
+  "description": "File count from which a repository's first index holds planning (default 150); smaller repositories are planned on at once.",
+  "type": "str"
+ },
+ "SQ_FIRST_INDEX_MIN_PCT": {
+  "area": "indexing",
+  "category": "internal",
+  "default": "90",
+  "description": "Share of a large repository's files, in percent, that must be indexed before planning starts on a first index (default 90).",
+  "type": "str"
+ },
+ "SQ_FIRST_INDEX_NOTIFY_S": {
+  "area": "indexing",
+  "category": "internal",
+  "default": "120",
+  "description": "Minimum seconds between the indexing-progress messages the user sees while planning waits for a first index (default 120).",
+  "type": "str"
+ },
+ "SQ_FIRST_INDEX_POLL_S": {
+  "area": "indexing",
+  "category": "internal",
+  "default": "10",
+  "description": "Seconds between index-progress checks while planning waits for a first index (default 10).",
+  "type": "str"
+ },
+ "SQ_FIRST_INDEX_STALE_S": {
+  "area": "indexing",
+  "category": "internal",
+  "default": "600",
+  "description": "Seconds without an index-progress update after which a first index counts as dead and no longer holds planning (default 600).",
+  "type": "str"
+ },
+ "SQ_FIRST_INDEX_WAIT_MAX_S": {
+  "area": "indexing",
+  "category": "internal",
+  "default": "900",
+  "description": "Longest wait, in seconds, for a large repository's first index before planning starts anyway with an honest note to the user (default 900).",
+  "type": "str"
+ },
  "SQ_FOLLOWUP_NOTICE_WINDOW_S": {
   "area": "chat",
   "category": "internal",
@@ -1398,6 +1461,13 @@
   "category": "internal",
   "default": null,
   "description": "Mode for answering obvious status questions directly instead of starting spec generation: off (default), shadow (log only) or apply.",
+  "type": "str"
+ },
+ "SQ_INTAKE_RETRY": {
+  "area": "chat",
+  "category": "internal",
+  "default": null,
+  "description": "Whether a request whose intake failed on a temporary infrastructure error (database restart, lost connection) is retried automatically with backoff after telling the user it is saved (default on); off = the user is asked to try again.",
   "type": "str"
  },
  "SQ_INTEGRATION_SECRET_KEY": {
@@ -2264,6 +2334,13 @@
   "description": "Number of consecutive unverified or failed attempts on the same request after which a silent runtime diagnosis is forced before trying again (count, default 2, minimum 1).",
   "type": "str"
  },
+ "SQ_REPO_TEST_CONVENTIONS": {
+  "area": "planning",
+  "category": "internal",
+  "default": null,
+  "description": "Whether test steps are kept when the repository's own conventions require tests (contributing guide or PR template asks for tests, a typing-check suite, tests covering the touched code, a public API change) or the user asks in a plan revision (default on); off = tests only when the request asks for them.",
+  "type": "str"
+ },
  "SQ_REPRODUCE_VERIFY_REPAIR_MAX": {
   "area": "execution",
   "category": "internal",
@@ -2549,6 +2626,20 @@
   "category": "internal",
   "default": "/tmp/sq-local",
   "description": "Developer CLI (tools/sq.py): directory for its local state (default /tmp/sq-local).",
+  "type": "str"
+ },
+ "SQ_STATIC_CHECKS": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "Whether the finalize build also runs the repository's own linters / type checkers (its pre-commit hooks, else ruff / mypy / flake8 or the package.json lint / typecheck scripts) against a baseline on the base commit, so only new errors count and go through the build self-heal (default on); off = build and tests only.",
+  "type": "str"
+ },
+ "SQ_STATIC_CHECKS_TIMEOUT_S": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "Time budget in seconds for one run of the repository's own static checks in the builder (default 1200, minimum 120); a run that does not finish is reported as not run, never as passed.",
   "type": "str"
  },
  "SQ_STEP_POST_HOLD_MAX_S": {

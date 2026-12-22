@@ -324,6 +324,10 @@ def cmd_run(a) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # `squad run ... > run.log` follows a task for many minutes: write each line as it
+    # happens (block buffering kept the log empty until exit, and lost it on a kill)
+    if hasattr(sys.stdout, "reconfigure") and not sys.stdout.isatty():
+        sys.stdout.reconfigure(line_buffering=True)
     ap = argparse.ArgumentParser(prog="squad", description="Talk to a running squad-core.")
     ap.add_argument("--no-color", action="store_true", help="plain output (also NO_COLOR=1)")
     sub = ap.add_subparsers(dest="cmd", required=True)

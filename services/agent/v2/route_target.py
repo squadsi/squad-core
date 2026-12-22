@@ -148,6 +148,39 @@ def named_projects(text: str, projects: Optional[dict]) -> list[str]:
     return hits if len(hits) <= NAMED_MAX_PROJECTS else []
 
 
+def mentioned_projects(text: str, projects: Optional[dict]) -> list[str]:
+    """Project ids a request of ANY length mentions by a specific name / repo (generic-word names never count
+    alone). Unlike named_projects() no length / count cap: used only to NARROW discovery's affected set, never to
+    add a project (pytest #14853 run 2: a 2.2 kB request about pytest planned a step for the unrelated sandbox
+    project). Pure."""
+    raw = str(text or "").lower()
+    t = f" {_norm(text)} "
+    hits: list[str] = []
+    for pid, p in (projects or {}).items():
+        if not isinstance(p, dict):
+            continue
+        if any(f.lower() in raw for f in repo_fulls(p)):
+            hits.append(pid)
+            continue
+        for a in _aliases(p):
+            if all(tok in _GENERIC or tok.isdigit() for tok in a.split()):
+                continue
+            if re.search(rf"(?<![a-z0-9]){re.escape(a)}(?![a-z0-9])", t):
+                hits.append(pid)
+                break
+    return hits
+
+
+def scope_to_request(affected: list, named: list, mentioned: list) -> tuple[list, list]:
+    """PURE. (kept, dropped): discovery's affected projects restricted to the ones the request names / mentions;
+    unchanged when the request mentions none of them (nothing to anchor on)."""
+    anchor = set(named) | set(mentioned)
+    kept = [a for a in affected if a in anchor]
+    if not anchor or not kept:
+        return list(affected), []
+    return sorted(set(kept) | set(named)), [a for a in affected if a not in anchor]
+
+
 def _alias_tokens(projects: Optional[dict]) -> set:
     out: set = set()
     for p in (projects or {}).values():
@@ -473,7 +506,12 @@ def decide(*, text: str, report: Any, data: dict, projects: dict, answered: Opti
     else:
         route["status"] = "clear"
     upd["discovery_route"] = route
-    if named and affected and set(named) - set(affected):   # discovery may only ADD to the named ones
+    kept, dropped = scope_to_request(affected, named, mentioned_projects(text, projects)) if affected else ([], [])
+    if dropped:   # a project the request never mentions is not part of it (a broken repo there is an ops incident)
+        upd["discovery_affected_project_ids"] = kept
+        route["scoped_out_pids"] = dropped
+        _log.info("route_target.scoped_to_request", kept=kept, dropped=dropped)
+    elif named and affected and set(named) - set(affected):   # discovery may only ADD to the named ones
         upd["discovery_affected_project_ids"] = sorted(set(named) | set(affected))
     if route["status"] == "guess" and tgt and inventory:
         upd["discovery_component_inventory"] = [

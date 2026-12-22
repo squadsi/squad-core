@@ -170,10 +170,9 @@ async def followup(spec_id: str, spec: dict, st: dict, now: float, *, pending: b
         if r["open"] and not r["held"]:
             line, end = ready_line(r["open"], lang, dialect), "ready"
         elif r["open"]:
-            jr = an.get("journey") if isinstance(an.get("journey"), dict) else {}
-            tried = bool(jr.get("self_repair")) or any(isinstance(b, dict) and b.get("tries")
-                                                       for b in (st.get("builds") or {}).values())
-            line, end = _fnw.followup_line(True, r["kinds"], r["held"], lang, dialect, verdict=True, tried=tried), "held"
+            tried = _fnw.repair_ran(an)
+            line, end = _fnw.followup_line(True, _fnw.with_static_kind(an, r["kinds"]), r["held"], lang, dialect,
+                                           verdict=True, tried=tried), "held"
         if line:   # sq-merge-safety: the ONE plain «the database needs a step» line (lane A), on its own line
             from v2 import owner_db_note as _odn  # noqa: PLC0415
             line = _odn.append(line, spec_id=spec_id, an=an, prs=list(rw.get("prs") or st.get("prs") or []),

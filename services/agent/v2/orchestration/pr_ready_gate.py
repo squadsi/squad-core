@@ -306,7 +306,7 @@ def all_reasons(analysis: Any, *, pr_url: str = "", project_id: str = "") -> lis
             out.append({"kind": UNVERIFIED, "build": build})
     elif build not in ("green", "green_build"):
         # the gate has not run yet (PR just opened): only a green sandbox build is evidence
-        out.append({"kind": BUILD_RED if build in ("red", "red_tests") else CHECKS_PENDING,
+        out.append({"kind": BUILD_RED if build in ("red", "red_tests", "red_static") else CHECKS_PENDING,
                     "build": build})
     return out
 
@@ -455,7 +455,11 @@ def what_line(r: dict) -> str:
     if k == UNVERIFIED:
         return _unverified_why(r)
     if k == AWAITING_CI and facts_on():   # the repository's CI only — Squad's build check may be off
-        return "its CI checks on GitHub are still running"
+        from githost import is_local  # noqa: PLC0415 — a local git host has no CI (pytest #14853 run 2)
+        return ("Squad's own build and checks of it are still running" if is_local()
+                else "its CI checks on GitHub are still running")
+    if k == CI_RED and list(r.get("checks") or []) == ["static checks"]:
+        return "the repository's own static checks (linters / type checker) report new errors in this change"
     if k == CI_RED and r.get("checks"):
         return f"the build/CI check failed ({', '.join(r['checks'][:4])})"
     base = _WHAT.get(k) or f"our checks found a problem ({k})"

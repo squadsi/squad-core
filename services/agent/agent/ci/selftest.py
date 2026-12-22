@@ -229,7 +229,10 @@ def sandbox_verdict(pf, outcome: str) -> str:
     if outcome != "green":
         return outcome
     tests = str(getattr(pf, "tests", "") or "")
-    return {RED: "red_tests", UNAVAILABLE: "tests_unavailable", CI: "green_build"}.get(tests, "green")
+    v = {RED: "red_tests", UNAVAILABLE: "tests_unavailable", CI: "green_build"}.get(tests, "green")
+    if v != "red_tests" and str(getattr(pf, "static", "") or "") == "red":   # the repo's own linters/type checks
+        return "red_static"
+    return v
 
 
 __all__ = ["has_ci", "test_commands", "classify", "aggregate", "run", "sandbox_verdict",

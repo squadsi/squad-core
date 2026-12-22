@@ -38,7 +38,8 @@ def current() -> GitHost:
 
 
 def is_local() -> bool:
-    return current().name == "local"
+    """SQ_GIT_HOST=local — no CI ever runs on this host's pull requests (pytest #14853 run 2 waited 12.5 min)."""
+    return (os.getenv("SQ_GIT_HOST", "github") or "github").strip().lower() == "local"
 
 
 def auth_clone_url(repo_full: str, token: str = "") -> str:

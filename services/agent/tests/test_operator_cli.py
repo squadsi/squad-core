@@ -97,3 +97,18 @@ def test_cli_follows_a_still_finishing_final():
     assert not cli.still_finishing("⚠️ Update: not verified")
     a = cli.main.__code__.co_consts  # the flag exists with a default
     assert any("final verdict" in str(x) for x in a)
+
+
+def test_cli_output_is_line_buffered_when_redirected(monkeypatch):
+    """`squad run ... > run.log`: lines reach the file as they happen (live 2026-12-22: the
+    log stayed empty for the whole run and was lost when the follower was killed)."""
+    import io
+    import sys
+
+    cli = _cli()
+    out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+    assert not out.line_buffering
+    monkeypatch.setattr(sys, "stdout", out)
+    with pytest.raises(SystemExit):
+        cli.main(["--help"])
+    assert out.line_buffering

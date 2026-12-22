@@ -26,7 +26,8 @@ GIT_AUTHOR_NAME = "Squad"
 GIT_AUTHOR_EMAIL = "squad-core@noreply.invalid"   # RFC 2606 reserved: never a real mailbox / GitHub account
 _TYPES = ("feat", "fix", "chore", "refactor", "docs", "test", "perf", "style", "ci", "build")
 _FIX_RX = re.compile(r"\b(fix(es|ed)?|bug|broken|crash(es)?|repair|regression|error|fail(s|ing|ure)?|wrong)\b", re.I)
-_DOCS_RX = re.compile(r"\b(readme|docs?|documentation|documenting|changelog|guide)\b", re.I)
+_DOCS_RX = re.compile(r"\b(readme|docs?|documentation|documenting|changelog|guide|autoclass|sphinx|api reference|"
+                      r"reference docs?)\b", re.I)
 _TEST_RX = re.compile(r"\b(unit[- ]?tests?|tests?|spec(s)?|coverage)\b", re.I)
 _CI_RX = re.compile(r"\b(ci|workflow|pipeline|github actions)\b", re.I)
 _CODE_RX = re.compile(r"\b(script|feature|endpoint|page|function|api|module|class|component|command|cli|screen|"
@@ -62,6 +63,58 @@ def commit_type(title: str, explicit: str = "") -> str:
     if _REFACTOR_RX.search(t):
         return "refactor"
     return "feat"
+
+
+# todo_type → the commit type its intent implies ('' = let the title decide)
+_TODO_TYPE_COMMIT = {"test_update": "test", "verification": "test", "test": "test", "docs": "docs",
+                     "documentation": "docs", "config": "chore", "setup": "chore", "dependency": "chore",
+                     "dependencies": "chore", "refactor": "refactor", "ci": "ci", "bug_fix": "fix", "bugfix": "fix"}
+
+
+def todo_commit_type(todo) -> str:
+    """The explicit commit type for one todo's commits by its INTENT (2026-12-22, pytest #14853 trial: every
+    commit of a new public API came out 'fix(squad): …' because the pipeline matched the substring 'fix' in
+    'FixtureFunctionDefinition'). todo_type decides (test_update → test, docs → docs, setup / config → chore …),
+    then a bug todo → fix; '' = commit_type() reads the title (feat for new capability / public API)."""
+    t = todo if isinstance(todo, dict) else {}
+    d = t.get("data") if isinstance(t.get("data"), dict) else {}
+    tt = str(t.get("todo_type") or d.get("todo_type") or "").strip().lower()
+    if tt in _TODO_TYPE_COMMIT:
+        return _TODO_TYPE_COMMIT[tt]
+    if str(t.get("kind") or d.get("kind") or "").strip().lower() == "bug":
+        return "fix"
+    if tt in ("", "code_change"):        # pytest #14853 run 2: the typing-checks and docs todos were code_change
+        return _type_by_files(t, d)
+    return ""
+
+
+_EXT = r"(?:py|pyi|ts|tsx|js|jsx|mjs|cjs|vue|cs|go|java|kt|rb|php|rs|rst|md|mdx|txt|adoc|json|ya?ml|toml|cfg|ini|html|css|scss)"
+_PATH_RX = re.compile(r"(?<![\w/.-])((?:[\w.-]+/)*[\w-]+(?:\.[\w-]+)*\." + _EXT + r")(?![\w/])", re.I)
+_TEST_PATH = re.compile(r"(?:^|/)(?:tests?|testing|__tests__|spec)/|(?:^|/)test_[^/]*$|_test\.[a-z]+$|"
+                        r"\.(?:test|spec)\.[a-z]+$|(?:^|/)conftest\.py$|typing_checks?\.pyi?$", re.I)
+_DOCS_PATH = re.compile(r"(?:^|/)(?:docs?|changelog|changes)/|\.(?:rst|md|mdx|txt|adoc)$|(?:^|/)(?:README|CHANGELOG|"
+                        r"CHANGES|AUTHORS|CONTRIBUTING)[^/]*$", re.I)
+
+
+def _type_by_files(t: dict, d: dict) -> str:
+    """PURE. test / docs when EVERY file the todo names (touches_files_glob / files, else the paths written in
+    its description) is a test / documentation file; '' = mixed, code, or nothing named."""
+    paths: list = []
+    for src in (t, d):
+        for k in ("touches_files_glob", "files", "target_files", "file_paths", "edit_files"):
+            v = src.get(k)
+            paths += [str(x) for x in v] if isinstance(v, list) else ([v] if isinstance(v, str) and v else [])
+    if not paths:
+        text = " ".join(str(src.get(k) or "") for src in (t, d) for k in ("description", "original_text", "title"))
+        paths = [m.group(1) for m in _PATH_RX.finditer(text)]
+    paths = [p.strip().strip("/") for p in paths if p.strip().strip("/")]
+    if not paths:
+        return ""
+    if all(_TEST_PATH.search(p) for p in paths):
+        return "test"
+    if all(_DOCS_PATH.search(p) or re.search(r"(?:^|/)docs?/.*\.py$", p) for p in paths):
+        return "docs"
+    return ""
 
 
 def commit_subject(title: str, explicit_type: str = "") -> str:
@@ -142,6 +195,6 @@ def is_own_context(name: str) -> bool:
             or bool(_LEGACY_CONTEXT.match(n)))
 
 
-__all__ = ["admin_url", "CHECK_RUN_NAME", "COMMIT_SCOPE", "GIT_AUTHOR_EMAIL", "GIT_AUTHOR_NAME", "commit_subject", "commit_type", "LEGACY_BRANCH_PREFIXES", "STATUS_CONTEXT",
+__all__ = ["admin_url", "CHECK_RUN_NAME", "COMMIT_SCOPE", "GIT_AUTHOR_EMAIL", "GIT_AUTHOR_NAME", "commit_subject", "commit_type", "todo_commit_type", "LEGACY_BRANCH_PREFIXES", "STATUS_CONTEXT",
            "LEGACY_MARKER_PREFIXES", "MARKER_PREFIX", "git_identity", "has_marker", "marker", "marker_variants",
            "branch", "branch_prefix", "is_own_branch", "is_own_context", "own_branch_prefixes", "strip_own_prefix"]

@@ -443,7 +443,36 @@ async def render(text: str, *, lang: str = "en", level: str = TECHNICAL,
                 _log.warning("audience.translate_failed", error=str(e)[:160])
     else:
         out = scrub_technical(out, project_names)
+    out = repair_done_when(out)
     missing = [u for u in urls if u not in out]
     if missing:
         out = out.rstrip() + "\n" + "\n".join(missing)
     return out + ("\n\n" + localize_tail(tail, lang) if tail else "")
+
+
+_DONE_EMPTY_RE = re.compile(r"^(?P<ind>\s*)(?P<pre>✓\s*)?_?Done when[:.]?_?\s*\.?\s*$", re.I)
+_STEP_RE = re.compile(r"^\s*\d+\.\s+(?:[^\w\s]+\s*)?(?P<t>.+?)\s*(?:—\s*[^—]{1,40})?$")
+_DANGLING_RE = re.compile(r",?\s+(?:the|a|an|and|or|of|to|with|in|for)\.$", re.I)
+
+
+def repair_done_when(text: str) -> str:
+    """PURE. A plan step never reads «Done when.» (pytest #14853 run 2: the plain-language pass removed every
+    file path from «testing/typing_checks.py contains …», leaving nothing): an emptied criterion is derived from
+    the step's title; a clause cut after an article («…FixtureFunctionDefinition(), the.») loses the dangling word."""
+    if not text or "one when" not in text:
+        return text
+    lines = text.split("\n")
+    for i, ln in enumerate(lines):
+        m = _DONE_EMPTY_RE.match(ln)
+        if m:
+            title = ""
+            for j in range(i - 1, max(-1, i - 4), -1):
+                s = _STEP_RE.match(lines[j])
+                if s:
+                    title = s.group("t").strip().rstrip(".")
+                    break
+            crit = (f"«{title}» is in place and its checks pass." if title else "the step's change is in place and checked.")
+            lines[i] = f"{m.group('ind')}{m.group('pre') or ''}Done when: {crit}"
+        elif re.match(r"^\s*(?:✓\s*)?_?Done when", ln, re.I):
+            lines[i] = _DANGLING_RE.sub(".", ln.rstrip())
+    return "\n".join(lines)

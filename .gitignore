@@ -62,3 +62,8 @@ monitoring/metrics_token
 secrets/
 *.pem
 docker-compose.override.yml
+
+# Maintainers' internal development notes — kept outside this public repository
+# (private plan tracker); never commit them here.
+STATUS.md
+docs/status/

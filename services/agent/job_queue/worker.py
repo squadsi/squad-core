@@ -312,6 +312,8 @@ async def run_indexing(ctx, project_id: str, project_dict: dict, admins: list[st
     force_full=True passes through to scanner.index_repo to bypass the
     delta optimizer and re-process every file.
     """
+    if __import__("job_queue.project_guard", fromlist=["_"]).project_gone(project_id):   # deleted meanwhile
+        return {"skipped": "project_deleted"}
     print(f"[worker] Indexing starting: project={project_id[:8]}", flush=True)
     start = time.time()
 
@@ -594,6 +596,8 @@ async def worker_heartbeat(ctx):
     try:
         await _redis.set(WORKER_ALIVE_KEY, str(int(time.time())), ex=WORKER_ALIVE_TTL)
         await _deadman.afeed()  # loop is live: reset the deadman + re-arm the stall stack dump
+        from job_queue.consumer_watchdog import consume_restart_request  # noqa: PLC0415
+        await consume_restart_request(_redis)  # the web watchdog saw a wedge: graceful restart (2026-12-22)
     except Exception as _hb_err:  # noqa: BLE001
         print(f"[worker] heartbeat set failed (non-fatal): {type(_hb_err).__name__}", flush=True)
 
@@ -762,6 +766,8 @@ async def reindex_stuck_projects(ctx):
             attempts = int(settings.get("indexing_attempts", 0) or 0)
             if attempts >= 3:
                 skipped_exhausted += 1
+                continue
+            if __import__("job_queue.project_guard", fromlist=["_"]).project_gone(pid):   # deleted meanwhile
                 continue
 
             # Bump attempt counter BEFORE enqueueing — if the worker crashes

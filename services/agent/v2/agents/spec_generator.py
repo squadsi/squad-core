@@ -38,6 +38,8 @@ import os
 import re
 from typing import Any, Optional
 
+from v2 import repo_test_conventions as _rtc  # repo conventions / plan-tweak test asks (2026-12-22)
+
 # ─────────────────────────────────────────────────────────────────────
 # Strict schema for the spec-generator's JSON output
 # ─────────────────────────────────────────────────────────────────────
@@ -1724,8 +1726,8 @@ def _strip_unsolicited_test_todos(parsed: dict, user_message: str, projects: Opt
     """
     from v2.agents import verify_fold  # noqa: PLC0415
     n_setup = _strip_unrequested_setup(parsed, user_message)   # live run #2: pytest.ini + requirements-dev.txt
-    if _user_asked_for_tests(user_message):
-        return n_setup  # user asked → keep whatever test todos the LLM emitted
+    if _user_asked_for_tests(user_message) or _rtc.keep_tests(parsed, user_message, projects):
+        return n_setup  # user / plan tweak / repo conventions → keep the test todos the LLM emitted
     todos = parsed.get("todos") or []
     if not isinstance(todos, list):
         return n_setup
@@ -4355,6 +4357,7 @@ def generate_spec(
     user_language: str = "en",
     discovery: Optional[dict] = None,
     locked_project_ids: Optional[set[str]] = None,
+    revision_feedback: str = "",
 ) -> dict:
     """Run the spec-generator LLM call. Returns a dict with:
 
@@ -4375,9 +4378,9 @@ def generate_spec(
     This function never raises. Any exception from the underlying
     LLM call is captured in `error`.
     """
-    # Tag every spec-gen LLM charge with the session so its output (the
-    # dominant slice of the ~49% pre-spec output the meter was missing —
-    # 2026-07-14 bill audit) is attributable BEFORE the spec row exists, and
+    _rtc.set_feedback(revision_feedback)   # the plan-tweak words of THIS generation ('' = none)
+    # Tag every spec-gen LLM charge with the session (the ~49% pre-spec output the meter
+    # was missing — 2026-07-14 bill audit) so it is attributable BEFORE the spec row exists, and
     # persist_spec_from_generation can back-fill it onto the new spec. Merge
     # (update, not set) so a caller-set spec_id/tenant/stage survives.
     if session_id:
@@ -4388,7 +4391,6 @@ def generate_spec(
             from observability.logging import get_logger  # noqa: PLC0415
             get_logger("squadcode.spec_gen").debug(
                 "cost session-tag failed (non-fatal): %s", _cc_sg)
-    # Lazy import — avoid a hard dependency cycle if brain.py changes.
     # Observability (2026-05-27). Pure logging — no behavior change.
     # Pre-fix, there were ZERO log lines between progress_heartbeat.started
     # (orchestrator) and the cost-table row written when litellm returns.
@@ -4580,7 +4582,7 @@ def generate_spec(
 
     # 2026-09-15 — the discovery inventory WITH system-owned ids. Without it the
     # model was graded against an inventory it never saw (coverage_graph).
-    _inv_hint = _build_inventory_hint(discovery)
+    _inv_hint = "\n\n".join(x for x in (_rtc.prompt_hint(projects, message), _build_inventory_hint(discovery)) if x)
     if _inv_hint:
         user_prompt = _inv_hint + "\n\n" + user_prompt
         print(

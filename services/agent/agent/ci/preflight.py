@@ -452,6 +452,11 @@ class PreflightResult:
     tests: str = "not_run"
     test_error: str = ""
     test_command: str = ""
+    # pytest #14853 run 2: the repo's own linters / type checkers (agent/ci/static_checks.py), new errors only.
+    # none | clean | red | not_run | off
+    static: str = "none"
+    static_summary: str = ""
+    static_tools: str = ""
 
 
 def _sib_guard(cwd: str, fixed: list) -> list:
@@ -905,6 +910,40 @@ def _error_signature(text: str) -> str:
     return s[:1200]
 
 
+async def _static_checks(cwd: str, *, build_cmd: str, base_branch: str, project_id: str, original_task: str,
+                         max_iterations: int, on_status, spec_id: str, tenant_id: str) -> dict:
+    """The repo's own static checks vs a baseline on the base commit; new errors go through the same self-heal
+    loop (same iteration budget). A repair that breaks the build is not clean. Never raises."""
+    from agent.ci import static_checks as sc  # noqa: PLC0415
+    from observability.logging import get_logger  # noqa: PLC0415
+    _sc_log = get_logger("squadcode.preflight")
+
+    async def _repair(command: str):
+        return await _verify_with_ratchet(
+            cwd=cwd, project_id=project_id, original_task=original_task, phase="static checks",
+            command=command, max_iterations=max_iterations, on_status=on_status,
+            spec_id=spec_id, tenant_id=tenant_id, todo_idx=None,
+        )
+
+    try:
+        res = await sc.run(cwd, base_branch=base_branch, repair=_repair)
+        if res.get("static") == sc.CLEAN and int(res.get("iterations") or 0) > 0 and build_cmd:
+            import asyncio  # noqa: PLC0415
+
+            from agent.ci.ratchet import run_local_test  # noqa: PLC0415
+            b = await asyncio.get_running_loop().run_in_executor(None, lambda: run_local_test(cwd, build_cmd, 900))
+            if not getattr(b, "passed", False):
+                res.update(static=sc.RED, new=["the static-check repair broke the build"], new_count=1)
+        _sc_log.info("preflight.static_checks", static=res.get("static"), tools=res.get("tools"),
+                     new=res.get("new_count"), iters=res.get("iterations"), why=res.get("why"))
+        if on_status and res.get("static") not in (sc.NONE, sc.OFF):
+            await on_status(sc.summary(res))
+        return res
+    except Exception as e:  # noqa: BLE001
+        _sc_log.warning("preflight.static_checks_crashed", error=f"{type(e).__name__}: {str(e)[:200]}")
+        return {"static": sc.NOT_RUN, "why": f"internal error ({type(e).__name__})", "tools": ""}
+
+
 async def run_preflight(
     cwd: str,
     project: dict,
@@ -959,9 +998,21 @@ async def run_preflight(
             _t = await selftest.run(cwd, base=base_branch)
             if on_status and _t["tests"] in ("red", "unavailable"):
                 await on_status(f"Tests ({_t['command']}): {_t['tests']}")
+        _s: dict = {"static": "none", "tools": ""}
+        if todo_idx is None and spec_id and _t["tests"] != "red":
+            _s = await _static_checks(cwd, build_cmd=build_cmd, base_branch=base_branch, project_id=project_id,
+                                      original_task=original_task, max_iterations=max_iterations,
+                                      on_status=on_status, spec_id=spec_id, tenant_id=tenant_id)
+            for f in _s.get("files_changed") or []:
+                if f not in touched:
+                    touched.append(f)
+            iters += int(_s.get("iterations") or 0)
+        from agent.ci import static_checks as _sc  # noqa: PLC0415
         return PreflightResult(
             green=True, iterations=iters, files_changed=touched,
             tests=_t["tests"], test_error=_t["error"], test_command=_t["command"],
+            static=str(_s.get("static") or "none"), static_summary=_sc.summary(_s),
+            static_tools=str(_s.get("tools") or ""),
         )
     except Exception as _exc:
         # Preflight's own bug shouldn't crash the executor. Report as a

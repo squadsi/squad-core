@@ -6,6 +6,16 @@ in its own thread.
 """
 
 ISOLATION_STRINGS = {
+    # 2026-12-22 (pytest #14853 run 2): keys with no entry sent the bilingual fallback
+    # («… shortly. · لسا عم جهّز خطتك …») to an English reader.
+    "spec_still_drafting": {
+        "en": "⏳ Still drafting your plan — I'll send it here shortly.",
+        "ar": "⏳ لسا عم جهّز خطتك، بتوصلك بعد لحظات.",
+    },
+    "spec_cancelled_drafting": {
+        "en": "🛑 Cancelled — I stopped drafting. Send a new request whenever you're ready.",
+        "ar": "🛑 تم الإلغاء — وقّفت التجهيز. ابعت طلبك من جديد وقت ما بدك.",
+    },
     # v2/request_scope.py: an in-thread message while the request is still being prepared.
     "inthread_followup_joined": {
         "en": "👍 Got it — I'm adding this to the same request.",

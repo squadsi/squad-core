@@ -121,10 +121,26 @@ def user_texts(spec_id: str = "", fallback: str = "") -> list:
     return out
 
 
+def _spec_allows(spec_id: str) -> bool:
+    """The stored spec keeps tests (repo conventions / a plan-tweak ask — 2026-12-22,
+    v2/repo_test_conventions). Never raises."""
+    if not spec_id:
+        return False
+    try:
+        import db  # noqa: PLC0415
+        row = db.fetch_one("SELECT analysis FROM specs WHERE id = %s", (spec_id,)) or {}
+        return tp.spec_allows_tests(row.get("analysis"))
+    except Exception as e:  # noqa: BLE001 — a read never breaks a build
+        log.warning("no_tests_guard_policy_read_failed", spec_id=str(spec_id)[:40], error=str(e)[:200])
+        return False
+
+
 def decide_for(spec_id: str = "", task: str = "", fallback: str = "", where: str = "") -> dict:
     """decide() on the looked-up user texts + one decision log line. Never raises."""
     try:
         d = decide(user_texts(spec_id, fallback) if on() else [], task)
+        if not d["asked"] and not d["removal"] and tp.marked(task) is not False and _spec_allows(spec_id):
+            d = {"asked": True, "removal": False, "reason": "spec_tests_policy"}   # repo conventions / plan tweak
     except Exception as e:  # noqa: BLE001
         log.warning("no_tests_guard_decide_failed", spec_id=str(spec_id)[:40], error=str(e)[:200])
         d = {"asked": False, "removal": False, "reason": "error"}

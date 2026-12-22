@@ -52,6 +52,7 @@ async def _inline_fix(cwd: str, fix_task: str, project_id: str) -> list[str]:
         _convert_tools_to_openai,
         _exec_tool,
         _get_litellm_model,
+        _glm_kwargs,
         _new_build_context,
         _safe_temperature,
     )
@@ -101,6 +102,9 @@ async def _inline_fix(cwd: str, fix_task: str, project_id: str) -> list[str]:
             "tools": _litellm_tools,
             "messages": list(messages),
         }
+        # pytest #14853 run 3: a direct (openai_compatible) provider needs its api_base + api_key from the registry —
+        # without them every self-heal round died on «You didn't provide an API key» and nothing was repaired
+        _rat_kwargs.update(_glm_kwargs(model, provider, "execution"))
         mark_skip_hook_charge(_rat_kwargs)
         import time as _t_rat  # noqa: PLC0415
 

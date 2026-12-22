@@ -38,6 +38,7 @@ _SECTION_RX = re.compile(
     r"^\*\*Files changed|<!-- sq:evidence:end -->|\Z)", re.M)
 GREEN = ("green", "green_build", "tests_unavailable")
 _RED = ("red", "red_tests")
+_STATIC_RED = "red_static"
 
 
 def _at(rec: dict) -> str:
@@ -63,7 +64,7 @@ def verdict_lines(build_rec: Optional[dict]) -> list[str]:
         return []
     when = _at(rec)
     at = f", recorded {when}" if when else ""
-    if v in GREEN:
+    if v in GREEN or v == _STATIC_RED:
         build = f"**Build:** green — Squad built the PR head in its builder{at}."
     elif v == "red_tests":
         build = f"**Build:** red — the PR head builds, but its tests fail in Squad's builder{at}."
@@ -82,9 +83,25 @@ def verdict_lines(build_rec: Optional[dict]) -> list[str]:
         tline = f"Tests: PASSED — Squad ran the project's tests{_cmd(rec)} on the PR head in its builder."
     elif tests in _RED or v == "red_tests":
         tline = f"Tests: FAILED — the project's tests{_cmd(rec)} fail on the PR head in Squad's builder."
+    elif tests == "ci":
+        tline = ("Tests: not run by Squad — the repository leaves its tests to CI, and this git host runs no CI."
+                 if _local_host() else "Tests: left to the repository's CI.")
     else:
         tline = TESTS_NOT_RUN_LINE
-    return [build, "", tline]
+    out = [build, "", tline]
+    static = str(rec.get("static_summary") or "").strip()
+    if static:                     # agent/ci/static_checks.py: the repo's own linters / type checkers
+        out += ["", static]
+    return out
+
+
+def _local_host() -> bool:
+    try:
+        from githost import is_local  # noqa: PLC0415
+        return is_local()
+    except Exception as e:  # noqa: BLE001
+        _log.debug("verdict_block.githost_failed", error=type(e).__name__)
+        return False
 
 
 def refresh_block(body: str, build_rec: Optional[dict]) -> str:
