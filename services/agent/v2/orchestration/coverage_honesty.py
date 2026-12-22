@@ -119,13 +119,23 @@ def classify(
             verdict, detail = UNVERIFIED, "couldn't be verified automatically"
         report.append({
             "idx": idx,
-            "criterion": crit[:_MAX_CRITERION_CHARS],
+            "criterion": _visible(crit)[:_MAX_CRITERION_CHARS],
             "verdict": verdict,
             "detail": detail,
             "todos": covers or [],
             **({"via": via} if via else {}),
         })
     return report
+
+
+def _visible(crit: str) -> str:
+    """The criterion as the reader sees it: never Squad's internal prompt directives (pytest #14853 run 3)."""
+    try:
+        from v2.owner_words import strip_internal  # noqa: PLC0415
+        return strip_internal(crit) or crit
+    except Exception as e:  # noqa: BLE001
+        _log.debug("coverage_honesty.visible_failed", error=type(e).__name__)
+        return crit
 
 
 _TODO_TERMINAL = {"completed", "failed", "cancelled", "skipped"}

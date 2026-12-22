@@ -457,6 +457,7 @@ class PreflightResult:
     static: str = "none"
     static_summary: str = ""
     static_tools: str = ""
+    static_chat: str = ""          # «Static checks: round 1 6→2, round 2 2→0 ✅» (agent/ci/static_repair.py)
 
 
 def _sib_guard(cwd: str, fixed: list) -> list:
@@ -912,22 +913,29 @@ def _error_signature(text: str) -> str:
 
 async def _static_checks(cwd: str, *, build_cmd: str, base_branch: str, project_id: str, original_task: str,
                          max_iterations: int, on_status, spec_id: str, tenant_id: str) -> dict:
-    """The repo's own static checks vs a baseline on the base commit; new errors go through the same self-heal
-    loop (same iteration budget). A repair that breaks the build is not clean. Never raises."""
+    """The repo's own static checks vs a baseline on the base commit; new errors go through the dedicated static-check
+    repair (agent/ci/static_repair.py: the repo's auto-fixers, then up to SQ_STATIC_REPAIR_ROUNDS model rounds on the
+    strongest configured coding model, within the request's cost cap). A repair that breaks the build is not clean.
+    Never raises."""
     from agent.ci import static_checks as sc  # noqa: PLC0415
+    from agent.ci import static_repair as sr  # noqa: PLC0415
     from observability.logging import get_logger  # noqa: PLC0415
     _sc_log = get_logger("squadcode.preflight")
 
-    async def _repair(command: str):
-        return await _verify_with_ratchet(
-            cwd=cwd, project_id=project_id, original_task=original_task, phase="static checks",
-            command=command, max_iterations=max_iterations, on_status=on_status,
-            spec_id=spec_id, tenant_id=tenant_id, todo_idx=None,
-        )
+    def _within_cap() -> bool:
+        if not spec_id:
+            return True
+        from cost.meter import cap_status  # noqa: PLC0415
+        return bool(cap_status(spec_id=spec_id, tenant_id=tenant_id).get("within_cap", True))
+
+    async def _fixer(*, prep: dict, command: str, output: str, run_cmd):
+        return await sr.repair(cwd=cwd, prep=prep, command=command, output=output, run_cmd=run_cmd,
+                               budget_ok=_within_cap, on_status=on_status, original_task=original_task,
+                               project_id=project_id, timeout=sc.timeout_s())
 
     try:
-        res = await sc.run(cwd, base_branch=base_branch, repair=_repair)
-        if res.get("static") == sc.CLEAN and int(res.get("iterations") or 0) > 0 and build_cmd:
+        res = await sc.run(cwd, base_branch=base_branch, fixer=_fixer)
+        if res.get("static") == sc.CLEAN and (int(res.get("iterations") or 0) > 0 or res.get("rounds")) and build_cmd:
             import asyncio  # noqa: PLC0415
 
             from agent.ci.ratchet import run_local_test  # noqa: PLC0415
@@ -935,7 +943,9 @@ async def _static_checks(cwd: str, *, build_cmd: str, base_branch: str, project_
             if not getattr(b, "passed", False):
                 res.update(static=sc.RED, new=["the static-check repair broke the build"], new_count=1)
         _sc_log.info("preflight.static_checks", static=res.get("static"), tools=res.get("tools"),
-                     new=res.get("new_count"), iters=res.get("iterations"), why=res.get("why"))
+                     new=res.get("new_count"), iters=res.get("iterations"), why=res.get("why"),
+                     rounds=sc.rounds_text(res.get("rounds")), stopped=res.get("stopped"),
+                     ignores=len(res.get("ignores") or []))
         if on_status and res.get("static") not in (sc.NONE, sc.OFF):
             await on_status(sc.summary(res))
         return res
@@ -1012,7 +1022,7 @@ async def run_preflight(
             green=True, iterations=iters, files_changed=touched,
             tests=_t["tests"], test_error=_t["error"], test_command=_t["command"],
             static=str(_s.get("static") or "none"), static_summary=_sc.summary(_s),
-            static_tools=str(_s.get("tools") or ""),
+            static_tools=str(_s.get("tools") or ""), static_chat=_sc.chat_line(_s),
         )
     except Exception as _exc:
         # Preflight's own bug shouldn't crash the executor. Report as a

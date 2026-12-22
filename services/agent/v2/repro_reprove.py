@@ -77,7 +77,31 @@ def _git(path: str, *args: str, timeout: int = 120):
     return scrubbed_run(["git", *args], cwd=path, capture_output=True, text=True, timeout=timeout)
 
 
+def _local_pr_meta(pr_url: str) -> dict:
+    """The PR of a local git host (local://owner/repo/pull/N) from its record + the bare repo's refs (pytest #14853
+    run 3: the re-prove read only GitHub and reported «pr_unreadable» for every local PR)."""
+    try:
+        import githost  # noqa: PLC0415
+        from githost.local import parse_url  # noqa: PLC0415
+        parsed = parse_url(pr_url or "")
+        host = githost.current()
+        if not parsed or not hasattr(host, "list_pull_requests"):
+            return {}
+        repo, num = parsed
+        pr = next((p for p in host.list_pull_requests(repo) if p.number == num), None)
+        if pr is None:
+            return {}
+        return {"num": num, "head": host.branch_sha(repo, pr.head) or pr.head_sha or "", "branch": pr.head,
+                "base_ref": pr.base, "base_sha": host.branch_sha(repo, pr.base) or "",
+                "state": str(pr.state or ""), "local": True}
+    except Exception as e:  # noqa: BLE001
+        log.debug("repro_reprove.local_pr_failed", error=type(e).__name__)
+        return {}
+
+
 def _pr_meta(pr_url: str) -> dict:
+    if str(pr_url or "").startswith("local://"):
+        return _local_pr_meta(pr_url)
     import httpx  # noqa: PLC0415
 
     from v2.epics.merge_watch import _token_for  # noqa: PLC0415
@@ -106,7 +130,9 @@ def _probe(spec_id: str, project_id: str, meta: dict, session: dict, acceptance:
     path = workspace_pool.workspace_path(spec_id, project_id)
     if not workspace_pool.has_existing_checkout(path):
         return {"action": "skip", "detail": "no_workspace"}
-    _git(path, "fetch", "--quiet", "origin", f"+refs/pull/{meta['num']}/head:refs/remotes/origin/sq-pr-head",
+    _head_ref = (f"+refs/heads/{meta['branch']}:refs/remotes/origin/sq-pr-head" if meta.get("local") and meta.get("branch")
+                 else f"+refs/pull/{meta['num']}/head:refs/remotes/origin/sq-pr-head")   # local: refs/pull is pinned at open
+    _git(path, "fetch", "--quiet", "origin", _head_ref,
          f"+refs/heads/{meta['base_ref']}:refs/remotes/origin/{meta['base_ref']}", timeout=300)
     if _git(path, "checkout", "--quiet", "--force", "--detach", meta["head"]).returncode != 0:
         return {"action": "skip", "detail": "head_unavailable"}

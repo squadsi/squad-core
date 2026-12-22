@@ -54,8 +54,77 @@ _TAIL_REMINDER = (
     "feedback does not mention\" never keeps something the correction rejects.")
 
 
+_SEE_TOP = "(OWNER CORRECTION: see the very top of this prompt — it wins.)"
+_ORIG_LABEL = "ORIGINAL REQUEST (context"
+_ORIG_STOPS = ("\n\nRevise ONLY this todo:", "CURRENT DRAFT SPEC —", _TAIL_REMINDER)
+
+
 def enabled() -> bool:
     return True
+
+
+def _orig_label(t: str, start: int = 0) -> tuple:
+    """(start, end) of the next «ORIGINAL REQUEST (context …):» label (+ its newline) at or after start; (-1, -1) when
+    none. Plain string search — the text is the owner's (no regex on user input)."""
+    i = t.find(_ORIG_LABEL, start)
+    if i == -1:
+        return -1, -1
+    j = t.find("):", i + len(_ORIG_LABEL), i + len(_ORIG_LABEL) + 120)
+    if j == -1:
+        return -1, -1
+    end = j + 2
+    return i, end + 1 if t[end:end + 1] == "\n" else end
+
+
+def _drop_head(t: str) -> str:
+    """The CORRECTION_HEAD (or a cut-off prefix of it, ≥ 24 chars) removed wherever it starts."""
+    start = t.find(CORRECTION_HEAD[:24])
+    while start != -1:
+        n = 0
+        while n < len(CORRECTION_HEAD) and start + n < len(t) and t[start + n] == CORRECTION_HEAD[n]:
+            n += 1
+        t = t[:start] + t[start + n:]
+        start = t.find(CORRECTION_HEAD[:24])
+    return t
+
+
+def strip_internal(text: str) -> str:
+    """PURE. User-visible text without Squad's internal prompt directives: the «OWNER CORRECTION — highest
+    priority …» head (whole or cut off), the reminder, the OWNER_WORDS / STANDING_REQUIREMENTS markers and the
+    «ORIGINAL REQUEST (context …):» label (pytest #14853 run 3: the head leaked into a PR's acceptance list)."""
+    src = str(text or "")
+    t = _drop_head(src)
+    for s in (_TAIL_REMINDER, _SEE_TOP, OPEN, CLOSE, REQ_OPEN, REQ_CLOSE):
+        t = t.replace(s, " ")
+    a, b = _orig_label(t)
+    while a != -1:
+        t = t[:a] + " " + t[b:]
+        a, b = _orig_label(t, a)
+    if t == src:
+        return src
+    lines = [" ".join(ln.split()) for ln in t.split("\n")]
+    out: list = []
+    for ln in lines:                 # at most one blank line in a row
+        if ln or (out and out[-1]):
+            out.append(ln)
+    return "\n".join(out).strip(" \t\n,.;:—-")
+
+
+def request_of(text: str) -> str:
+    """PURE. The requester's own request inside a (possibly nested) revise prompt — revise_prompt /
+    scoped_revise_prompt put the owner's tweak first and the ORIGINAL REQUEST after it; a plan revised twice nests
+    them. Other text is returned unchanged."""
+    t = str(text or "")
+    for _ in range(10):
+        if CORRECTION_HEAD[:24] not in t:
+            return t
+        _a, end = _orig_label(t)
+        if end == -1:
+            return strip_internal(t)
+        rest = t[end:]
+        cut = min([j for j in (rest.find(s) for s in _ORIG_STOPS) if j != -1] or [len(rest)])
+        t = rest[:cut].strip()
+    return strip_internal(t)
 
 
 def _int_env(name: str, default: int) -> int:

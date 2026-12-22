@@ -411,6 +411,15 @@ def with_static_kind(an: Any, kinds: list) -> list:
     return ks
 
 
+def static_chat_line(an: Any) -> str:
+    """PURE. The static-check repair rounds for the chat («Static checks: round 1 6→2, round 2 2→0 ✅»), one line per
+    PR build that ran a repair ('' = none ran) — agent/ci/static_repair.py, pytest #14853 run 4."""
+    a = an if isinstance(an, dict) else {}
+    lines = [str(v.get("static_chat") or "").strip() for k, v in sorted(a.items())
+             if str(k).startswith("sg_build:") and isinstance(v, dict)]
+    return "\n".join(dict.fromkeys(x for x in lines if x))
+
+
 def repair_ran(an: Any) -> bool:
     """PURE. Squad really tried to repair something: a journey code repair / setup re-derivation, or a sandbox
     build / static-check self-heal round (sg_build iterations > 0). A build attempt (tries) or a journey record
@@ -713,6 +722,9 @@ async def followup(spec_id: str, *, send: Optional[Callable] = None, get_spec: O
         tried = repair_ran(an)
         line = followup_line(held, with_static_kind(an, kinds), prs, lang, dialect, verdict=fu_verdict_on(tid),
                              tried=tried)
+        _scl = static_chat_line(an)
+        if _scl:
+            line = f"{line}\n{_scl}"
         from v2.orchestration import spec_status as _ss  # noqa: PLC0415 — sa-fixes2: one status, one verdict
         said = _ss.ATTENTION if held else _ss.READY
         ok_say, why = _ss.allow(an, said, now=now, prs=prs, kinds=kinds if held else None, tenant_id=tid)

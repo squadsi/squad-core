@@ -38,6 +38,10 @@ NONE, CLEAN, RED, NOT_RUN, OFF = "none", "clean", "red", "not_run", "off"
 _OFF = ("0", "off", "false", "no")
 _RUNNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static_check_runner.py")
 _MYPY_HOOK = re.compile(r"^\s*-\s*id:\s*['\"]?mypy['\"]?\s*$", re.M)
+_HOOK_IDS = re.compile(r"^\s*-\s*id:\s*['\"]?([A-Za-z0-9_.-]+)['\"]?\s*$", re.M)
+# the repo's own auto-fixer hooks (static_check_runner autofix runs only those the repo configures)
+_FIXER_HOOKS = ("ruff", "ruff-check", "ruff-format", "black", "isort", "pyupgrade", "autoflake", "add-trailing-comma",
+                "trailing-whitespace", "end-of-file-fixer")
 _CONFIGS = ("pyproject.toml", "setup.cfg", "tox.ini", "mypy.ini", ".mypy.ini", "ruff.toml", ".ruff.toml", ".flake8")
 
 
@@ -66,12 +70,15 @@ def detect(cwd: str) -> list:
     """The repo's configured static checks as runner plan entries ([] = none configured)."""
     pc = _read(os.path.join(cwd, ".pre-commit-config.yaml")) or _read(os.path.join(cwd, ".pre-commit-config.yml"))
     if pc.strip():
-        return [{"kind": "pre-commit", "all_files": ["mypy"] if _MYPY_HOOK.search(pc) else []}]
+        ids = list(dict.fromkeys(_HOOK_IDS.findall(pc)))
+        return [{"kind": "pre-commit", "all_files": ["mypy"] if _MYPY_HOOK.search(pc) else [],
+                 "fixers": [h for h in ids if h in _FIXER_HOOKS]}]
     cfg = "\n".join(_read(os.path.join(cwd, n)) for n in _CONFIGS)
     out = []
     if re.search(r"^\[tool\.ruff\b", cfg, re.M) or os.path.exists(os.path.join(cwd, "ruff.toml")) \
             or os.path.exists(os.path.join(cwd, ".ruff.toml")):
-        out.append({"kind": "ruff"})
+        out.append({"kind": "ruff", "fixers": ["ruff"],
+                    "format": bool(re.search(r"^\[tool\.ruff\.format\b", cfg, re.M))})
     if re.search(r"^\[(?:tool\.)?mypy\b", cfg, re.M):
         files_cfg = re.search(r"^\[(?:tool\.)?mypy\][^\[]*?^\s*files\s*=", cfg, re.M | re.S)
         out.append({"kind": "mypy", "configured_files": bool(files_cfg)})
@@ -195,6 +202,12 @@ def compare_command(prep: dict) -> str:
             f"--baseline {os.path.join(prep['state_dir'], 'baseline.json')} 2>&1")
 
 
+def autofix_command(prep: dict, files: list) -> str:
+    import shlex  # noqa: PLC0415
+    return (f"python3 {prep['runner']} autofix --plan {prep['plan']} "
+            f"--files {shlex.quote(','.join(f for f in files if f and ',' not in f))} 2>&1")
+
+
 def not_run_reason(output: str) -> str:
     """PURE. The runner's «could not run» reason ('' = it ran)."""
     m = re.search(r"SQUAD_STATIC_NOT_RUN:\s*(.*)", output or "")
@@ -221,16 +234,54 @@ def tools_label(checks: list) -> str:
     return ", ".join(names)
 
 
+def rounds_text(rounds: Any) -> str:
+    """PURE. «auto-fix 6→5, round 1 5→2, round 2 2→0» ('' = no repair round ran)."""
+    parts = []
+    for r in rounds or []:
+        if not isinstance(r, dict):
+            continue
+        name = "auto-fix" if r.get("round") == "auto-fix" else f"round {r.get('round')}"
+        tail = " (reverted)" if r.get("reverted") else ""
+        parts.append(f"{name} {int(r.get('before') or 0)}→{int(r.get('after') or 0)}{tail}")
+    return ", ".join(parts)
+
+
+def chat_line(result: Any) -> str:
+    """PURE. «Static checks: round 1 6→2, round 2 2→0 ✅» for the chat ('' = no repair round ran)."""
+    r = result if isinstance(result, dict) else {}
+    rt = rounds_text(r.get("rounds"))
+    if not rt:
+        return ""
+    st = str(r.get("static") or "")
+    mark = " ✅" if st == CLEAN else (f" ❌ ({int(r.get('new_count') or 0)} new error(s) left)" if st == RED else "")
+    return f"Static checks: {rt}{mark}"
+
+
+def _ignores_text(r: dict) -> str:
+    ig = [i for i in r.get("ignores") or [] if isinstance(i, dict)]
+    if not ig:
+        return ""
+    return " Targeted ignores added: " + "; ".join(
+        f"{i.get('file')}:{i.get('line')} [{i.get('code')}]" for i in ig[:4]) + "."
+
+
 def summary(result: dict) -> str:
     """PURE. One honest line for the PR body / chat."""
     r = result if isinstance(result, dict) else {}
     st, tools = str(r.get("static") or ""), str(r.get("tools") or "the repo's checks")
     fixed = int(r.get("iterations") or 0)
+    rt = rounds_text(r.get("rounds"))
     if st == CLEAN:
+        if rt:
+            return f"Static checks ({tools}): clean — no new errors vs the base branch ({rt}) ✅.{_ignores_text(r)}"
         tail = f" after {fixed} repair round(s)" if fixed else ""
         return f"Static checks ({tools}): clean — no new errors vs the base branch{tail}."
     if st == RED:
         n = int(r.get("new_count") or 0)
+        if rt:
+            stop = f"; stopped: {r.get('stopped')}" if r.get("stopped") else ""
+            return (f"Static checks ({tools}): FAILED — {n or 'some'} new error(s) vs the base branch remain "
+                    f"({rt}{stop}).{_ignores_text(r)}")
         return (f"Static checks ({tools}): FAILED — {n or 'some'} new error(s) vs the base branch remain"
                 + (f" after {fixed} repair round(s)." if fixed else "."))
     if st == NOT_RUN:
@@ -249,14 +300,15 @@ def finish(cwd: str) -> None:
 
 
 async def run(cwd: str, *, base_branch: str = "", run_cmd: Any = None, repair: Any = None,
-              checks: Optional[list] = None) -> dict:
+              checks: Optional[list] = None, fixer: Any = None) -> dict:
     """Baseline on the base commit, then the head (with repair). → {static, tools, why, new, new_count, iterations,
-    files_changed}. run_cmd(cwd, cmd, timeout) -> LocalTestResult (default: the builder); repair(command) ->
-    awaitable (green, last_error, files_touched, iterations, missing_tool) — preflight._verify_with_ratchet bound
-    to the workspace. Never raises."""
+    files_changed, rounds, ignores, stopped}. run_cmd(cwd, cmd, timeout) -> LocalTestResult (default: the builder).
+    fixer(prep=, command=, output=, run_cmd=) -> awaitable dict {ok, output, rounds, files_changed, ignores, stopped,
+    iterations} — the dedicated static-check repair (agent/ci/static_repair.py); legacy repair(command) -> awaitable
+    (green, last_error, files_touched, iterations, missing_tool). Never raises."""
     import asyncio  # noqa: PLC0415
     res: dict = {"static": NONE, "tools": "", "why": "", "new": [], "new_count": 0, "iterations": 0,
-                 "files_changed": []}
+                 "files_changed": [], "rounds": [], "ignores": [], "stopped": ""}
     if not enabled():
         res["static"] = OFF
         return res
@@ -279,7 +331,13 @@ async def run(cwd: str, *, base_branch: str = "", run_cmd: Any = None, repair: A
         cmd = compare_command(prep)
         out = await asyncio.get_running_loop().run_in_executor(None, lambda: run_cmd(cwd, cmd, timeout_s()))
         ok, err, touched, iters = bool(getattr(out, "passed", False)), getattr(out, "error_output", "") or "", [], 0
-        if not ok and not not_run_reason(err) and repair is not None:   # new errors → the build self-heal loop
+        if not ok and not not_run_reason(err) and fixer is not None:    # new errors → the static-check repair
+            fx = await fixer(prep=prep, command=cmd, output=err, run_cmd=run_cmd) or {}
+            ok, err = bool(fx.get("ok")), str(fx.get("output") or err)
+            touched, iters = list(fx.get("files_changed") or []), int(fx.get("iterations") or 0)
+            res.update(rounds=list(fx.get("rounds") or []), ignores=list(fx.get("ignores") or []),
+                       stopped=str(fx.get("stopped") or ""))
+        elif not ok and not not_run_reason(err) and repair is not None:   # legacy: the build self-heal loop
             ok, err, touched, iters, _missing = await repair(cmd)
         res.update(iterations=int(iters or 0), files_changed=list(touched or []))
         if ok:
@@ -301,5 +359,5 @@ async def run(cwd: str, *, base_branch: str = "", run_cmd: Any = None, repair: A
         await asyncio.to_thread(finish, cwd)
 
 
-__all__ = ["detect", "prepare", "run", "summary", "tools_label", "not_run_reason", "new_error_lines", "enabled",
+__all__ = ["detect", "prepare", "run", "summary", "rounds_text", "chat_line", "autofix_command", "compare_command", "tools_label", "not_run_reason", "new_error_lines", "enabled",
            "merge_base", "changed_files", "NONE", "CLEAN", "RED", "NOT_RUN", "OFF"]

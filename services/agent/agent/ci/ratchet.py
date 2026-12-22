@@ -34,11 +34,14 @@ from typing import Awaitable, Callable, Optional
 from workspace.safe_subprocess import safe_run
 
 
-async def _inline_fix(cwd: str, fix_task: str, project_id: str) -> list[str]:
+async def _inline_fix(cwd: str, fix_task: str, project_id: str, *, model_override: Optional[tuple] = None,
+                      system: str = "", max_rounds: int = 15, cost_stage: str = "preflight_ratchet") -> list[str]:
     """
     Lightweight agent that edits files DIRECTLY in cwd (no tmpdir).
     Uses LiteLLM with the same tools as claude_runner but operates in-place.
     Returns list of changed file paths, or empty list on failure.
+    model_override = (litellm model, provider id) — the static-check repair's own model (agent/ci/static_repair.py);
+    system / max_rounds / cost_stage let that caller give its own instructions, tool-round budget and cost bucket.
     """
     try:
         import litellm
@@ -57,11 +60,11 @@ async def _inline_fix(cwd: str, fix_task: str, project_id: str) -> list[str]:
         _safe_temperature,
     )
 
-    model, provider = _get_litellm_model("execution")
+    model, provider = model_override if model_override and model_override[0] else _get_litellm_model("execution")
 
     _litellm_tools = _convert_tools_to_openai(TOOLS)
     messages = [
-        {"role": "system", "content": f"You are fixing code in {cwd}. Edit ONLY the files needed to fix the error. No git operations."},
+        {"role": "system", "content": system or f"You are fixing code in {cwd}. Edit ONLY the files needed to fix the error. No git operations."},
         {"role": "user", "content": fix_task},
     ]
     _bctx = _new_build_context()
@@ -80,7 +83,7 @@ async def _inline_fix(cwd: str, fix_task: str, project_id: str) -> list[str]:
     except (TypeError, ValueError):
         _stall_window = 180.0
 
-    for _round in range(15):
+    for _round in range(max(1, int(max_rounds or 15))):
         _monitor = StallMonitor(
             stall_seconds=_stall_window,
             label=f"ratchet_fix[{project_id[:8]}]",
@@ -113,7 +116,7 @@ async def _inline_fix(cwd: str, fix_task: str, project_id: str) -> list[str]:
             # so ratchet fix-attempt LLM calls are visible in admin cost
             # views (previously fell under 'unknown' bucket).
             from cost import context as _cost_ctx
-            with _cost_ctx.scope(stage="preflight_ratchet"):
+            with _cost_ctx.scope(stage=cost_stage or "preflight_ratchet"):
                 # asyncio.to_thread — propagates contextvars to the
                 # worker thread (run_in_executor drops them).
                 return await asyncio.to_thread(

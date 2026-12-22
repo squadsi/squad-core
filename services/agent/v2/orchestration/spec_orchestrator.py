@@ -6462,11 +6462,11 @@ class SpecOrchestrator:
         session_manager.update(sid, state="spec_pending_confirmation")
 
         # Customer language, in the SESSION's language (confirm_prompts.py). A
-        # revise NEVER fires on silence (feedback_window SAFETY 2026-09-03); only
-        # approve keeps the auto-confirm debounce.
+        # revise NEVER fires on silence (feedback_window SAFETY 2026-09-03) — except an EXPLICIT revise WITH a note,
+        # which fires after the debounce (2026-09-15); the card says which (pytest #14853 run 3).
         from .confirm_prompts import lang_of, spec_prompt
         return spec_prompt(lang_of(session), action=action, scope=scope, points=points,
-                           feedback=feedback)
+                           feedback=feedback, explicit=bool(explicit and (feedback or "").strip()))
 
     def _todo_id_to_point(self, spec_id: str, todo_id: str) -> int:
         """Translate a todo row's id into its 1-indexed point number

@@ -1095,7 +1095,25 @@ def _record(spec_id: str, rec: dict, update_spec: Optional[Callable] = None) -> 
     update_spec(spec_id, analysis={vd.KEY: slim})
 
 
+def _local_pr_head(url: str) -> tuple:
+    """(owner/repo, head branch) of a local-git-host PR (local://owner/repo/pull/N); ("", "") when unknown."""
+    try:
+        import githost  # noqa: PLC0415
+        from githost.local import parse_url  # noqa: PLC0415
+        parsed = parse_url(url or "")
+        host = githost.current()
+        if not parsed or not hasattr(host, "list_pull_requests"):
+            return "", ""
+        pr = next((p for p in host.list_pull_requests(parsed[0]) if p.number == parsed[1]), None)
+        return (parsed[0], str(pr.head or "")) if pr else ("", "")
+    except Exception as e:  # noqa: BLE001
+        log.debug("journey.local_pr_head_failed", error=type(e).__name__)
+        return "", ""
+
+
 def _pr_head(url: str) -> tuple:
+    if str(url or "").startswith("local://"):        # SQ_GIT_HOST=local: the PR record on disk (pytest #14853 run 3)
+        return _local_pr_head(url)
     from v2.orchestration import pr_ready_gate as prg  # noqa: PLC0415
     m = re.search(r"github\.com/([^/\s]+/[^/\s]+)/pull/(\d+)", url or "")
     if not m:
@@ -1146,8 +1164,24 @@ def _workspace_repos(spec: dict) -> list:
     for r in rows or []:
         for gh in store._github_names(r.get("repos"))[:1]:
             out.append((gh, r.get("default_branch"), r["id"]))
-    out = only_affected(out, spec.get("_prs"), _todo_project_ids(spec))
+    todo_pids = _todo_project_ids(spec)
+    out = only_affected(out, spec.get("_prs"), todo_pids)
+    out = one_per_repo(out, todo_pids)
     return _sr.pr_first(out, spec.get("_prs"), str(spec.get("tenant_id") or ""))[:6]   # PR repos first
+
+
+def one_per_repo(rows: list, todo_pids: Optional[set] = None) -> list:
+    """PURE. One row per repository — two projects on the same repo (an older trial project + the current one) were
+    both cloned into run_dir/<repo> and the second clone failed «destination path … already exists» (pytest #14853
+    run 3: journey not_run). The request's own project wins; order otherwise kept."""
+    pids = {str(p) for p in todo_pids or ()}
+    best: dict = {}
+    for i, r in enumerate(rows or []):
+        k = str(r[0]).split("/")[-1].lower()
+        mine = str(r[2]) in pids
+        if k not in best or (mine and str(best[k][1][2]) not in pids):
+            best[k] = (best[k][0] if k in best else i, r)
+    return [r for _i, r in sorted(best.values(), key=lambda x: x[0])]
 
 
 def _todo_project_ids(spec: dict) -> set:
@@ -1233,6 +1267,8 @@ async def _run_for_spec(spec_id: str, verdict: dict, gate_rec: dict, *, runner=N
         ghs, shas = {}, {}
         for gh, br, pid in wrepos:
             short = gh.split("/")[-1]
+            if short in repos:            # one clone per folder (one_per_repo keeps this from happening)
+                continue
             branch = heads.get(gh)
             if not branch:
                 from workspace.branch_resolver import aresolve_clone_branch  # noqa: PLC0415
