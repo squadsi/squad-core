@@ -933,8 +933,14 @@ async def _static_checks(cwd: str, *, build_cmd: str, base_branch: str, project_
                                budget_ok=_within_cap, on_status=on_status, original_task=original_task,
                                project_id=project_id, timeout=sc.timeout_s())
 
+    from v2 import self_heal_commit as shc  # noqa: PLC0415
+    before = shc.dirty(cwd)
     try:
         res = await sc.run(cwd, base_branch=base_branch, fixer=_fixer)
+        # every edit made during the static checks — the repo's own fixer hooks (ruff --fix / ruff-format run by the
+        # check itself), the auto-fix round and the model rounds — is a static-check fix; edits that were already
+        # there (the build self-heal) keep the build wording (pytest #14853 run 5: the fixer-hook edits were missed)
+        shc.mark_static(cwd, sorted(shc.dirty(cwd) - before))
         if res.get("static") == sc.CLEAN and (int(res.get("iterations") or 0) > 0 or res.get("rounds")) and build_cmd:
             import asyncio  # noqa: PLC0415
 

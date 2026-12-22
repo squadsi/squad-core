@@ -74,6 +74,18 @@ def mark_static(ws: str, files: list) -> None:
         _log.debug("self_heal_commit.mark_failed", error=type(e).__name__)
 
 
+def dirty(ws: str) -> set:
+    """The files commit(ws) would commit now (tracked edits + new source files). Never raises."""
+    try:
+        changed = {ln[3:].split(" -> ")[-1] for ln in (_git(ws, "status", "--porcelain").stdout or "").splitlines()
+                   if len(ln) > 3 and ln[:2].strip() and not ln.startswith("??")}
+        new = new_sources(ws, (_git(ws, "ls-files", "--others", "--exclude-standard").stdout or "").splitlines())
+        return changed | set(new)
+    except Exception as e:  # noqa: BLE001
+        _log.debug("self_heal_commit.dirty_failed", error=type(e).__name__)
+        return set()
+
+
 def _static_files(ws: str) -> set:
     try:
         with open(os.path.join(ws, ".git", STATIC_MARK), encoding="utf-8") as fh:
@@ -109,7 +121,10 @@ def commit(ws: str, tenant_id: str = "") -> str:
             _git(ws, "add", "--", *untracked)
         files = sorted({*(c.split(" -> ")[-1] for c in changed), *untracked})
         ws_only = _git(ws, "diff", "--cached", "--quiet", "-w", "--ignore-blank-lines").returncode == 0 and not untracked
-        text, kind = subject_for(files, _static_files(ws), ws_only)
+        static_files = _static_files(ws)
+        text, kind = subject_for(files, static_files, ws_only)
+        _log.info("self_heal_commit.subject", kind=kind, files=len(files), static_files=len(static_files),
+                  static=bool(files) and set(files) <= static_files)
         c = _git(ws, *__import__("branding").git_identity(),
                  "commit", "-m", __import__("branding").commit_subject(text, kind))
         if c.returncode != 0:
@@ -127,4 +142,4 @@ def commit(ws: str, tenant_id: str = "") -> str:
         return ""
 
 
-__all__ = ["on", "commit", "new_sources", "mark_static", "subject_for", "STATIC_MARK"]
+__all__ = ["on", "commit", "new_sources", "mark_static", "subject_for", "dirty", "STATIC_MARK"]
