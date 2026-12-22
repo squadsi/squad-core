@@ -37,7 +37,7 @@ langchain-google-genai==4.2.1
 
 # LLM — OpenAI (optional fallback)
 openai==2.24.0
-langchain-openai==1.1.10
+langchain-openai==1.1.14
 
 # LangChain + LangGraph
 langchain==1.2.10
