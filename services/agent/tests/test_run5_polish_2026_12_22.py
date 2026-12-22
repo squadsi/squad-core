@@ -81,3 +81,34 @@ def test_inline_fix_charge_carries_cost_stage():
     src = inspect.getsource(ratchet._inline_fix)
     i = src.index("charge_completion(\n")
     assert "scope(stage=cost_stage" in src[max(0, i - 300):i]
+
+
+def test_static_checks_mark_fixer_hook_edits(tmp_path, monkeypatch):
+    """run 5: the repo's pre-commit ruff --fix / ruff-format edited files during the CHECK run (before any repair
+    round); those must count as static-check edits too, while edits made before the checks keep the build wording."""
+    from agent.ci import preflight
+    from agent.ci import static_checks as sc
+    ws = _repo(tmp_path)
+    with open(os.path.join(ws, "b.py"), "w") as f:
+        f.write("y = 1\n")
+    _git(ws, "add", "b.py")
+    _git(ws, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "b")
+
+    async def fake_run(cwd, base_branch="", fixer=None):
+        with open(os.path.join(cwd, "a.py"), "w") as f:      # a fixer hook / repair round edits a.py
+            f.write("x: int = 1\n")
+        return {"static": sc.CLEAN, "rounds": [], "iterations": 0}
+
+    monkeypatch.setattr(sc, "run", fake_run)
+    asyncio.run(preflight._static_checks(ws, build_cmd="", base_branch="main", project_id="p", original_task="",
+                                         max_iterations=1, on_status=None, spec_id="", tenant_id=""))
+    assert shc._static_files(ws) == {"a.py"}
+    assert shc.commit(ws)
+    assert _subject(ws) == "fix(squad): resolve new static-check errors (a.py)"
+    # an edit that was there BEFORE the checks (build self-heal) → mixed → the build wording
+    with open(os.path.join(ws, "b.py"), "w") as f:
+        f.write("y = 2\n")
+    asyncio.run(preflight._static_checks(ws, build_cmd="", base_branch="main", project_id="p", original_task="",
+                                         max_iterations=1, on_status=None, spec_id="", tenant_id=""))
+    assert shc.commit(ws)
+    assert "build self-heal" in _subject(ws)

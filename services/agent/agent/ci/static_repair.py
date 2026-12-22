@@ -763,9 +763,6 @@ async def repair(*, cwd: str, prep: dict, command: str, output: str, run_cmd: Ca
         res["files_changed"] = sorted(touched)
         return res
     finally:
-        if res.get("files_changed"):
-            from v2 import self_heal_commit as _shc  # noqa: PLC0415
-            _shc.mark_static(cwd, res["files_changed"])   # their commit is titled as a static-check fix
         _log.info("static_repair.done", ok=res.get("ok"), rounds=sc.rounds_text(res.get("rounds")),
                   stopped=res.get("stopped"), ignores=len(res.get("ignores") or []))
 
