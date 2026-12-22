@@ -190,3 +190,25 @@ def test_journey_skips_a_second_clone_into_the_same_folder():
     src = inspect.getsource(jr._run_for_spec)
     assert "if short in repos:" in src
     assert "one_per_repo(out, todo_pids)" in inspect.getsource(jr._workspace_repos)
+
+
+
+# ── run 4 follow-ups ────────────────────────────────────────────────────────────────────────────────────────────
+def test_ready_message_carries_the_static_rounds():
+    from v2.orchestration import success_gate as sg
+    v = {"prs": [{"url": "local://o/r/pull/1", "sandbox": "green_build", "static": "clean", "verdict": "green",
+                  "static_chat": "Static checks: round 1 6→0 ✅"}]}
+    msg = sg.verified_message(v, "en")
+    assert msg.startswith("✅ Done — built in Squad's sandbox") and msg.endswith("Static checks: round 1 6→0 ✅")
+    assert "Static checks" not in sg.verified_message({"prs": [{"url": "u", "ci": "green"}]}, "en")
+
+
+def test_for_spec_gen_reads_the_request_inside_a_revise_prompt(monkeypatch):
+    from v2 import followup_context as fc
+    seen = {}
+    monkeypatch.setattr(fc, "on", lambda t: True)
+    monkeypatch.setattr(fc, "_thread_parent", lambda s: "")
+    monkeypatch.setattr(fc, "find", lambda *, text, **kw: seen.setdefault("text", text) and None)
+    fc.for_spec_gen("PROMPT", message=ow.revise_prompt("expose the type", "CURRENT DRAFT SPEC —", "Drop step 3"),
+                    tenant_id="t", session_id="s", phone="p")
+    assert seen["text"] == "expose the type"

@@ -241,7 +241,8 @@ def rounds_text(rounds: Any) -> str:
         if not isinstance(r, dict):
             continue
         name = "auto-fix" if r.get("round") == "auto-fix" else f"round {r.get('round')}"
-        tail = " (reverted)" if r.get("reverted") else ""
+        tail = (" (reverted: it undid the requested change)" if r.get("undid") else
+                " (reverted)" if r.get("reverted") else "")
         parts.append(f"{name} {int(r.get('before') or 0)}→{int(r.get('after') or 0)}{tail}")
     return ", ".join(parts)
 

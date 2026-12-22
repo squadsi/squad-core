@@ -269,7 +269,10 @@ def evaluate(*, prs: list, builds: dict, ci: dict, blockers: list,
             no_ci = True
         off = (builds.get(pid) or {}).get("offload")
         per_pr.append({"url": url, "project_id": pid, "ci": st, "sandbox": sandbox,
-                       "verdict": verdict, **({"static": static} if static else {}), **({"ci_presence": c["presence"]} if c.get("presence") else {}),
+                       "verdict": verdict, **({"static": static} if static else {}),
+                       **({"static_chat": str((builds.get(pid) or {}).get("static_chat"))[:200]}
+                          if (builds.get(pid) or {}).get("static_chat") else {}),
+                       **({"ci_presence": c["presence"]} if c.get("presence") else {}),
                        **({"head": str(c["head"])[:40], "passed": list(c.get("passed") or [])[:6]}
                           if c.get("head") else {}),
                        **({"offload": off, "offload_cap": (builds.get(pid) or {}).get("offload_cap")}
@@ -476,6 +479,11 @@ def verified_message(verdict: Optional[dict], lang: str = "ar") -> str:
     status-reaction catalogue maps to ✅)."""
     urls = [p.get("url") for p in (verdict or {}).get("prs") or [] if p.get("url")]
     bullets = "\n".join(f"• {u}" for u in urls[:5])
+    # the static-check repair rounds («Static checks: round 1 6→0 ✅», agent/ci/static_repair.py, pytest #14853 run 4)
+    _sc = list(dict.fromkeys(str(p.get("static_chat") or "").strip() for p in (verdict or {}).get("prs") or []
+                             if isinstance(p, dict) and p.get("static_chat")))
+    if _sc:
+        bullets += "\n" + "\n".join(_sc[:3])
     ev = _evidence_of((verdict or {}).get("prs")) if header_evidence_on() else "ci"
     if ev != "ci":      # never "CI passed" without a CI run
         if _lang(lang) == "ar":

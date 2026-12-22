@@ -369,8 +369,13 @@ def build_prompt(*, errors: list, windows: str, diff: str, baseline: list, hints
         "A blanket ignore is removed automatically and the error comes back.\n"
         "4. Do not reformat unrelated code, do not touch the pre-existing errors above, do not edit config files to "
         "disable a check.\n"
-        "5. Line-length errors: wrap the line (parentheses, adjacent string literals, a two-line comment)."
-        + (f"\n6. You may re-run the checks yourself before you finish (1–3 min) with the bash tool: «{check_cmd}» — "
+        "5. NEVER undo what the change was asked to do: keep every guard (e.g. «if TYPE_CHECKING:» / «if not "
+        "TYPE_CHECKING:»), overload, decorator, generic parameter, test and typing-check assertion the change added "
+        "(a targeted «# type: ignore[code]» in a typing test that asserts a type error is part of the test). Fix the "
+        "types around them (annotations, casts at the call site, overloads). A round that deletes the change's own "
+        "lines is reverted.\n"
+        "6. Line-length errors: wrap the line (parentheses, adjacent string literals, a two-line comment)."
+        + (f"\n7. You may re-run the checks yourself before you finish (1–3 min) with the bash tool: «{check_cmd}» — "
            "it prints only the errors that are still new." if check_cmd else ""))
     return "\n\n".join(parts)
 
@@ -475,6 +480,85 @@ def audit_ignores(cwd: str, snap_sha: str, policy: dict) -> tuple:
         except OSError as e:
             _log.warning("static_repair.strip_ignore_failed", error=type(e).__name__)
     return kept, removed
+
+
+# ── undo guard ────────────────────────────────────────────────────────────────────────────────────────────────
+def _norm(line: str) -> str:
+    return re.sub(r"\s+", "", str(line or ""))
+
+
+def _diff_lines(cwd: str, *rev: str) -> tuple:
+    """([(path, text)] removed, [(path, text)] added) of git diff -U0 <rev...> (tracked files)."""
+    removed, added, path = [], [], ""
+    d = _git(cwd, "diff", "-U0", "--no-color", "--no-ext-diff", *rev).stdout or ""
+    for ln in d.splitlines():
+        if ln.startswith("--- ") or ln.startswith("+++ "):
+            if ln.startswith("+++ "):
+                path = ln[6:] if ln.startswith("+++ b/") else path
+            elif ln.startswith("--- a/"):
+                path = ln[6:]
+            continue
+        if ln.startswith("-"):
+            removed.append((path, ln[1:]))
+        elif ln.startswith("+"):
+            added.append((path, ln[1:]))
+    return removed, added
+
+
+def undone_lines(removed: list, added: list, change_added: list, error_lines: set) -> list:
+    """PURE. The lines the CHANGE added that a repair round deleted without re-adding them in another shape — the round
+    «fixed» the errors by undoing what was asked (pytest #14853 run 4: the 5 mypy errors went away because the round
+    removed the requested «if not TYPE_CHECKING:» guard around __call__ and the «# type: ignore[operator]» assertion
+    of the direct-call typing check). A line moved / re-indented / wrapped into several lines is not undone (its text
+    is still in what the round added), nor is a line an error points at (e.g. an unused import the fix deletes).
+    removed / added: [(path, text)] of the round; change_added: [(path, text)] the change added vs the base."""
+    from difflib import SequenceMatcher  # noqa: PLC0415
+    by_file: dict = {}
+    raw: dict = {}
+    for p, t in added:
+        by_file.setdefault(p, []).append(_norm(t))
+        raw.setdefault(p, []).append(t.strip())
+    joined = {p: "".join(v).replace('""', "").replace("''", "") for p, v in by_file.items()}
+    mine = {(p, _norm(t)) for p, t in change_added if _norm(t)}
+    out = []
+    for p, t in removed:
+        n = _norm(t)
+        if not n or n.startswith("#") or (p, n) not in mine or (p, n) in error_lines:
+            continue
+        if n in joined.get(p, "") or n.replace('""', "") in joined.get(p, ""):
+            continue                                   # moved / re-indented / wrapped
+        s = t.strip()
+        code = s.split("#", 1)[0].strip() or s
+
+        def _sim(a: str, c: str = code) -> float:
+            return SequenceMatcher(None, c, a.split("#", 1)[0].strip() or a).ratio()
+        best = max(raw.get(p) or [""], key=_sim)
+        if _sim(best) >= 0.6:                              # the line was edited, not deleted
+            had = bool(_TYPE_IGNORE.search(s) or _NOQA.search(s))
+            if had and not (_TYPE_IGNORE.search(best) or _NOQA.search(best)) and re.search(r"test|typing", p, re.I):
+                out.append(f"{p}: {s[:160]} (a typing-test assertion was removed)")
+            continue
+        out.append(f"{p}: {s[:160]}")
+    return out
+
+
+# codes whose normal fix DELETES the cited line (an unused import / variable, a duplicate, a stale ignore)
+DELETE_OK = ("F401", "F811", "F841", "unused-ignore", "redundant-cast", "no-redef", "unused-awaitable")
+
+
+def _error_line_texts(cwd: str, errors: list) -> set:
+    out = set()
+    for e in errors or []:
+        if str(e.get("code") or "") not in DELETE_OK:
+            continue
+        try:
+            with open(os.path.join(cwd, e["file"]), encoding="utf-8", errors="replace") as f:
+                src = f.read().splitlines()
+            if 1 <= int(e.get("line") or 0) <= len(src):
+                out.add((e["file"], _norm(src[int(e["line"]) - 1])))
+        except (OSError, KeyError, ValueError) as ex:
+            _log.debug("static_repair.error_line_unreadable", error=type(ex).__name__)
+    return out
 
 
 # ── snapshot / revert ─────────────────────────────────────────────────────────────────────────────────────────
@@ -588,6 +672,7 @@ async def repair(*, cwd: str, prep: dict, command: str, output: str, run_cmd: Ca
         if fix is None:
             from agent.ci.ratchet import _inline_fix as fix  # noqa: PLC0415
         policy = await asyncio.to_thread(repo_ignore_codes, prep.get("base_dir") or cwd)
+        _rm, change_added = await asyncio.to_thread(_diff_lines, cwd, prep.get("base_sha") or "HEAD")
         changed = list(prep.get("files") or [])
         history: list = []
         prev_keys = key_set(errs)
@@ -611,14 +696,26 @@ async def repair(*, cwd: str, prep: dict, command: str, output: str, run_cmd: Ca
                 hints=hints_for(errs), round_no=i, of=limit, history=history, changed=changed,
                 original_task=original_task, check_cmd=command.replace(" 2>&1", ""))
             snap = await asyncio.to_thread(snapshot, cwd)
+            err_lines = await asyncio.to_thread(_error_line_texts, cwd, real)
             try:
                 await fix(cwd, task, project_id, model_override=(model, provider) if model else None,
                           system=SYSTEM, max_rounds=25, cost_stage="static_repair")
             except Exception as e:  # noqa: BLE001
                 _log.warning("static_repair.fix_failed", error=f"{type(e).__name__}: {str(e)[:160]}")
             kept, removed = await asyncio.to_thread(audit_ignores, cwd, snap["sha"], policy)
-            ok, out = await check()
+            r_rm, r_add = await asyncio.to_thread(_diff_lines, cwd, snap["sha"])
+            undone = undone_lines(r_rm, r_add, change_added, err_lines)
             res["iterations"] = i
+            if undone:                     # «fixed» by undoing the requested change: revert, tell the next round why
+                await asyncio.to_thread(restore, cwd, snap)
+                res["rounds"].append({"round": i, "before": n, "after": n, "reverted": True, "undid": len(undone)})
+                res.setdefault("undone", []).extend(undone[:10])
+                history.append(f"- round {i}: REVERTED — your edit deleted lines the change was asked to add (it "
+                               "undid the requested behaviour instead of fixing the types): "
+                               + "; ".join(undone[:5]) + ". Keep them and fix the types around them.")
+                _log.warning("static_repair.undo_rejected", round=i, lines=len(undone))
+                continue
+            ok, out = await check()
             if sc.not_run_reason(out):
                 await asyncio.to_thread(restore, cwd, snap)
                 res["stopped"] = "the checks could not re-run"
