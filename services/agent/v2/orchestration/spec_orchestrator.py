@@ -947,6 +947,20 @@ def _coerce_todos_to_discovery_projects(
     return coerced
 
 
+async def _requirements_note(spec: dict, todos: list, *, prior: Optional[dict] = None, feedback: str = "",
+                             lang: str = "en") -> str:
+    """The request's checklist vs this plan (v2/requirements_coverage.py): extracted at the first plan, carried over
+    and re-checked at every revision; an item the plan dropped goes back into its best step. → the plan-card line
+    ('' = nothing to say). Never raises (pytest #14853 run 5: a revision silently dropped @final + the docstring)."""
+    try:
+        from v2 import requirements_coverage as _rqc  # noqa: PLC0415
+        return await asyncio.to_thread(
+            lambda: _rqc.on_plan(spec, todos, prior=prior, feedback=feedback, lang=lang))
+    except Exception as e:  # noqa: BLE001
+        _log.warning("requirements.card_note_failed", error=type(e).__name__)
+        return ""
+
+
 def legacy_orchestrators_enabled() -> bool:
     """DEPRECATED — always returns False as of 2026-04-28.
 
@@ -2662,10 +2676,13 @@ class SpecOrchestrator:
         if await _manual.close_if_all_manual(spec=spec, todos=todos, sid=sid, phone=phone, channel=channel, chat_id=chat_id, wa_send=self.wa_send, projects=projects, tenant_id=tenant_id):
             return ""
         from .spec_approval_ui import format_spec_approval_message
+        _rq_note = await _requirements_note(spec, todos, lang=_user_lang)
         msg = format_spec_approval_message(
             spec, todos, session_id=sid, projects=projects,
             nontechnical=_opener_is_nontechnical(phone, tenant_id),
         )
+        if _rq_note:
+            msg = __import__("v2.requirements_coverage", fromlist=["_"]).place_note(msg, _rq_note)
 
         # ── 2026-06-02 low-confidence banner (renamed 2026-06-04) ──
         # spec_generator's bug-report bypass sets `low_atlas_grounding`
@@ -4638,9 +4655,12 @@ class SpecOrchestrator:
         if await _manual.close_if_all_manual(spec=spec, todos=todos, sid=sid, phone=phone, channel=channel, chat_id=chat_id, wa_send=self.wa_send, projects=projects, tenant_id=tenant_id):
             return
         from .spec_approval_ui import format_spec_approval_message
+        _rq_note = await _requirements_note(spec, todos)
         msg = format_spec_approval_message(
             spec, todos, session_id=sid, projects=projects,
             nontechnical=_opener_is_nontechnical(phone, tenant_id))
+        if _rq_note:
+            msg = __import__("v2.requirements_coverage", fromlist=["_"]).place_note(msg, _rq_note)
         await self.wa_send(phone, msg, channel, chat_id)
         session_manager.mark_delivered(sid)
 
@@ -5294,10 +5314,13 @@ class SpecOrchestrator:
         if await _manual.close_if_all_manual(spec=spec, todos=todos, sid=sid, phone=phone, channel=channel, chat_id=chat_id, wa_send=self.wa_send, projects=projects, tenant_id=tenant_id):
             return ""
         from .spec_approval_ui import format_spec_approval_message
+        _rq_note = await _requirements_note(spec, todos)
         msg = format_spec_approval_message(
             spec, todos, session_id=sid, projects=projects,
             nontechnical=_opener_is_nontechnical(phone, tenant_id),
         )
+        if _rq_note:
+            msg = __import__("v2.requirements_coverage", fromlist=["_"]).place_note(msg, _rq_note)
         try:
             await self.wa_send(phone, msg, channel, chat_id)
             session_manager.mark_delivered(sid)
@@ -7243,10 +7266,13 @@ class SpecOrchestrator:
         if await _manual.close_if_all_manual(spec=new_spec, todos=new_todos, sid=sid, phone=phone, channel=channel, chat_id=chat_id, wa_send=self.wa_send, projects=projects, tenant_id=tenant_id):
             return ""
         from .spec_approval_ui import format_spec_approval_message
+        _rq_note = await _requirements_note(new_spec, new_todos, prior=old_spec, feedback=feedback, lang=_user_lang)
         msg = format_spec_approval_message(
             new_spec, new_todos, session_id=sid, projects=projects,
             nontechnical=_opener_is_nontechnical(phone, tenant_id),
         )
+        if _rq_note:
+            msg = __import__("v2.requirements_coverage", fromlist=["_"]).place_note(msg, _rq_note)
         try:
             await self.wa_send(phone, msg, session.get("channel", "web"),
                                session.get("chat_id", phone))

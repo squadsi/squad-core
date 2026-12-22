@@ -16,5 +16,9 @@
  "SQ_TG_REPLAY": "test-suite: replay file for the thread-guard test",
  "SQ_INTENTFIX_C2_FIXTURE": "test-suite: fixture path for the intent-fix test",
  "SQ_GATE_*": "per-gate-code override levers read as f'SQ_GATE_{code}' (validators/gate.py)",
- "SQ_WATCHDOG_*_S": "per-stage model-call watchdog overrides read as f'SQ_WATCHDOG_{stage}_S' (see SQ_WATCHDOG_S)"
+ "SQ_WATCHDOG_*_S": "per-stage model-call watchdog overrides read as f'SQ_WATCHDOG_{stage}_S' (see SQ_WATCHDOG_S)",
+ "SQ_TEST_TIMEOUT_S": "environment handed by agent/ci/repo_test_runner.py to its own pytest guard plugin (not a setting)",
+ "SQ_TEST_LOG": "environment handed by agent/ci/repo_test_runner.py to its own pytest guard plugin (not a setting)",
+ "SQ_TEST_SKIP": "environment handed by agent/ci/repo_test_runner.py to its own pytest guard plugin (not a setting)",
+ "SQ_TEST_SELECT": "environment handed by agent/ci/repo_test_runner.py to its own pytest guard plugin (not a setting)"
 }

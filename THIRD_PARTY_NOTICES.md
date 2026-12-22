@@ -24,7 +24,7 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 
 | Licence | Packages |
 |---|---|
-| MIT | 964 |
+| MIT | 971 |
 | Apache-2.0 | 74 |
 | ISC | 58 |
 | BSD-3-Clause | 34 |
@@ -41,6 +41,7 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 | 0BSD | 2 |
 | Apache License 2.0 | 2 |
 | Apache-2.0 AND LGPL-3.0-or-later AND MIT | 2 |
+| BSD | 2 |
 | CC-BY-4.0 | 2 |
 | MIT OR Apache-2.0 | 2 |
 | PSF-2.0 | 2 |
@@ -56,7 +57,6 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 | Apache-2.0 OR BSD-3-Clause | 1 |
 | Apache-2.0 OR MIT | 1 |
 | Apache2.0 | 1 |
-| BSD | 1 |
 | BSD 3-Clause OR Apache-2.0 | 1 |
 | BSD-3-Clause AND TCL | 1 |
 | BSD-3-Clause, Apache-2.0, PdfiumThirdParty | 1 |
@@ -72,8 +72,9 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 | MPL-2.0 AND MIT | 1 |
 | Modified BSD License | 1 |
 | Python-2.0 | 1 |
+| Python-2.0.1 | 1 |
 
-Total: 1284 packages (1090 JS, 194 Python).
+Total: 1293 packages (1090 JS, 203 Python).
 
 ## Packages
 
@@ -1183,10 +1184,12 @@ Total: 1284 packages (1090 JS, 194 Python).
 | python | botocore | 1.43.115 | Apache-2.0 | agent, agent-test |
 | python | certifi | 2026.10.19 | MPL-2.0 | agent, agent-test, builder |
 | python | cffi | 2.1.1 | MIT-0 | agent, agent-test |
+| python | cfgv | 3.5.0 | MIT | builder |
 | python | charset-normalizer | 3.5.2 | MIT | agent, agent-test, builder |
 | python | click | 8.5.0 | BSD-3-Clause | agent, agent-test, browser, builder |
 | python | cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause | agent, agent-test |
 | python | deprecated | 1.3.1 | MIT | agent, agent-test |
+| python | distlib | 0.4.5 | Python-2.0.1 | builder |
 | python | distro | 1.9.0 | Apache License, Version 2.0 | agent, agent-test |
 | python | dnspython | 2.9.0 | ISC | agent, agent-test |
 | python | docstring-parser | 0.18.0 | MIT | agent, agent-test |
@@ -1198,6 +1201,7 @@ Total: 1284 packages (1090 JS, 194 Python).
 | python | fastapi-cli | 0.0.32 | MIT | agent, agent-test |
 | python | fastuuid | 0.14.0 | BSD License | agent, agent-test |
 | python | filelock | 3.32.7 | MIT | agent, agent-test |
+| python | filelock | 4.7.0 | MIT | builder |
 | python | filetype | 1.2.0 | MIT | agent, agent-test |
 | python | frozenlist | 1.8.0 | Apache-2.0 | agent, agent-test |
 | python | fsspec | 2026.9.0 | BSD-3-Clause | agent, agent-test |
@@ -1224,6 +1228,7 @@ Total: 1284 packages (1090 JS, 194 Python).
 | python | httpx2 | 2.15.1 | BSD-3-Clause | agent, agent-test |
 | python | huggingface-hub | 1.33.0 | Apache-2.0 | agent, agent-test |
 | python | hyperframe | 6.1.0 | MIT License | agent, agent-test |
+| python | identify | 2.6.20 | MIT | builder |
 | python | idna | 3.20 | BSD-3-Clause | agent, agent-test, browser, builder |
 | python | importlib-metadata | 8.9.0 | Apache-2.0 | agent, agent-test |
 | python | iniconfig | 2.3.1 | MIT | agent-test, builder |
@@ -1251,6 +1256,7 @@ Total: 1284 packages (1090 JS, 194 Python).
 | python | mdurl | 0.1.2 | MIT License | agent, agent-test |
 | python | multidict | 7.1.0 | Apache-2.0 | agent, agent-test |
 | python | networkx | 3.6.1 | BSD-3-Clause | agent, agent-test |
+| python | nodeenv | 1.12.0 | BSD | builder |
 | python | numpy | 1.26.4 | BSD License | agent, agent-test |
 | python | openai | 2.24.0 | Apache-2.0 | agent, agent-test |
 | python | orjson | 3.13.0 | MPL-2.0 AND (Apache-2.0 OR MIT) | agent, agent-test |
@@ -1258,8 +1264,10 @@ Total: 1284 packages (1090 JS, 194 Python).
 | python | packaging | 26.3 | Apache-2.0 OR BSD-2-Clause | agent, agent-test, builder |
 | python | pdfminer-six | 20240706 | MIT | agent, agent-test |
 | python | pillow | 11.1.0 | MIT-CMU | agent, agent-test |
+| python | platformdirs | 4.16.0 | MIT | builder |
 | python | playwright | 1.48.0 | Apache-2.0 | browser |
 | python | pluggy | 1.7.0 | MIT | agent-test, builder |
+| python | pre-commit | 4.7.0 | MIT | builder |
 | python | prometheus-client | 0.26.0 | Apache-2.0 AND BSD-2-Clause | agent, agent-test |
 | python | propcache | 0.5.4 | Apache-2.0 | agent, agent-test |
 | python | proto-plus | 1.28.2 | Apache 2.0 | agent, agent-test |
@@ -1291,6 +1299,7 @@ Total: 1284 packages (1090 JS, 194 Python).
 | python | pytest-mock | 3.17.0 | MIT | builder |
 | python | pytest-xdist | 3.8.0 | MIT | builder |
 | python | python-dateutil | 2.9.0.post0 | Dual License | agent, agent-test |
+| python | python-discovery | 1.9.15 | MIT | builder |
 | python | python-dotenv | 1.0.1 | BSD-3-Clause | agent, agent-test |
 | python | python-dotenv | 1.2.4 | BSD-3-Clause | browser, builder |
 | python | python-multipart | 0.0.32 | Apache-2.0 | agent, agent-test |
@@ -1355,6 +1364,7 @@ Total: 1284 packages (1090 JS, 194 Python).
 | python | urllib3 | 2.8.0 | MIT | agent, agent-test, builder |
 | python | uuid-utils | 0.18.0 | BSD-3-Clause | agent, agent-test |
 | python | uvloop | 0.23.0 | MIT License | agent, agent-test, browser, builder |
+| python | virtualenv | 21.19.0 | MIT | builder |
 | python | watchfiles | 1.3.0 | MIT | agent, agent-test, browser, builder |
 | python | websockets | 16.1.1 | BSD-3-Clause | agent, agent-test, browser |
 | python | websockets | 17.3 | BSD-3-Clause | builder |

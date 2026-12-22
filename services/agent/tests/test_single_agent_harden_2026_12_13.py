@@ -281,6 +281,8 @@ def test_builder_dockerignore_keeps_every_copy_source():
         return keep
     srcs = []
     for m in _re.finditer(r"^COPY\s+(?:--\S+\s+)*(.+?)\s+\S+\s*$", (BUILDER_DIR / "Dockerfile").read_text(), _re.M):
+        if "--from=" in m.group(0):        # copied out of another image (uv), not from the build context
+            continue
         srcs += m.group(1).split()
     assert "sa_bedrock.py" in srcs and "runner.py" in srcs
     missing = [s for s in srcs if not included(s)]

@@ -10,6 +10,9 @@ PLAN = {"checks": [{"kind": "pre-commit", "all_files": ["mypy"]} | {"kind": "ruf
         {"kind": "npm", "script": "lint"}], "files": [...changed paths...], "timeout": 900}
 
 record  writes {not_run, errors: {key: count}, examples: {key: [line]}} (exit 0; 3 = could not run).
+Every pre-commit hook runs on its own (fail_fast never hides later hooks); a hook that could not execute (missing
+executable, crash before checking) on the head and base is «not run» — listed in hooks.json beside the baseline and in a
+«SQUAD_STATIC_HOOKS: ran=… | not_run=…» line; static_checks.run never calls such a run clean.
 compare runs the same checks, subtracts the baseline counts and prints ONLY the errors the change added, one
 "path:line:col: message" line each (the build self-heal parses that shape): exit 1 = new errors, 0 = clean,
 3 = could not run ("SQUAD_STATIC_NOT_RUN: why" — never reported as green). Output stays under ~1.9 kB (the builder
@@ -113,9 +116,21 @@ def _venv_bin(name: str) -> str:
     return os.path.join(_VENV, "bin", name)
 
 
+_SYSTEM_OK = ("pre-commit",)    # pre-installed in the builder image (services/builder/requirements-test-tools.txt)
+
+
+def _bin(name: str) -> str:
+    """The tool from the cache venv, else the image's own copy (pre-commit ships in the builder image)."""
+    import shutil  # noqa: PLC0415
+    v = _venv_bin(name)
+    if os.path.exists(v) or name not in _SYSTEM_OK:
+        return v
+    return shutil.which(name) or v
+
+
 def ensure_tools(pkgs: list, deadline: float) -> None:
     """The venv in the builder cache holds these tools (installed once; offline afterwards)."""
-    need = [p for p in pkgs if not os.path.exists(_venv_bin(p))]
+    need = [p for p in pkgs if not os.path.exists(_bin(p))]
     if not need:
         return
     import shutil  # noqa: PLC0415
@@ -160,29 +175,98 @@ def hook_errors(out: str) -> list:
     return found
 
 
+# a hook that could not EXECUTE (missing executable, broken hook environment, crash before it checked anything) is
+# «not run», never «clean» (MCP python-sdk #156: «Executable `uv` not found» failed identically on base and head, so 0
+# new errors read as clean and pyright never ran)
+_CRASH = re.compile(r"Executable `[^`]+` not found|An unexpected error has occurred|An error has occurred|"
+                    r"InvalidConfigError|InvalidManifestError|Failed to spawn|: command not found|"
+                    r"No such file or directory|Traceback \(most recent call last\)|ModuleNotFoundError|"
+                    r"error: Failed to (?:download|fetch|build|resolve|install|prepare)|No solution found|"
+                    r"Permission denied|error: (?:No `project` table|unrecognized|unexpected argument)", re.I)
+_ENV_MISSING = re.compile(r"Executable `[^`]+` not found|: command not found|Failed to spawn", re.I)
+_NO_HOOK = re.compile(r"No hook with id `[^`]+`", re.I)
+HOOKS: dict = {}     # hook id -> {"status": passed|failed|skipped|crashed, "why": str} (this run)
+
+
+def hook_ids_of(cwd: str) -> list:
+    """The hook ids of the repo's .pre-commit-config.yaml (in order, unique)."""
+    for name in (".pre-commit-config.yaml", ".pre-commit-config.yml"):
+        try:
+            with open(os.path.join(cwd, name), encoding="utf-8", errors="replace") as f:
+                txt = f.read(400_000)
+        except OSError as ex:
+            log(f"{name} unreadable: {type(ex).__name__}")
+            continue
+        return list(dict.fromkeys(re.findall(r"^\s*-\s*id:\s*['\"]?([A-Za-z0-9_.-]+)['\"]?\s*$", txt, re.M)))
+    return []
+
+
+def hook_status(out: str, rc: int) -> tuple:
+    """PURE. (status, why) of ONE «pre-commit run <hook>» output: passed | failed (it checked and found errors) |
+    skipped (no files / not in this stage) | crashed (it could not execute: no file:line errors + a crash signature,
+    or pre-commit itself failed)."""
+    txt = out or ""
+    if _NO_HOOK.search(txt):
+        return "skipped", "not a hook of the pre-commit stage"
+    res = [m.group("res") for m in (_HOOK.match(ln.strip()) for ln in txt.splitlines()) if m]
+    if rc not in (0, 1) and not res:
+        tail = (txt.strip().splitlines() or [f"exit {rc}"])[-1]
+        return "crashed", tail[:160]
+    if "Failed" in res:
+        m = _CRASH.search(txt)
+        if m and not parse(txt):
+            line = next((ln.strip() for ln in txt.splitlines() if _CRASH.search(ln)), m.group(0))
+            return "crashed", line[:160]
+        return "failed", ""
+    if res and all(r == "Skipped" for r in res):
+        return "skipped", "no files to check"
+    return "passed", ""
+
+
 def _precommit(check: dict, files: list, cwd: str, deadline: float) -> list:
+    """Every hook on its OWN (a fail_fast config never hides the hooks after a failing one); a hook that could not
+    execute is recorded as crashed in HOOKS (compare: not run, never clean)."""
     ensure_tools(["pre-commit"], deadline)
     all_files = list(check.get("all_files") or [])
+    uv_cache = os.path.join(_CACHE, "uv")
     env = {"PRE_COMMIT_HOME": os.path.join(_CACHE, "pre-commit"), "RUFF_OUTPUT_FORMAT": "concise",
-           "PRE_COMMIT_COLOR": "never", "NO_COLOR": "1", "MYPY_FORCE_COLOR": "0", "SKIP": ",".join(all_files)}
+           "PRE_COMMIT_COLOR": "never", "NO_COLOR": "1", "MYPY_FORCE_COLOR": "0",
+           "UV_CACHE_DIR": os.environ.get("UV_CACHE_DIR") or uv_cache, "UV_NO_PROGRESS": "1",
+           "UV_PYTHON_INSTALL_DIR": os.environ.get("UV_PYTHON_INSTALL_DIR") or os.path.join(uv_cache, "python")}
+    hooks = [h for h in (check.get("hooks") or hook_ids_of(cwd)) if h not in all_files]
 
-    def once(args: list, extra: dict) -> tuple:
-        rc, out = _run([_venv_bin("pre-commit"), "run", "--color", "never", *args], cwd,
-                       deadline - time.time(), {**env, **extra})
-        if rc not in (0, 1) or (rc == 1 and "- hook id:" not in out and "Failed" not in out):
-            tail = (out.strip().splitlines() or [f"exit {rc}"])[-1]
-            raise NotRun("pre-commit could not run: " + tail[:200])
-        return rc, out
+    def once(args: list) -> tuple:
+        try:
+            return _run([_bin("pre-commit"), "run", "--color", "never", *args], cwd, deadline - time.time(), env)
+        except NotRun as ex:
+            if "timed out" in str(ex) or "time budget" in str(ex):
+                raise
+            return 99, f"pre-commit could not run: {ex}"
 
     found = []
+
+    def one(hook: str, args: list) -> None:
+        rc, out = once([hook, *args])
+        if rc == 1 and "files were modified by this hook" in out:     # auto-fix hooks (ruff --fix, formatters)
+            rc, out = once([hook, *args])                             # what is left after the auto-fixes
+        st, why = hook_status(out, rc)
+        HOOKS[hook] = {"status": st, "why": why}
+        if st == "failed":
+            found.extend(hook_errors(out))
+        elif st == "crashed":         # counted like a failure: crashing only on the head = the change broke it
+            log(f"hook {hook} could not run: {why}")
+            found.append((f"hook:{hook}|failed", f"{hook}: failed — could not run: {why}"))
+
     if files:
-        rc, out = once(["--files", *files], {})
-        if rc and "files were modified by this hook" in out:     # auto-fix hooks (ruff --fix, formatters)
-            rc, out = once(["--files", *files], {})              # what is left after the auto-fixes
-        found += hook_errors(out)
+        if not hooks:
+            rc, out = once(["--files", *files])
+            if rc not in (0, 1):
+                raise NotRun("pre-commit could not run: " + (out.strip().splitlines() or [f"exit {rc}"])[-1][:200])
+            found += hook_errors(out)
+        for hook in hooks:
+            one(hook, ["--files", *files])
     for hook in all_files:
-        _rc, out = once([hook, "--all-files"], {"SKIP": ""})
-        found += hook_errors(out)
+        one(hook, ["--all-files"])
     return found
 
 
@@ -211,6 +295,7 @@ def _tool(check: dict, files: list, cwd: str, deadline: float) -> list:
 
 
 def collect(plan: dict, cwd: str) -> dict:
+    HOOKS.clear()
     deadline = time.time() + float(plan.get("timeout") or 900)
     files = [f for f in plan.get("files") or [] if os.path.exists(os.path.join(cwd, f))]
     counts: dict = {}
@@ -220,7 +305,32 @@ def collect(plan: dict, cwd: str) -> dict:
         for key, line in fn(check, files, cwd, deadline):
             counts[key] = counts.get(key, 0) + 1
             examples.setdefault(key, []).append(line)
-    return {"not_run": "", "errors": counts, "examples": examples}
+    return {"not_run": "", "errors": counts, "examples": examples, "hooks": dict(HOOKS)}
+
+
+def hooks_not_run(head: dict, base: dict) -> dict:
+    """PURE. hook -> why for the hooks that could not execute: crashed on the head and failed / crashed on the base
+    too (the environment, not the change), or a missing executable on either side."""
+    hh, bh = head.get("hooks") or {}, base.get("hooks") or {}
+    out = {}
+    for hook, rec in hh.items():
+        b = bh.get(hook) or {}
+        why = str(rec.get("why") or b.get("why") or "could not run")
+        if rec.get("status") == "crashed" and (b.get("status") in ("crashed", "failed", None) or _ENV_MISSING.search(why)):
+            out[hook] = why
+        elif b.get("status") == "crashed" and _ENV_MISSING.search(str(b.get("why") or "")) and rec.get("status") != "failed":
+            out[hook] = str(b.get("why"))
+    return out
+
+
+def hooks_line(head: dict, not_run: dict) -> str:
+    """PURE. «SQUAD_STATIC_HOOKS: ran=ruff,pyright | not_run=ruff-format (Executable `uv` not found)»."""
+    hh = head.get("hooks") or {}
+    if not hh:
+        return ""
+    ran = [h for h, r in hh.items() if r.get("status") in ("passed", "failed") and h not in not_run]
+    nr = [f"{h} ({str(w)[:80]})" for h, w in not_run.items()]
+    return "SQUAD_STATIC_HOOKS: ran=" + ",".join(ran) + " | not_run=" + "; ".join(nr)
 
 
 def new_errors(head: dict, base: dict) -> list:
@@ -262,7 +372,7 @@ def autofix(plan: dict, files: list, cwd: str) -> list:
             ensure_tools(["pre-commit"], deadline)
             env = {"PRE_COMMIT_HOME": os.path.join(_CACHE, "pre-commit"), "PRE_COMMIT_COLOR": "never", "NO_COLOR": "1"}
             for hook in fixers:
-                _run([_venv_bin("pre-commit"), "run", "--color", "never", hook, "--files", *files], cwd,
+                _run([_bin("pre-commit"), "run", "--color", "never", hook, "--files", *files], cwd,
                      deadline - time.time(), env)
                 ran.append(hook)
         elif check.get("kind") == "ruff":
@@ -319,15 +429,31 @@ def main(argv: list) -> int:
     if state["not_run"] or base.get("not_run"):
         say("SQUAD_STATIC_NOT_RUN: " + (state["not_run"] or "baseline: " + str(base.get("not_run"))))
         return NOT_RUN
+    nr = hooks_not_run(state, base)
+    for h in nr:     # a hook that could not run has no errors to compare
+        for side in (state, base):
+            for k in [k for k in (side.get("errors") or {}) if k == f"hook:{h}|failed"]:
+                side["errors"].pop(k, None)
     new = new_errors(state, base)
     base_total = sum((base.get("errors") or {}).values())
+    hl = hooks_line(state, nr)
+    if hl:
+        say(hl)
+    try:
+        hh = state.get("hooks") or {}
+        with open(os.path.join(os.path.dirname(os.path.abspath(args["--baseline"])), "hooks.json"), "w",
+                  encoding="utf-8") as f:
+            json.dump({"ran": [h for h, r in hh.items() if r.get("status") in ("passed", "failed") and h not in nr],
+                       "not_run": nr, "skipped": [h for h, r in hh.items() if r.get("status") == "skipped"]}, f)
+    except OSError as ex:
+        log(f"hooks.json not written: {type(ex).__name__}")
     try:
         with open(os.path.join(os.path.dirname(os.path.abspath(args["--baseline"])), "new.json"), "w",
                   encoding="utf-8") as f:
             json.dump({"new": new[:300], "base_total": base_total}, f)
     except OSError as ex:
         log(f"new.json not written: {type(ex).__name__}")
-    if not new:
+    if not new:     # clean among the hooks that ran; static_checks.run reads hooks.json — a hook not run is never clean
         say(f"SQUAD_STATIC: clean — no new errors (pre-existing on the base: {base_total})")
         return CLEAN
     say(render(new, base_total))

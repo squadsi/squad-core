@@ -12,7 +12,8 @@
 
     python -m tools.first_run preset list | show NAME | apply NAME
         Model presets (model_presets/presets.json): cheapest, best-quality,
-        all-chinese, fully-local. apply points every stage at the preset's
+        all-chinese, fully-local, deepseek-pro, claude, claude-plan-deepseek-code,
+        claude-opus-plan. apply points every stage at the preset's
         models; it exits 1 (setup NOT finished) while any stage is unusable
         (provider key missing, provider disabled) and lists those stages.
 

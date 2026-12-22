@@ -87,6 +87,20 @@ def validate_data() -> list[str]:
                     problems.append(f"preset {pname}: {ref} lacks {cap} needed by tier {tname}")
             if not price(ref):
                 problems.append(f"preset {pname}: {ref} missing from prices.json")
+        tier_of = {s: tn for tn, t in tiers().items() for s in t["stages"]}
+        for stage, ref in (p.get("stages") or {}).items():     # per-stage overrides
+            if stage not in tier_of:
+                problems.append(f"preset {pname}: stage override {stage} is not a known stage")
+                continue
+            info = model_info(ref)
+            if not info:
+                problems.append(f"preset {pname}: {ref} missing from models.json")
+                continue
+            for cap in tiers()[tier_of[stage]].get("needs") or []:
+                if not info.get(cap):
+                    problems.append(f"preset {pname}: {ref} lacks {cap} needed by stage {stage}")
+            if not price(ref):
+                problems.append(f"preset {pname}: {ref} missing from prices.json")
     return problems
 
 
@@ -96,12 +110,14 @@ def preset_rows(name: str) -> list[tuple[str, str, str]]:
     if not p:
         raise KeyError(f"unknown preset {name!r} (one of: {', '.join(presets())})")
     rows = []
+    over = p.get("stages") or {}          # per-stage overrides win over the tier's model
     for tname, t in tiers().items():
         ref = p["tiers"].get(tname)
-        if not ref:
-            continue
-        info = model_info(ref)
         for s in t["stages"]:
+            r = over.get(s) or ref
+            if not r:
+                continue
+            info = model_info(r)
             rows.append((s, info["provider_id"], info["model"]))
     return rows
 

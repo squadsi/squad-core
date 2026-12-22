@@ -1,5 +1,5 @@
 {
-  "_comment": "Model presets for first-run setup. A preset maps each stage TIER to one model (provider_id/model from models.json). Applying a preset writes stage_model_config (one model per stage, no hidden fallback). Setup is not complete until every stage of a required tier resolves to a usable model.",
+  "_comment": "Model presets for first-run setup. A preset maps each stage TIER to one model (provider_id/model from models.json). Applying a preset writes stage_model_config (one model per stage, no hidden fallback). Setup is not complete until every stage of a required tier resolves to a usable model. A preset may also carry \"stages\": {stage: provider_id/model} — per-stage overrides applied after the tier mapping (e.g. the static-check / gate repair on a stronger model than the coding tier).",
   "version": 1,
   "tiers": {
     "reasoning": {
@@ -16,7 +16,8 @@
         "escalation",
         "complex_logic",
         "cross_repo",
-        "validation"
+        "validation",
+        "requirements_check"
       ]
     },
     "coding": {
@@ -31,7 +32,8 @@
         "ci_setup",
         "url_routing_change",
         "pricing_edit",
-        "exploration"
+        "exploration",
+        "static_repair"
       ]
     },
     "light": {
@@ -108,6 +110,61 @@
         "reasoning": "local_openai/qwen3-coder:30b",
         "coding": "local_openai/qwen3-coder:30b",
         "light": "local_openai/qwen3:8b"
+      }
+    },
+    "deepseek-pro": {
+      "description": "DeepSeek only, stronger planning and coding: v4-pro plans and codes, v4-flash for the small calls.",
+      "keys": [
+        "DEEPSEEK_API_KEY"
+      ],
+      "tiers": {
+        "reasoning": "deepseek_direct/deepseek-v4-pro",
+        "coding": "deepseek_direct/deepseek-v4-pro",
+        "light": "deepseek_direct/deepseek-v4-flash"
+      }
+    },
+    "claude": {
+      "description": "Anthropic only: Sonnet 5.6 plans, codes, repairs and reviews; Haiku 5.5 for routing, summaries and indexing.",
+      "keys": [
+        "ANTHROPIC_API_KEY"
+      ],
+      "tiers": {
+        "reasoning": "anthropic_api/claude-sonnet-5-6",
+        "coding": "anthropic_api/claude-sonnet-5-6",
+        "light": "anthropic_api/claude-haiku-5-5",
+        "vision": "anthropic_api/claude-sonnet-5-6"
+      }
+    },
+    "claude-plan-deepseek-code": {
+      "description": "Mixed: Claude Sonnet 5.6 plans, writes the spec, reviews and repairs static checks; DeepSeek v4-pro codes; v4-flash for the small calls.",
+      "keys": [
+        "ANTHROPIC_API_KEY",
+        "DEEPSEEK_API_KEY"
+      ],
+      "tiers": {
+        "reasoning": "anthropic_api/claude-sonnet-5-6",
+        "coding": "deepseek_direct/deepseek-v4-pro",
+        "light": "deepseek_direct/deepseek-v4-flash"
+      },
+      "stages": {
+        "static_repair": "anthropic_api/claude-sonnet-5-6"
+      }
+    },
+    "claude-opus-plan": {
+      "description": "Anthropic: Opus 5.6 for planning, the spec and repairs; Sonnet 5.6 for everything else that reasons or codes; Haiku 5.5 for the small calls.",
+      "keys": [
+        "ANTHROPIC_API_KEY"
+      ],
+      "tiers": {
+        "reasoning": "anthropic_api/claude-sonnet-5-6",
+        "coding": "anthropic_api/claude-sonnet-5-6",
+        "light": "anthropic_api/claude-haiku-5-5",
+        "vision": "anthropic_api/claude-sonnet-5-6"
+      },
+      "stages": {
+        "planning": "anthropic_api/claude-opus-5-6",
+        "spec_generation": "anthropic_api/claude-opus-5-6",
+        "static_repair": "anthropic_api/claude-opus-5-6"
       }
     }
   }

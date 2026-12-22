@@ -72,7 +72,7 @@ def detect(cwd: str) -> list:
     if pc.strip():
         ids = list(dict.fromkeys(_HOOK_IDS.findall(pc)))
         return [{"kind": "pre-commit", "all_files": ["mypy"] if _MYPY_HOOK.search(pc) else [],
-                 "fixers": [h for h in ids if h in _FIXER_HOOKS]}]
+                 "fixers": [h for h in ids if h in _FIXER_HOOKS], "hooks": ids}]
     cfg = "\n".join(_read(os.path.join(cwd, n)) for n in _CONFIGS)
     out = []
     if re.search(r"^\[tool\.ruff\b", cfg, re.M) or os.path.exists(os.path.join(cwd, "ruff.toml")) \
@@ -208,6 +208,29 @@ def autofix_command(prep: dict, files: list) -> str:
             f"--files {shlex.quote(','.join(f for f in files if f and ',' not in f))} 2>&1")
 
 
+def hooks_report(state_dir: str) -> dict:
+    """{ran: [...], not_run: {hook: why}, skipped: [...]} of the last compare run ({} = none written)."""
+    try:
+        with open(os.path.join(state_dir or "", "hooks.json"), encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError) as e:
+        _log.debug("static_checks.no_hooks_report", error=type(e).__name__)
+        return {}
+
+
+def ran_label(res: dict) -> str:
+    """PURE. «ran: ruff, pyright; not run: ruff-format (Executable `uv` not found)» ('' = no per-hook report)."""
+    ran = [str(h) for h in res.get("ran") or []]
+    nr = res.get("hooks_not_run") or {}
+    parts = []
+    if ran:
+        parts.append("ran: " + ", ".join(ran[:12]))
+    if nr:
+        parts.append("not run: " + "; ".join(f"{h} ({str(w)[:70]})" for h, w in list(nr.items())[:6]))
+    return "; ".join(parts)
+
+
 def not_run_reason(output: str) -> str:
     """PURE. The runner's «could not run» reason ('' = it ran)."""
     m = re.search(r"SQUAD_STATIC_NOT_RUN:\s*(.*)", output or "")
@@ -270,6 +293,8 @@ def summary(result: dict) -> str:
     """PURE. One honest line for the PR body / chat."""
     r = result if isinstance(result, dict) else {}
     st, tools = str(r.get("static") or ""), str(r.get("tools") or "the repo's checks")
+    if ran_label(r):
+        tools = f"{tools} — {ran_label(r)}"
     fixed = int(r.get("iterations") or 0)
     rt = rounds_text(r.get("rounds"))
     if st == CLEAN:
@@ -309,7 +334,7 @@ async def run(cwd: str, *, base_branch: str = "", run_cmd: Any = None, repair: A
     (green, last_error, files_touched, iterations, missing_tool). Never raises."""
     import asyncio  # noqa: PLC0415
     res: dict = {"static": NONE, "tools": "", "why": "", "new": [], "new_count": 0, "iterations": 0,
-                 "files_changed": [], "rounds": [], "ignores": [], "stopped": ""}
+                 "files_changed": [], "rounds": [], "ignores": [], "stopped": "", "ran": [], "hooks_not_run": {}}
     if not enabled():
         res["static"] = OFF
         return res
@@ -341,6 +366,12 @@ async def run(cwd: str, *, base_branch: str = "", run_cmd: Any = None, repair: A
         elif not ok and not not_run_reason(err) and repair is not None:   # legacy: the build self-heal loop
             ok, err, touched, iters, _missing = await repair(cmd)
         res.update(iterations=int(iters or 0), files_changed=list(touched or []))
+        hr = hooks_report(prep.get("state_dir") or "")
+        res.update(ran=list(hr.get("ran") or []), hooks_not_run=dict(hr.get("not_run") or {}))
+        if ok and res["hooks_not_run"]:      # clean among the hooks that ran — a hook that could not run is never clean
+            res.update(static=NOT_RUN, why="hook(s) could not run: " + "; ".join(
+                f"{h} ({str(w)[:80]})" for h, w in res["hooks_not_run"].items()))
+            return res
         if ok:
             res["static"] = CLEAN
             return res

@@ -332,11 +332,20 @@ def test_c_preflight_runs_tests_only_at_finalize(monkeypatch, tmp_path):
 
     async def fake_run(cwd, **kw):
         calls.append(cwd)
-        return {"tests": "red", "command": "dotnet test x.sln", "error": "error CS0535"}
-    monkeypatch.setattr(selftest, "run", fake_run)
+        return {"tests": "red", "command": "dotnet test x.sln", "why": "", "details": {"x": "error CS0535"},
+                "summary": "Repo tests (dotnet test x.sln): FAILED — 1 new failure(s)"}
+
+    async def nothing(cwd, **kw):
+        return {}
+    from agent.ci import pkg_import, repo_tests
+    from v2 import requirements_coverage
+    monkeypatch.setattr(repo_tests, "run", fake_run)          # 2026-12-22: the strict «ready» gate (repo_tests)
+    monkeypatch.setattr(pf, "_static_checks", nothing)
+    monkeypatch.setattr(requirements_coverage, "run", nothing)
+    monkeypatch.setattr(pkg_import, "run", nothing)
     r = asyncio.run(pf.run_preflight(cwd=str(tmp_path), project={}, project_id="p",
                                      original_task="t", spec_id="spec_1"))
-    assert r.green and r.tests == "red" and calls == [str(tmp_path)]
+    assert r.green and r.tests == "red" and calls == [str(tmp_path)] and "error CS0535" in r.test_error
     r = asyncio.run(pf.run_preflight(cwd=str(tmp_path), project={}, project_id="p",
                                      original_task="t", spec_id="spec_1", todo_idx=2))
     assert r.tests == "not_run" and len(calls) == 1

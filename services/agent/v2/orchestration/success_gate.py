@@ -52,6 +52,7 @@ from typing import Any, Callable, Optional
 
 from agent.ci import ci_presence as _cip  # fix #8a: does the repo's CI run on the PR's base?
 from observability.logging import get_logger
+from v2.orchestration import gate_checks as _gc  # the strict «ready» gate's checks (agent/ci/preflight)
 from v2.orchestration import ready_rules as _rr  # sq-why-draft: built + green = ready
 
 _log = get_logger("squadcode.success_gate")
@@ -243,15 +244,21 @@ def evaluate(*, prs: list, builds: dict, ci: dict, blockers: list,
         static = str((builds.get(pid) or {}).get("static") or "").lower()   # agent/ci/static_checks.py
         c = ci.get(url) or {"state": "pending", "failing": [], "pending": [], "passed": []}
         st = c.get("state")
+        g_failed, g_nr = _gc.gate_problems(builds.get(pid))
         if local and st in ("pending", "none", None):
             st = "none"                 # a local git host has no CI: never wait for one
         if st == "red":
             failing.append({"url": url, "checks": list(c.get("failing") or [])[:8]})
             verdict = "red"
+        elif g_failed:            # the strict «ready» gate: Squad's own checks failed after its repair attempts
+            failing.append({"url": url, "checks": list(g_failed)})
+            verdict = "red"
         elif sandbox in ("red", "red_tests", "red_static"):   # red_tests: self build+test (selftest.py)
             failing.append({"url": url, "checks": [{"red_tests": "sandbox tests", "red_static": "static checks"}
                                                    .get(sandbox, "sandbox build")]})
             verdict = "red"
+        elif g_nr:                # a check that could not run: never green, never «ready»
+            verdict, no_ci = "none", True
         elif st == "green" or (_rr.sandbox_green(sandbox, st) and static != "not_run"):   # built, tests n/a
             verdict = "green"           # green_build (repo HAS CI) waits for that CI below
         elif local and sandbox == "green_build" and static == "clean":
@@ -272,6 +279,7 @@ def evaluate(*, prs: list, builds: dict, ci: dict, blockers: list,
                        "verdict": verdict, **({"static": static} if static else {}),
                        **({"static_chat": str((builds.get(pid) or {}).get("static_chat"))[:200]}
                           if (builds.get(pid) or {}).get("static_chat") else {}),
+                       **_gc.row_fields(builds.get(pid), g_failed, g_nr),
                        **({"ci_presence": c["presence"]} if c.get("presence") else {}),
                        **({"head": str(c["head"])[:40], "passed": list(c.get("passed") or [])[:6]}
                           if c.get("head") else {}),
@@ -344,6 +352,9 @@ def customer_message(verdict: Optional[dict], lang: str = "ar") -> str:
     urls = [p.get("url") for p in v.get("prs") or [] if p.get("url")]
     if st in (VERIFIED, VERIFIED_DONE, None):
         return ""
+    held = _gc.held_message(v, st in (CI_RED, RED_AFTER_POSITIVE), st == CI_RED, L == "ar")   # Squad's own checks
+    if held and st in (CI_RED, RED_AFTER_POSITIVE, NO_CI):
+        return held
     if st in (CI_RED, RED_AFTER_POSITIVE):
         lines = []
         for f in v.get("failing") or []:
@@ -484,6 +495,7 @@ def verified_message(verdict: Optional[dict], lang: str = "ar") -> str:
                              if isinstance(p, dict) and p.get("static_chat")))
     if _sc:
         bullets += "\n" + "\n".join(_sc[:3])
+    bullets += ("\n" + _gc.gate_report(verdict)) if _gc.gate_report(verdict) else ""   # which checks ran
     ev = _evidence_of((verdict or {}).get("prs")) if header_evidence_on() else "ci"
     if ev != "ci":      # never "CI passed" without a CI run
         if _lang(lang) == "ar":
@@ -697,6 +709,7 @@ def record_build(spec_ref: Any, project_id: str, verdict: str,
                            static_summary=str(getattr(pf, "static_summary", "") or "")[:400],
                            static_tools=str(getattr(pf, "static_tools", "") or "")[:120],
                            static_chat=str(getattr(pf, "static_chat", "") or "")[:200])
+            rec.update(_gc.record_fields(pf))     # the strict «ready» gate (agent/ci/preflight._ready_gates)
         if isinstance(offload, dict) and offload.get("status"):   # integrations/build_offload.py
             rec.update(offload=str(offload["status"])[:12], offload_cap=int(offload.get("cap") or 0))
         update_spec(sid, analysis={f"{BUILD_PREFIX}{project_id}": rec})

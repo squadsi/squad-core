@@ -153,6 +153,12 @@ COPY requirements.lock /tmp/requirements.lock
 RUN pip install --no-cache-dir --no-deps --require-hashes -r /tmp/requirements.lock \
     && python -m pip check
 
+# ── uv (Astral, pinned by version + digest) ──────────────────────────
+# Repos whose pre-commit hooks / tests run through «uv run» (MCP python-sdk #156: «Executable `uv` not found»,
+# so the repo's pyright hook never ran). Same pin as scripts/deps/lock.sh. Cache + managed Pythons live in the
+# builder-cache volume (UV_CACHE_DIR / UV_PYTHON_INSTALL_DIR below).
+COPY --from=ghcr.io/astral-sh/uv:0.13.1@sha256:4a1f3666816dafadd20ceb71eac9a7d56d7ef30279f7d64048519ab901ada336 /uv /uvx /usr/local/bin/
+
 # ── Python test toolchain (W1 final: builder ⊇ agent for build/test) ──────
 # Python 3.11 + pip + venv come from the base image (same as the agent). The
 # agent image never shipped pytest; it only had the platform's OWN libraries
@@ -171,6 +177,7 @@ RUN groupadd -r runner && useradd -r -g runner -d /home/runner -s /bin/bash runn
         /home/runner/.caches/dotnet \
         /home/runner/.caches/npm \
         /home/runner/.caches/go-build \
+        /home/runner/.caches/uv \
     && chown -R runner:runner /home/runner /workspaces
 
 ENV HOME=/home/runner
@@ -178,6 +185,9 @@ ENV NUGET_PACKAGES=/home/runner/.caches/nuget
 ENV DOTNET_CLI_HOME=/home/runner/.caches/dotnet
 ENV NPM_CONFIG_CACHE=/home/runner/.caches/npm
 ENV GOCACHE=/home/runner/.caches/go-build
+ENV UV_CACHE_DIR=/home/runner/.caches/uv
+ENV UV_PYTHON_INSTALL_DIR=/home/runner/.caches/uv/python
+ENV UV_NO_PROGRESS=1 UV_LINK_MODE=copy
 
 WORKDIR /app
 COPY --chown=runner:runner runner.py /app/runner.py

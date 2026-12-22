@@ -20,6 +20,15 @@ from typing import Optional
 # (input_cents_per_1m, output_cents_per_1m)
 # Prices are in CENTS per 1,000,000 tokens. e.g. 300 = $3.00 per 1M.
 _PRICING: dict[str, tuple[int, int]] = {
+    # ── Anthropic API direct (provider anthropic_api, litellm id «anthropic/claude-…») ──
+    # Vendor list prices (platform.claude.com pricing, fetched 2026-12-22): Sonnet 5.6 / 5.5 $2 / $10, Opus 5.6 / 5.5
+    # $4 / $20, Haiku 5.5 $0.10 / $0.50 (<= 100K prompt). FIRST so they win over the Bedrock keys below, which never
+    # matched the direct «anthropic/claude-…» ids (those calls were booked at the $3 / $15 unknown-model default).
+    "claude-sonnet-5-6":                                (200, 1000),
+    "claude-opus-5-6":                                  (400, 2000),
+    "claude-sonnet-5-5":                                (200, 1000),
+    "claude-opus-5-5":                                  (400, 2000),
+    "claude-haiku-5-5":                                 (10,  50),
     # ── Anthropic via Bedrock (verified standard Bedrock pricing) ────
     "anthropic.claude-sonnet-4-20250514-v1:0":          (300, 1500),
     "anthropic.claude-sonnet-4-5-20250929-v1:0":        (300, 1500),
@@ -204,6 +213,13 @@ _DEFAULT = (300, 1500)
 #   the same shape (model_pricing.tier_*), used only when there is no static
 #   tier for the model.
 _FULL_RATES: dict[str, tuple[float, float, float, float]] = {
+    # Anthropic API direct, vendor list prices 2026-12-22: cache read 0.05x input (Sonnet / Opus 5.x), cache write
+    # (5 min) 1.25x input; Haiku 5.5 read $0.01 / write $0.125.
+    "claude-sonnet-5-6": (200.0, 1000.0, 10.0, 250.0),
+    "claude-opus-5-6": (400.0, 2000.0, 20.0, 500.0),
+    "claude-haiku-5-5": (10.0, 50.0, 1.0, 12.5),
+    "claude-sonnet-5-5": (200.0, 1000.0, 10.0, 250.0),
+    "claude-opus-5-5": (400.0, 2000.0, 20.0, 500.0),
     "anthropic.claude-haiku-5-5": (10.0, 50.0, 1.0, 12.5),
     # Owner 2026-10-27: Sonnet 5.5 $2 / $10 / cache read $0.10 / write $2.50;
     # Opus 5.5 $4 / $20 / $0.20 / $5 (migration 104 mirrors them in the DB).
@@ -246,6 +262,7 @@ def peak_multiplier(model: str, at=None) -> float:
         get_logger("cost.pricing").warning("peak multiplier failed for model=%s: %s", model, e)
         return 1.0
 _PRICE_TIERS: dict[str, tuple[int, tuple[float, float, float, float]]] = {
+    "claude-haiku-5-5": (100_000, (50.0, 250.0, 5.0, 62.5)),
     "anthropic.claude-haiku-5-5": (100_000, (50.0, 250.0, 5.0, 62.5)),
 }
 

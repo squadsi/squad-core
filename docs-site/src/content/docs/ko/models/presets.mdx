@@ -12,6 +12,10 @@ description: cheapest, best-quality, all-chinese, fully-local — 명령 하나�
 | `best-quality` | Claude Opus 5.5 | Claude Sonnet 5.5 | Claude Haiku 5.5 | `ANTHROPIC_API_KEY` |
 | `all-chinese` | DeepSeek V4 Pro | Kimi K2.7 Code | GLM-4.5-Air | `DEEPSEEK_API_KEY`, `MOONSHOT_API_KEY`, `ZHIPU_API_KEY` |
 | `fully-local` | Qwen3-Coder 30B | Qwen3-Coder 30B | Qwen3 8B | 없음(`local_openai`: Ollama / vLLM / LM Studio) |
+| `deepseek-pro` | DeepSeek V4 Pro | DeepSeek V4 Pro | DeepSeek V4 Flash | `DEEPSEEK_API_KEY` |
+| `claude` | Claude Sonnet 5.6 | Claude Sonnet 5.6 | Claude Haiku 5.5 | `ANTHROPIC_API_KEY` |
+| `claude-plan-deepseek-code` | Claude Sonnet 5.6 | DeepSeek V4 Pro (static repair: Claude Sonnet 5.6) | DeepSeek V4 Flash | `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY` |
+| `claude-opus-plan` | Claude Sonnet 5.6 (planning, spec, repair: Claude Opus 5.6) | Claude Sonnet 5.6 | Claude Haiku 5.5 | `ANTHROPIC_API_KEY` |
 
 `best-quality`는 선택 사항인 **vision** 티어(Claude Sonnet 5.5)도 설정합니다.
 

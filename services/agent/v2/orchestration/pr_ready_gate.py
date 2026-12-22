@@ -47,6 +47,7 @@ _OFF = ("0", "off", "false", "no")
 # hold kinds (besides the success-gate blocker kinds, which pass through as-is)
 FIX_UNPROVEN = "fix_unproven"
 CI_RED = "ci_red"
+GATE_RED = "gate_red"     # Squad's own «ready» checks failed (success_gate.GATE_CHECKS)
 AWAITING_CI = "awaiting_ci"
 UNVERIFIED = "unverified"
 BUILD_RED = "build_red"
@@ -278,7 +279,10 @@ def all_reasons(analysis: Any, *, pr_url: str = "", project_id: str = "") -> lis
             elif rv == "red":
                 checks = [c for f in g.get("failing") or [] if isinstance(f, dict)
                           and f.get("url") == pr_url for c in (f.get("checks") or [])]
-                out.append({"kind": CI_RED, "checks": checks[:6]})
+                # Squad's own «ready» checks (repo tests, static checks, requested items, clean import) — not «CI»
+                from v2.orchestration.gate_checks import GATE_CHECKS  # noqa: PLC0415
+                own = bool(checks) and set(checks) <= set(GATE_CHECKS)
+                out.append({"kind": GATE_RED if own else CI_RED, "checks": checks[:6]})
             elif rv == "pending":
                 out.append({"kind": AWAITING_CI})
             elif journey_build_proof(an, pr_url):

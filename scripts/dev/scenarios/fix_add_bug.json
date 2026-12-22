@@ -151,6 +151,66 @@
         "tool": "write_file"
       },
       "content": "Done. calc.add now returns a + b, so add(2, 3) == 5; mul is unchanged and the existing tests pass. Files changed: calc.py."
+    },
+    {
+      "name": "requirements_checklist",
+      "match": {
+        "tool": "submit_requirements"
+      },
+      "tool_args": {
+        "items": [
+          {
+            "text": "calc.add returns a + b",
+            "kind": "code"
+          },
+          {
+            "text": "the existing tests keep passing",
+            "kind": "process"
+          }
+        ]
+      }
+    },
+    {
+      "name": "requirements_plan",
+      "match": {
+        "tool": "submit_plan_coverage"
+      },
+      "tool_args": {
+        "rows": [
+          {
+            "id": "R1",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "id": "R2",
+            "steps": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "requirements_verdict",
+      "match": {
+        "tool": "submit_requirement_verdicts"
+      },
+      "tool_args": {
+        "rows": [
+          {
+            "id": "R1",
+            "delivered": true,
+            "evidence": [
+              {
+                "file": "calc.py",
+                "line": "return a + b"
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

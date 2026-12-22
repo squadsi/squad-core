@@ -37,7 +37,7 @@ _OFF = ("0", "off", "false", "no")
 
 # per-stage budgets (seconds) — env SQ_FINAL_STAGE_<STAGE>_S overrides
 _BUDGET = {"route_check": 240, "zero_contract": 300, "xspec_repair": 900, "contract_status": 300,
-           "reproduce": 600, "redgreen_drain": 180, "success_gate": 300, "build": 2700}
+           "reproduce": 600, "redgreen_drain": 180, "success_gate": 300, "build": 5400}   # build: + repo tests / gates
 # reasons that end by themselves — never a verdict the final has to correct
 WAIT_KINDS = ("journey_running", "awaiting_ci", "checks_pending")
 _BUILD_PENDING = ("queued", "running")
@@ -319,6 +319,7 @@ _T = {
                       "contract_mismatch": "Some front-end calls have no matching server route — details on the PR",
                       "needs_migration": "The database migration is missing — details on the PR",
                       "ci_red": "The CI check failed — details on the PR",
+                      "gate_red": "Squad's checks on the change failed — details below and on the PR",
                       "build_red": "Squad's build failed — details on the PR",
                       "build": "The build could not be verified — details on the PR",
                       "static": "Built, but the repository's own checks could not run — details on the PR",
@@ -334,6 +335,7 @@ _T = {
                              "contract_mismatch": "في طلبات من الواجهة ما إلها مقابل بالسيرفر — التفاصيل بالـPR",
                              "needs_migration": "ناقصه ملف تغيير قاعدة البيانات — التفاصيل بالـPR",
                              "ci_red": "فحص الـCI فشل — التفاصيل بالـPR",
+                             "gate_red": "فحوصات Squad على التعديل فشلت — التفاصيل تحت وبالـPR",
                              "build_red": "البناء عندنا فشل — التفاصيل بالـPR",
                              "build": "ما قدرنا نتأكد من البناء — التفاصيل بالـPR",
                              "static": "انبنى، بس فحوصات المستودع نفسه ما قدرت تشتغل — التفاصيل بالـPR",
@@ -349,6 +351,7 @@ _T = {
                        "contract_mismatch": "توجد طلبات من الواجهة بلا مسار مقابل في الخادم — التفاصيل في طلب الدمج",
                        "needs_migration": "ملف تغيير قاعدة البيانات ناقص — التفاصيل في طلب الدمج",
                        "ci_red": "فشل فحص CI — التفاصيل في طلب الدمج",
+                       "gate_red": "فشلت فحوصات Squad على التعديل — التفاصيل أدناه وفي طلب الدمج",
                        "build_red": "فشل البناء لدينا — التفاصيل في طلب الدمج",
                        "build": "تعذّر التحقق من البناء — التفاصيل في طلب الدمج",
                        "static": "بُني، لكن تعذّر تشغيل فحوصات المستودع نفسه — التفاصيل في طلب الدمج",
@@ -361,7 +364,8 @@ STATIC_NOT_RUN = "static_not_run"   # with_static_kind(): built, the repo's own 
 # sq-merge-safety: «the fix did not work» first — it is the one thing the owner must know
 _STATUS_ORDER = (("fix_red", "fix_red"), ("journey_failed", "journey_failed"), ("journey_not_run", "journey_not_run"),
                  ("contract_mismatch", "contract_mismatch"),
-                 ("needs_migration", "needs_migration"), ("ci_red", "ci_red"), ("build_red", "build_red"),
+                 ("needs_migration", "needs_migration"), ("gate_red", "gate_red"), ("ci_red", "ci_red"),
+                 ("build_red", "build_red"),
                  ("visual_regression", "visual_regression"), (STATIC_NOT_RUN, "static"), ("unverified", "build"),
                  ("build_oom", "build"),
                  ("redgreen_not_built", "build"))
@@ -370,6 +374,7 @@ _FU = {
            "fix_red": "the reported problem still happens after the change",
            "journey_not_run": "Squad could not start the product to try the change",
            "ci_red": "the CI check still fails", "build": "Squad could not confirm that it builds",
+           "gate_red": "it is NOT ready — Squad's own checks on the change still fail (details below)",
            "static": "it builds in Squad's sandbox, but the repository's own checks (linters / type checker) could "
                      "not run, so it is not verified",
            "contract_mismatch": "some front-end calls still have no matching server route",
@@ -380,6 +385,7 @@ _FU = {
                   "fix_red": "المشكلة لسّا بتصير بعد التعديل",
                   "journey_not_run": "ما قدرنا نشغّل المنتج لنجرّب التعديل",
                   "ci_red": "فحص الـCI لسا فاشل", "build": "ما قدرنا نتأكد إنه بينبني",
+                  "gate_red": "مش جاهز — فحوصات Squad على التعديل لسا فاشلة (التفاصيل تحت)",
                   "static": "بينبني عنا، بس فحوصات المستودع نفسه (الـ linters وفحص الأنواع) ما قدرت تشتغل، فما تأكّد",
                   "contract_mismatch": "في طلبات من الواجهة لسا ما إلها مقابل بالسيرفر",
                   "needs_migration": "لسا ناقصه ملف تغيير قاعدة البيانات",
@@ -389,6 +395,7 @@ _FU = {
             "fix_red": "ما زالت المشكلة تحدث بعد التعديل",
             "journey_not_run": "تعذّر تشغيل المنتج لتجربة التعديل",
             "ci_red": "ما زال فحص CI يفشل", "build": "تعذّر التأكد من البناء",
+            "gate_red": "غير جاهز — ما زالت فحوصات Squad على التعديل تفشل (التفاصيل أدناه)",
             "static": "يُبنى لدينا، لكن تعذّر تشغيل فحوصات المستودع نفسه (أدوات الفحص وفحص الأنواع)، فلم يُتحقَّق منه",
             "contract_mismatch": "ما زالت طلبات من الواجهة بلا مسار مقابل في الخادم",
             "needs_migration": "ما زال ملف تغيير قاعدة البيانات ناقصًا",
@@ -417,6 +424,15 @@ def static_chat_line(an: Any) -> str:
     a = an if isinstance(an, dict) else {}
     lines = [str(v.get("static_chat") or "").strip() for k, v in sorted(a.items())
              if str(k).startswith("sg_build:") and isinstance(v, dict)]
+    return "\n".join(dict.fromkeys(x for x in lines if x))
+
+
+def gate_chat_lines(an: Any) -> str:
+    """PURE. The strict «ready» gate's per-check lines (✅ / ❌ / ⚠️ — which checks ran, failed, could not run) of every
+    PR build, for the chat (agent/ci/preflight._ready_gates)."""
+    a = an if isinstance(an, dict) else {}
+    lines = [str(x).strip() for k, v in sorted(a.items()) if str(k).startswith("sg_build:") and isinstance(v, dict)
+             for x in v.get("gate_lines") or []]
     return "\n".join(dict.fromkeys(x for x in lines if x))
 
 
@@ -725,6 +741,9 @@ async def followup(spec_id: str, *, send: Optional[Callable] = None, get_spec: O
         _scl = static_chat_line(an)
         if _scl:
             line = f"{line}\n{_scl}"
+        _gcl = gate_chat_lines(an)          # which checks ran / failed / could not run
+        if _gcl:
+            line = f"{line}\n{_gcl}"
         from v2.orchestration import spec_status as _ss  # noqa: PLC0415 — sa-fixes2: one status, one verdict
         said = _ss.ATTENTION if held else _ss.READY
         ok_say, why = _ss.allow(an, said, now=now, prs=prs, kinds=kinds if held else None, tenant_id=tid)

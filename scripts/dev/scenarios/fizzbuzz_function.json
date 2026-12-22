@@ -198,6 +198,76 @@
         "tool": "write_file"
       },
       "content": "Done. fizz.py has fizzbuzz(n); tests/test_fizz.py proves it. Files changed: fizz.py, tests/test_fizz.py."
+    },
+    {
+      "name": "requirements_checklist",
+      "match": {
+        "tool": "submit_requirements"
+      },
+      "tool_args": {
+        "items": [
+          {
+            "text": "fizzbuzz(n) in fizz.py",
+            "kind": "code"
+          },
+          {
+            "text": "tests for fizzbuzz",
+            "kind": "code"
+          }
+        ]
+      }
+    },
+    {
+      "name": "requirements_plan",
+      "match": {
+        "tool": "submit_plan_coverage"
+      },
+      "tool_args": {
+        "rows": [
+          {
+            "id": "R1",
+            "steps": [
+              1
+            ]
+          },
+          {
+            "id": "R2",
+            "steps": [
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "requirements_verdict",
+      "match": {
+        "tool": "submit_requirement_verdicts"
+      },
+      "tool_args": {
+        "rows": [
+          {
+            "id": "R1",
+            "delivered": true,
+            "evidence": [
+              {
+                "file": "fizz.py",
+                "line": "def fizzbuzz(n):"
+              }
+            ]
+          },
+          {
+            "id": "R2",
+            "delivered": true,
+            "evidence": [
+              {
+                "file": "tests/test_fizz.py",
+                "line": "def test_first_fifteen():"
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }
