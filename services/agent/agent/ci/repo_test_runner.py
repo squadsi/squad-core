@@ -105,6 +105,32 @@ def _uv() -> str:
     return shutil.which("uv") or ""
 
 
+def scm_env(cwd: str) -> dict:
+    """A VCS-versioned project (setuptools-scm / hatch-vcs / versioningit) in a checkout WITHOUT tags installs as
+    «0.1.devN» — pytest #14853 comparison run C1: pytest's own «minversion = 2.0» then refused to start
+    («'minversion' requires pytest-2.0, actual pytest-0.1.dev18122»), so the suite never ran. Squad's clones carry no
+    tags: pretend a release version for the install (the repo's code is unchanged)."""
+    try:
+        with open(os.path.join(cwd, "pyproject.toml"), encoding="utf-8", errors="replace") as f:
+            pp = f.read(400_000)
+    except OSError as ex:
+        log(f"pyproject.toml unreadable: {type(ex).__name__}")
+        pp = ""
+    try:
+        with open(os.path.join(cwd, "setup.cfg"), encoding="utf-8", errors="replace") as f:
+            pp += f.read(200_000)
+    except OSError as ex:
+        log(f"setup.cfg unreadable: {type(ex).__name__}")
+    if not any(k in pp for k in ("setuptools_scm", "setuptools-scm", "hatch-vcs", "hatch_vcs", "versioningit",
+                                 "pdm-backend", "dunamai")):
+        return {}
+    rc = subprocess.run(["git", "describe", "--tags", "--abbrev=0"], cwd=cwd, capture_output=True, text=True,
+                        check=False).returncode
+    if rc == 0:
+        return {}
+    return {"SETUPTOOLS_SCM_PRETEND_VERSION": "9999.0.0", "PDM_BUILD_SCM_VERSION": "9999.0.0"}
+
+
 def _python_of(env_dir: str) -> str:
     return os.path.join(env_dir, "bin", "python")
 
@@ -123,7 +149,7 @@ def setup_env(plan: dict, cwd: str, env_dir: str, deadline: float) -> str:
             raise NotRun("the repo uses uv (uv.lock) but uv is not installed in the sandbox")
         groups = [a for g in plan.get("groups") or [] for a in ("--group", g)]
         rc, out, to = _run([uv, "sync", "--frozen", "--all-extras", *groups], cwd, budget(900),
-                           _env({"UV_PROJECT_ENVIRONMENT": env_dir}))
+                           _env({"UV_PROJECT_ENVIRONMENT": env_dir, **scm_env(cwd)}))
         if rc != 0:
             raise NotRun("uv sync failed: " + ("timed out" if to else _tail(out)))
         py = _python_of(env_dir)
@@ -152,7 +178,7 @@ def setup_env(plan: dict, cwd: str, env_dir: str, deadline: float) -> str:
     if not args:
         return py
     inst = [uv, "pip", "install", "--python", py] if uv else [py, "-m", "pip", "install", "-q"]
-    rc, out, to = _run([*inst, *args], cwd, budget(900))
+    rc, out, to = _run([*inst, *args], cwd, budget(900), _env(scm_env(cwd)))
     if rc != 0:
         raise NotRun("installing the test dependencies failed: " + ("timed out" if to else _tail(out)))
     return py
@@ -378,7 +404,7 @@ def import_main(plan: dict, args: dict) -> int:
         if rc != 0 or not os.path.exists(py):
             raise NotRun("could not create a clean environment: " + _tail(out))
         inst = [uv, "pip", "install", "--python", py] if uv else [py, "-m", "pip", "install", "-q"]
-        rc, out, to = _run([*inst, "."], cwd, min(900, deadline - time.time()))
+        rc, out, to = _run([*inst, "."], cwd, min(900, deadline - time.time()), _env(scm_env(cwd)))
         if rc != 0:
             res["install"] = {"ok": False, "error": ("timed out" if to else _tail(out, 600))}
         else:
