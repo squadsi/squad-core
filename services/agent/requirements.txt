@@ -14,7 +14,7 @@ fastapi==0.111.0
 # drifted to a newer starlette that REMOVED the on_startup kwarg → the agent crashed on
 # import (uvicorn worker crash-respawn loop → 100% CPU → 502 on squad.example.com). Pin it
 # so the build is deterministic and can never drift out of fastapi's supported range.
-starlette==0.37.2
+starlette==1.3.1
 # 1.83.0 is the floor that ships the `bedrock_mantle` provider — required
 # for GLM / Kimi / DeepSeek tool calling (open-weight models route there).
 # Pinned (2026-10-20): litellm 1.106.0 imports the optional 'mcp' package on
