@@ -55,6 +55,44 @@ def new_sources(ws: str, untracked: list) -> list:
     return out
 
 
+STATIC_MARK = "squad-static-repair"   # .git/<this>: files the static-check repair changed (agent/ci/static_repair.py)
+
+
+def mark_static(ws: str, files: list) -> None:
+    """Record the files the static-check repair changed, so their commit is titled as a static-check fix. Never raises."""
+    try:
+        path = os.path.join(ws, ".git", STATIC_MARK)
+        if not files or not os.path.isdir(os.path.dirname(path)):
+            return
+        old = set()
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as fh:
+                old = {ln.strip() for ln in fh if ln.strip()}
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(sorted(old | {str(f).strip() for f in files if str(f).strip()})) + "\n")
+    except OSError as e:
+        _log.debug("self_heal_commit.mark_failed", error=type(e).__name__)
+
+
+def _static_files(ws: str) -> set:
+    try:
+        with open(os.path.join(ws, ".git", STATIC_MARK), encoding="utf-8") as fh:
+            return {ln.strip() for ln in fh if ln.strip()}
+    except OSError:
+        return set()
+
+
+def subject_for(files: list, static_files: set, whitespace_only: bool) -> tuple:
+    """PURE. (subject text, commit type) of the self-heal commit. Only static-repair files → a static-check fix
+    («style» when the edit is whitespace-only); anything else is the build self-heal (pytest #14853 run 4)."""
+    head = (files[0] if len(files) == 1 else f"{len(files)} files")
+    if files and static_files and set(files) <= static_files:
+        if whitespace_only:
+            return f"format to satisfy the repository's static checks ({head})", "style"
+        return f"resolve new static-check errors ({head})", "fix"
+    return f"make the change build — Squad's build self-heal ({head})", "fix"
+
+
 def commit(ws: str, tenant_id: str = "") -> str:
     """Commit the self-heal's edits in workspace ws. '' when there is nothing to commit / flag off. Never raises."""
     try:
@@ -69,12 +107,17 @@ def commit(ws: str, tenant_id: str = "") -> str:
         if untracked:
             _git(ws, "add", "--", *untracked)
         files = sorted({*(c.split(" -> ")[-1] for c in changed), *untracked})
-        head = (files[0] if len(files) == 1 else f"{len(files)} files")
+        ws_only = _git(ws, "diff", "--cached", "--quiet", "-w", "--ignore-blank-lines").returncode == 0 and not untracked
+        text, kind = subject_for(files, _static_files(ws), ws_only)
         c = _git(ws, *__import__("branding").git_identity(),
-                 "commit", "-m", __import__("branding").commit_subject(f"make the change build — Squad's build self-heal ({head})", "fix"))
+                 "commit", "-m", __import__("branding").commit_subject(text, kind))
         if c.returncode != 0:
             _log.warning("self_heal_commit.commit_failed", error=(c.stderr or c.stdout or "")[:200])
             return ""
+        try:
+            os.remove(os.path.join(ws, ".git", STATIC_MARK))
+        except OSError:
+            pass
         sha = (_git(ws, "rev-parse", "HEAD").stdout or "").strip()
         _log.info("self_heal_commit.committed", sha=sha[:12], files=len(files))
         return sha
@@ -83,4 +126,4 @@ def commit(ws: str, tenant_id: str = "") -> str:
         return ""
 
 
-__all__ = ["on", "commit", "new_sources"]
+__all__ = ["on", "commit", "new_sources", "mark_static", "subject_for", "STATIC_MARK"]
