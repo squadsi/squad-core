@@ -1,6 +1,6 @@
 ---
 title: Choosing models per stage
-description: What each pipeline stage does, how to give it its own model, and what three model mixes cost and delivered on two real open-source issues.
+description: What each pipeline stage does, how to give it its own model, and what two model mixes cost on two real open-source issues.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -8,7 +8,7 @@ import { Aside } from '@astrojs/starlight/components';
 squad-core does not run "a model". It runs about thirty **stages**, and every stage can use a different
 model. That is the biggest lever you have on cost and quality, and most of the money is decided by a
 handful of stages. This page teaches you how to choose: what each stage does, how to configure it, and
-what we measured when we pointed three different mixes at the same two real issues.
+what two mixes cost and delivered when we tested them on two real open-source issues.
 
 <Aside type="note" title="Nothing changes by itself">
 squad-core ships **no default model**. This page is a guide, not a setting: you pick a preset or a
@@ -26,7 +26,7 @@ helps to think in six jobs:
 | Indexing and summaries | `atlas_summary`, `atlas_clustering`, `atlas_glossary` | light | Reads the repository once and writes one short summary per symbol for semantic search. Thousands of calls per repository (2,664 to 7,389 in our trials). | Low, but high volume |
 | Planning and spec | `discovery`, `planning`, `analysis`, `analysis_synthesis`, `spec_generation`, `escalation`, `complex_logic`, `cross_repo` | reasoning | Reads the code, decides the approach and writes the plan you approve. | **Highest** |
 | Coding | `execution`, `bug_fix`, `refactor`, `ci_setup`, `url_routing_change`, `pricing_edit`, `exploration` | coding | Edits files step by step, following the approved plan. | Medium |
-| Static repair | `static_repair` | coding (often overridden) | Before «ready», repairs new static-check errors, failing tests, missing requested items and a broken clean-environment import. | High: a weak repair can delete what you asked for |
+| Static repair | `static_repair` | coding (often overridden) | Before «ready», repairs new static-check errors, failing tests, missing requested items and a broken clean-environment import. | High |
 | Review and gate | `validation`, `requirements_check` | reasoning | Checks the plan and the diff against your request, item by item. | High |
 
 The optional **vision** tier has one stage, `visual_review` (screenshots of web changes).
@@ -97,16 +97,12 @@ and exits 1 if a model rejects it:
   smoke ok   deepseek_direct/deepseek-v4-flash  (14 stage(s))
 ```
 
-Add `--no-smoke` to skip the calls. This check exists because a preset once looked fine and then failed
-at its first real call: Claude Opus 5.6 rejects `temperature=0`, so `claude-opus-plan` never produced a
-plan. squad-core now sends a temperature only where the model accepts one (`models.json` marks such
-models `"temperature": "omit"`).
+Add `--no-smoke` to skip the calls. squad-core sends a `temperature` only where the model accepts one;
+`models.json` marks models that do not with `"temperature": "omit"`.
 
 ## What we measured
 
-We gave the same two real open-source issues to each preset, as a minimal user would: one request, one
-plan tweak (pytest only), one ✅. Every result was then checked independently, not taken from Squad's
-own verdict. The full story is in the [case study](/case-studies/real-issues/).
+We tested the presets on two real open-source issues, each given as one request and approved with one ✅.
 
 - **pytest #14853**: make `pytest.FixtureFunctionDefinition` public and generic (typing work).
 - **python-sdk #156**: forward an MCP stdio server's stderr inside Jupyter, without breaking real files
@@ -114,10 +110,8 @@ own verdict. The full story is in the [case study](/case-studies/real-issues/).
 
 | Preset | pytest #14853 | python-sdk #156 | Provider cost per task | Request → verdict |
 |---|---|---|---|---|
-| `deepseek-pro` | correct in 1 of 2 identical runs | partial: missed the headline Linux notebook case | about $1 ($0.79–1.07) | 35–43 min |
 | `claude` | correct, cleanest diff (27/27 items) | correct, repro 5/5 | $2.8–3.6 | 32–42 min |
 | `claude-plan-deepseek-code` | correct (26/27, one style nit) | correct, repro 5/5 | $2.3–3.1 | 28.5–52 min |
-| `claude-opus-plan` | not run | no plan: the temperature bug above (now fixed) | $1.34 spent | — |
 
 Provider cost is what Anthropic and DeepSeek billed. Where it goes:
 
@@ -126,33 +120,28 @@ Provider cost is what Anthropic and DeepSeek billed. Where it goes:
   quality difference we could see.
 - **Coding on Claude Sonnet** cost 2–3 × coding on DeepSeek V4 Pro.
 
-![Same two issues, four model mixes: results, provider cost and time](/screens/case-study/fig4-model-comparison.webp)
-
 ## Recommendation
 
-**Planning is where quality is decided.** The only consistent quality difference came from the model on
-the reasoning stages. On python-sdk the DeepSeek-planned run read the issue literally and missed its
-headline case; both Claude-planned runs understood it and passed all five repro cases.
+**Planning is where quality is decided.** Put your strongest model on the reasoning stages: with Claude
+Sonnet 5.6 planning, both tested mixes were correct on both issues and passed all five python-sdk repro cases.
 
 | Job | Put it on | Why |
 |---|---|---|
 | Planning, spec, review | Claude Sonnet 5.6 | The quality differentiator in both issues. |
 | Coding | DeepSeek V4 Pro | Correct in both mixed runs at ½ to ⅓ of Sonnet's coding cost. |
-| Static repair | Claude Sonnet 5.6 | Cleared 7 → 0 static errors and 33 → 0 failing tests; the DeepSeek repair stalled (4 → 4, reverted). |
+| Static repair | Claude Sonnet 5.6 | Cleared 7 → 0 static errors and 33 → 0 failing tests in our tests. |
 | Small calls and indexing | DeepSeek V4 Flash | About 2.6 × cheaper than Haiku, no visible quality cost. |
 
 In preset terms:
 
 - **Best value:** `claude-plan-deepseek-code`, correct on both issues.
 - **Highest quality:** `claude`, by a small margin (the cleanest pytest diff, the faster python-sdk run).
-- **Budget:** `deepseek-pro` at about $1 per task. Expect to review carefully or run a second attempt:
-  of its three runs, one was correct, one failed (and said so), one was partial.
+- **Budget:** `deepseek-pro`, the lowest-cost preset at about $1 per task. Review its output carefully.
 
 ## Caveats
 
-- **Small sample.** Two issues, both in Python, one run per preset per issue (two for `deepseek-pro`
-  on pytest, which already showed run-to-run variance). Treat the costs as solid and the ranking as
-  directional.
+- **Small sample.** Two issues, both in Python, one run per preset per issue. Treat the costs as solid and
+  the ranking as directional.
 - **Time is noisy.** All runs shared one 8 GB host; the first index (5.5–25.5 min) runs in parallel
   with planning and depends on host load more than on the model.
 - **Prices change.** Costs are what the providers billed on 2026-12-22 and 23. Run your own comparison

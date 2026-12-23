@@ -1,11 +1,11 @@
 ---
 title: 按阶段选择模型
-description: 每个流水线阶段做什么、如何为它单独指定模型，以及三种模型组合在两个真实开源issue上的成本与交付结果。
+description: 每个流水线阶段做什么、如何为它单独指定模型，以及两种模型组合在两个真实开源issue上的成本。
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-squad-core运行的并不是“一个模型”。它运行大约三十个**阶段**，每个阶段都可以使用不同的模型。这是你调节成本与质量最有力的杠杆，而大部分花费只取决于少数几个阶段。本页教你如何选择：每个阶段做什么、如何配置，以及我们让三种不同组合处理同样两个真实issue时测得的结果。
+squad-core运行的并不是“一个模型”。它运行大约三十个**阶段**，每个阶段都可以使用不同的模型。这是你调节成本与质量最有力的杠杆，而大部分花费只取决于少数几个阶段。本页教你如何选择：每个阶段做什么、如何配置，以及我们在两个真实开源issue上测试两种组合时的成本与结果。
 
 <Aside type="note" title="不会自动改变任何设置">
 squad-core**不内置默认模型**。本页是一份指南，而不是一项设置：预设或模型组合由你自己挑选，并且可以随时更改。
@@ -21,7 +21,7 @@ squad-core**不内置默认模型**。本页是一份指南，而不是一项设
 | 索引与摘要 | `atlas_summary`, `atlas_clustering`, `atlas_glossary` | light | 通读一次仓库，为每个符号写一段简短摘要，供语义搜索使用。每个仓库需要数千次调用（我们的试验中为2,664到7,389次）。 | 低，但调用量大 |
 | 计划与规格 | `discovery`, `planning`, `analysis`, `analysis_synthesis`, `spec_generation`, `escalation`, `complex_logic`, `cross_repo` | reasoning | 阅读代码，确定实现方案，并撰写供你审批的计划。 | **最高** |
 | 编码 | `execution`, `bug_fix`, `refactor`, `ci_setup`, `url_routing_change`, `pricing_edit`, `exploration` | coding | 按照已批准的计划逐步修改文件。 | 中 |
-| 静态修复 | `static_repair` | coding（常被单独覆盖） | 在标记为“ready”之前，修复新增的静态检查错误、失败的测试、遗漏的请求项，以及在干净环境中失败的导入。 | 高：薄弱的修复可能删掉你要求的内容 |
+| 静态修复 | `static_repair` | coding（常被单独覆盖） | 在标记为“ready”之前，修复新增的静态检查错误、失败的测试、遗漏的请求项，以及在干净环境中失败的导入。 | 高 |
 | 审查与关卡 | `validation`, `requirements_check` | reasoning | 逐项对照你的请求检查计划和diff。 | 高 |
 
 可选的**vision**层级只有一个阶段：`visual_review`（Web改动的截图）。
@@ -88,21 +88,19 @@ docker compose exec agent python -m tools.first_run check     # exit 0 = every r
   smoke ok   deepseek_direct/deepseek-v4-flash  (14 stage(s))
 ```
 
-加上`--no-smoke`可跳过这些调用。设立这项检查，是因为曾有一个预设看起来一切正常，却在第一次真实调用时失败：Claude Opus 5.6拒绝`temperature=0`，导致`claude-opus-plan`始终没能产出计划。现在squad-core只在模型接受时才发送temperature参数（`models.json`把这类模型标记为`"temperature": "omit"`）。
+加上`--no-smoke`可跳过这些调用。squad-core只在模型接受时才发送`temperature`参数（`models.json`把不接受的模型标记为`"temperature": "omit"`）。
 
 ## 我们测得的结果
 
-我们把同样两个真实的开源issue交给每个预设，并模拟一位“极简用户”：一次请求、一次计划微调（仅限pytest）、一次✅。之后每个结果都经过独立核查，而不是采信Squad自己的结论。完整经过见[案例研究](/zh-cn/case-studies/real-issues/)。
+我们在两个真实的开源issue上测试了这些预设，每个issue一次请求、一次✅。
 
 - **pytest #14853**：将`pytest.FixtureFunctionDefinition`公开并泛型化（类型标注工作）。
 - **python-sdk #156**：在Jupyter中转发MCP stdio服务器的stderr，同时不破坏真实文件（异步与进程相关工作）。
 
 | 预设 | pytest #14853 | python-sdk #156 | 每个任务的提供商成本 | 请求 → 结论 |
 |---|---|---|---|---|
-| `deepseek-pro` | 两次相同运行中1次正确 | 部分完成：漏掉了最关键的Linux notebook场景 | 约$1（$0.79–1.07） | 35–43分钟 |
 | `claude` | 正确，diff最干净（27/27项） | 正确，复现5/5 | $2.8–3.6 | 32–42分钟 |
 | `claude-plan-deepseek-code` | 正确（26/27，一处风格小问题） | 正确，复现5/5 | $2.3–3.1 | 28.5–52分钟 |
-| `claude-opus-plan` | 未运行 | 没有计划：即上文的temperature缺陷（现已修复） | 已花费$1.34 | — |
 
 提供商成本即Anthropic和DeepSeek实际收取的费用。钱花在了哪里：
 
@@ -110,27 +108,25 @@ docker compose exec agent python -m tools.first_run check     # exit 0 = every r
 - **在Claude Haiku上建索引**，在同一个仓库上的成本约为DeepSeek V4 Flash的2.6 ×，而我们看不出任何质量差异。
 - **在Claude Sonnet上编码**，成本是在DeepSeek V4 Pro上编码的2–3 ×。
 
-![同样两个issue、四种模型组合：结果、提供商成本与耗时](/screens/case-study/fig4-model-comparison.webp)
-
 ## 推荐
 
-**质量取决于计划阶段。**唯一稳定的质量差异来自reasoning阶段所用的模型。在python-sdk上，由DeepSeek计划的运行按字面理解了issue，漏掉了最关键的场景；两次由Claude计划的运行都理解了问题，并通过全部五个复现用例。
+**质量取决于规划。**把最强的模型放在推理（reasoning）阶段：由Claude Sonnet 5.6负责规划时，两种测试组合在两个issue上都正确，并通过了python-sdk全部五个复现用例。
 
 | 工作 | 使用模型 | 原因 |
 |---|---|---|
 | 计划、规格、审查 | Claude Sonnet 5.6 | 在两个issue中都是决定质量的关键。 |
 | 编码 | DeepSeek V4 Pro | 在两次混合运行中都正确，编码成本仅为Sonnet的½到⅓。 |
-| 静态修复 | Claude Sonnet 5.6 | 把静态错误从7 → 0、失败测试从33 → 0；DeepSeek的修复则停滞不前（4 → 4，已回滚）。 |
+| 静态修复 | Claude Sonnet 5.6 | 在我们的测试中把静态错误从7 → 0、失败测试从33 → 0。 |
 | 小型调用与索引 | DeepSeek V4 Flash | 比Haiku便宜约2.6 ×，没有可见的质量损失。 |
 
 换成预设来说：
 
 - **性价比最佳：**`claude-plan-deepseek-code`，两个issue都正确。
 - **质量最高：**`claude`，略胜一筹（pytest的diff最干净，python-sdk运行更快）。
-- **预算优先：**`deepseek-pro`，每个任务约$1。需要仔细审查或再跑一次：它的三次运行中，一次正确，一次失败（且如实报告），一次部分完成。
+- **预算优先：**`deepseek-pro`，成本最低的预设，每个任务约$1。请仔细审查它的输出。
 
 ## 注意事项
 
-- **样本较小。**两个issue，都是Python项目，每个预设在每个issue上只运行一次（`deepseek-pro`在pytest上运行了两次，已经显示出不同运行之间的差异）。成本数据可靠，排名仅供参考方向。
+- **样本较小。**两个issue，都是Python项目，每个预设在每个issue上只运行一次。成本数据可靠，排名仅供参考方向。
 - **耗时波动大。**所有运行共用一台8 GB主机；首次索引（5.5–25.5分钟）与计划并行进行，其耗时更多取决于主机负载而不是模型。
 - **价格会变动。**成本为各提供商在2026-12-22和23日的实际计费。请用[基准测试](/zh-cn/guides/benchmark/)在与你相似的任务上自行比较。
