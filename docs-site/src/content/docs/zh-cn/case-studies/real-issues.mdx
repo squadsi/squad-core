@@ -1,0 +1,41 @@
+---
+title: "我们把两个真实的开源issue交给了squad-core"
+description: "两个都解决了，每个花费不到4美元。"
+---
+
+squad-core是我们打造的开源（FSL-1.1-ALv2）、可自托管的AI软件团队。你用平实的语言描述一项改动，批准计划，它就会提交一个pull request——使用你选择的模型和你自己的密钥。
+
+为了展示这在实践中意味着什么，我们让它处理知名Python项目中两个真实的、尚未关闭的issue，并用这些项目自己的工具核查了每一个结果。两个都解决了，每个花费不到4美元。
+
+## 1. modelcontextprotocol/python-sdk #156 — stderr日志在Jupyter中失效
+
+自2025年1月起一直未关闭，社区提交的约14个pull request均未合并便被关闭。
+
+| 模型 | 结果 | 耗时 | 成本 |
+|---|---|---|---|
+| Claude Sonnet 5.6（轻量步骤用Haiku 5.5） | ✅ 已解决 | 42分钟 | $3.63 |
+| Sonnet 5.6规划 + DeepSeek v4-pro编码 | ✅ 已解决 | 52分钟 | $3.14 |
+
+验证方式：Jupyter复现脚本在main上失败，在补丁上5/5个场景全部通过；pyright（strict）：0个新错误；完整测试套件：8,534个测试通过，覆盖率100%，无卡死；干净环境中的安装与导入：OK。
+
+## 2. pytest-dev/pytest #14853 — 将FixtureFunctionDefinition作为公开API暴露
+
+| 模型 | 结果 | 耗时 | 成本 |
+|---|---|---|---|
+| Claude Sonnet 5.6（轻量步骤用Haiku 5.5） | ✅ 已解决 | 32分钟 | $2.82 |
+| Sonnet 5.6规划 + DeepSeek v4-pro编码 | ✅ 已解决 | 28.5分钟 | $2.32 |
+
+验证方式：所要求的27项全部到位（公开导出、泛型类型、重载、类型测试、文档、更新日志）；对整个仓库运行mypy：0个新错误；测试套件：无新增失败；干净环境中的安装与导入：OK。
+
+## 这意味着什么
+
+- **真实的issue，而不是演示。**两个持续维护的项目，用它们自己的linter、类型检查器和测试进行核查。
+- **不到一小时，不到4美元。**从一条平实语言的请求，到一个可供审查的pull request。
+- **你的模型，你的服务器。**全部在Claude上运行，或者让Claude规划、由更便宜的模型写代码——这种组合解决两个issue的成本低约15–20%。
+
+两个修复都已公开，任何人都可以查看并重新运行：
+
+- [squadsi/python-sdk, 分支 squad-core/issue-156](https://github.com/squadsi/python-sdk/tree/squad-core/issue-156)
+- [squadsi/pytest, 分支 squad-core/issue-14853](https://github.com/squadsi/pytest/tree/squad-core/issue-14853)
+
+试用squad-core：[github.com/squadsi/squad-core](https://github.com/squadsi/squad-core)。要挑选你自己的组合，请参阅[按阶段选择模型](/zh-cn/models/choosing-per-stage/)。

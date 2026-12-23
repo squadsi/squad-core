@@ -167,6 +167,11 @@ export default defineConfig({
 					],
 				},
 				{
+					label: 'Case studies',
+					translations: { tr: 'Vaka çalışmaları', ar: 'دراسات حالة', 'zh-CN': '案例研究', ko: '사례 연구', ja: 'ケーススタディ' },
+					items: [{ slug: 'case-studies/real-issues' }],
+				},
+				{
 					label: 'Reference',
 					translations: { tr: 'Başvuru', ar: 'المرجع', 'zh-CN': '参考', ko: '레퍼런스', ja: 'リファレンス' },
 					items: [{ slug: 'reference/configuration' }, { slug: 'reference/cli' }],

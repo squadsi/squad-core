@@ -1,0 +1,41 @@
+---
+title: "squad-core에 실제 오픈소스 이슈 두 건을 맡겼습니다"
+description: "두 건 모두, 각각 4달러 미만으로 해결했습니다."
+---
+
+squad-core는 저희가 만든 오픈소스(FSL-1.1-ALv2) 셀프 호스팅 AI 소프트웨어 팀입니다. 변경 사항을 평이한 말로 설명하고 계획을 승인하면, 선택한 모델과 여러분의 키로 pull request를 엽니다.
+
+이것이 실제로 무엇을 의미하는지 보여 드리기 위해, 잘 알려진 Python 프로젝트의 실제 미해결 이슈 두 건을 맡기고 모든 결과를 각 프로젝트의 자체 도구로 확인했습니다. 두 건 모두, 각각 4달러 미만으로 해결했습니다.
+
+## 1. modelcontextprotocol/python-sdk #156 — Jupyter에서 stderr 로깅이 깨짐
+
+2025년 1월부터 열려 있었고, 커뮤니티의 pull request 약 14건이 병합되지 않은 채 닫혔습니다.
+
+| 모델 | 결과 | 시간 | 비용 |
+|---|---|---|---|
+| Claude Sonnet 5.6(가벼운 단계는 Haiku 5.5) | ✅ 해결 | 42분 | $3.63 |
+| Sonnet 5.6 계획 + DeepSeek v4-pro 코딩 | ✅ 해결 | 52분 | $3.14 |
+
+검증 방법: Jupyter 재현 스크립트가 main에서는 실패하고 패치에서는 5/5 시나리오를 통과; pyright(strict): 새 오류 0건; 전체 테스트 스위트: 8,534개 통과, 커버리지 100%, 멈춤 없음; 깨끗한 환경에서의 설치와 import: OK.
+
+## 2. pytest-dev/pytest #14853 — FixtureFunctionDefinition을 공개 API로 노출
+
+| 모델 | 결과 | 시간 | 비용 |
+|---|---|---|---|
+| Claude Sonnet 5.6(가벼운 단계는 Haiku 5.5) | ✅ 해결 | 32분 | $2.82 |
+| Sonnet 5.6 계획 + DeepSeek v4-pro 코딩 | ✅ 해결 | 28.5분 | $2.32 |
+
+검증 방법: 요청한 27개 항목 모두 반영(공개 export, 제네릭 타입, overload, 타입 테스트, 문서, 변경 로그); 저장소 전체 mypy: 새 오류 0건; 테스트 스위트: 새 실패 없음; 깨끗한 환경에서의 설치와 import: OK.
+
+## 이것이 의미하는 바
+
+- **데모가 아닌 실제 이슈.** 유지 관리 중인 두 프로젝트를 각자의 린터, 타입 검사기, 테스트로 확인했습니다.
+- **한 시간 이내, 4달러 미만.** 평이한 말로 쓴 요청에서 리뷰 준비가 된 pull request까지.
+- **여러분의 모델, 여러분의 서버.** 전부 Claude로 실행하거나, 계획은 Claude가 하고 코드는 더 저렴한 모델이 쓰게 하십시오. 이 조합은 두 이슈를 약 15–20% 저렴하게 해결했습니다.
+
+두 수정 사항 모두 누구나 살펴보고 다시 실행할 수 있도록 공개되어 있습니다.
+
+- [squadsi/python-sdk, 브랜치 squad-core/issue-156](https://github.com/squadsi/python-sdk/tree/squad-core/issue-156)
+- [squadsi/pytest, 브랜치 squad-core/issue-14853](https://github.com/squadsi/pytest/tree/squad-core/issue-14853)
+
+squad-core 사용해 보기: [github.com/squadsi/squad-core](https://github.com/squadsi/squad-core). 직접 조합을 고르려면 [단계별 모델 선택](/ko/models/choosing-per-stage/)을 참고하십시오.

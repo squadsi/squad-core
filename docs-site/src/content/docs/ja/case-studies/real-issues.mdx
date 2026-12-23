@@ -1,0 +1,41 @@
+---
+title: "squad-coreに実際のオープンソースissueを2件任せました"
+description: "どちらも、1件あたり4ドル未満で解決しました。"
+---
+
+squad-coreは、私たちが開発したオープンソース（FSL-1.1-ALv2）でセルフホスト型のAIソフトウェアチームです。変更内容を普段の言葉で伝え、計画を承認すると、選んだモデルとご自身のキーを使ってpull requestを作成します。
+
+これが実際に何を意味するのかを示すため、よく知られたPythonプロジェクトにある実際の未解決issueを2件任せ、すべての結果を各プロジェクト自身のツールで確認しました。どちらも、1件あたり4ドル未満で解決しました。
+
+## 1. modelcontextprotocol/python-sdk #156 — Jupyter内でstderrのログ出力が壊れる
+
+2025年1月から未解決のままで、コミュニティからの約14件のpull requestがマージされずにクローズされていました。
+
+| モデル | 結果 | 時間 | コスト |
+|---|---|---|---|
+| Claude Sonnet 5.6（軽いステップはHaiku 5.5） | ✅ 解決 | 42分 | $3.63 |
+| Sonnet 5.6が計画 + DeepSeek v4-proがコーディング | ✅ 解決 | 52分 | $3.14 |
+
+検証方法：Jupyterの再現スクリプトはmainでは失敗し、パッチでは5/5のシナリオすべてに合格。pyright（strict）：新規エラー0件。テストスイート全体：8,534件合格、カバレッジ100%、ハングなし。クリーン環境でのインストールとインポート：OK。
+
+## 2. pytest-dev/pytest #14853 — FixtureFunctionDefinitionを公開APIとして公開する
+
+| モデル | 結果 | 時間 | コスト |
+|---|---|---|---|
+| Claude Sonnet 5.6（軽いステップはHaiku 5.5） | ✅ 解決 | 32分 | $2.82 |
+| Sonnet 5.6が計画 + DeepSeek v4-proがコーディング | ✅ 解決 | 28.5分 | $2.32 |
+
+検証方法：依頼した27項目すべてが揃っている（公開エクスポート、ジェネリック型、オーバーロード、型テスト、ドキュメント、変更履歴）。リポジトリ全体へのmypy：新規エラー0件。テストスイート：新たな失敗なし。クリーン環境でのインストールとインポート：OK。
+
+## これが意味すること
+
+- **デモではなく実際のissue。** メンテナンスが続く2つのプロジェクトを、それぞれのリンター、型チェッカー、テストで確認しました。
+- **1時間未満、4ドル未満。** 普段の言葉で書いたリクエストから、レビュー可能なpull requestまで。
+- **あなたのモデル、あなたのサーバー。** すべてをClaudeで動かすことも、計画はClaudeに任せてコードはより安価なモデルに書かせることもできます。この組み合わせは、2件とも約15–20%安く解決しました。
+
+どちらの修正も公開されており、誰でも確認して再実行できます。
+
+- [squadsi/python-sdk, ブランチ squad-core/issue-156](https://github.com/squadsi/python-sdk/tree/squad-core/issue-156)
+- [squadsi/pytest, ブランチ squad-core/issue-14853](https://github.com/squadsi/pytest/tree/squad-core/issue-14853)
+
+squad-coreを試す：[github.com/squadsi/squad-core](https://github.com/squadsi/squad-core)。ご自身の構成を選ぶには、[ステージごとのモデル選択](/ja/models/choosing-per-stage/)をご覧ください。

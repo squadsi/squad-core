@@ -1,0 +1,41 @@
+---
+title: "squad-core'a iki gerçek açık kaynak sorunu verdik"
+description: "İkisini de, her biri 4 doların altında çözdü."
+---
+
+squad-core, geliştirdiğimiz açık kaynaklı (FSL-1.1-ALv2), kendi sunucunuzda çalışan yapay zekâ yazılım ekibidir. Bir değişikliği sade bir dille anlatırsınız, planı onaylarsınız ve o bir pull request açar — seçtiğiniz modelle, kendi anahtarınızla.
+
+Bunun pratikte ne anlama geldiğini göstermek için onu tanınmış Python projelerindeki iki gerçek, açık soruna yönelttik ve her sonucu projelerin kendi araçlarıyla kontrol ettik. İkisini de, her biri 4 doların altında çözdü.
+
+## 1. modelcontextprotocol/python-sdk #156 — stderr günlüğü Jupyter'de bozuluyor
+
+Ocak 2025'ten beri açık; topluluğun yaklaşık 14 pull request'i birleştirilmeden kapatıldı.
+
+| Modeller | Sonuç | Süre | Maliyet |
+|---|---|---|---|
+| Claude Sonnet 5.6 (hafif adımlar için Haiku 5.5) | ✅ Çözüldü | 42 dk | $3.63 |
+| Sonnet 5.6 planlar + DeepSeek v4-pro kodlar | ✅ Çözüldü | 52 dk | $3.14 |
+
+Nasıl doğrulandı: bir Jupyter yeniden üretim betiği main üzerinde başarısız oluyor, yamada 5/5 senaryoyu geçiyor; pyright (strict): 0 yeni hata; tüm test paketi: %100 kapsamla 8,534 test geçti, takılma yok; temiz ortamda kurulum ve import: OK.
+
+## 2. pytest-dev/pytest #14853 — FixtureFunctionDefinition'ı herkese açık API yapmak
+
+| Modeller | Sonuç | Süre | Maliyet |
+|---|---|---|---|
+| Claude Sonnet 5.6 (hafif adımlar için Haiku 5.5) | ✅ Çözüldü | 32 dk | $2.82 |
+| Sonnet 5.6 planlar + DeepSeek v4-pro kodlar | ✅ Çözüldü | 28.5 dk | $2.32 |
+
+Nasıl doğrulandı: istenen 27 öğenin tamamı mevcut (herkese açık dışa aktarım, generic tipleme, overload'lar, tipleme testleri, dokümantasyon, değişiklik günlüğü); tüm depo üzerinde mypy: 0 yeni hata; test paketi: yeni başarısızlık yok; temiz ortamda kurulum ve import: OK.
+
+## Bunun anlamı
+
+- **Demo değil, gerçek sorunlar.** Bakımı süren iki proje, kendi linter'ları, tip denetleyicileri ve testleriyle kontrol edildi.
+- **Bir saatten kısa, 4 dolardan az.** Sade dille yazılmış bir istekten incelemeye hazır bir pull request'e.
+- **Sizin modelleriniz, sizin sunucularınız.** Her şeyi Claude ile çalıştırın ya da planı Claude'a, kodu daha ucuz bir modele bırakın — bu karışım iki sorunu da yaklaşık %15–20 daha ucuza çözdü.
+
+İki düzeltme de herkesin inceleyip yeniden çalıştırabilmesi için herkese açık:
+
+- [squadsi/python-sdk, dal squad-core/issue-156](https://github.com/squadsi/python-sdk/tree/squad-core/issue-156)
+- [squadsi/pytest, dal squad-core/issue-14853](https://github.com/squadsi/pytest/tree/squad-core/issue-14853)
+
+squad-core'u deneyin: [github.com/squadsi/squad-core](https://github.com/squadsi/squad-core). Kendi karışımınızı seçmek için [Aşama başına model seçimi](/tr/models/choosing-per-stage/) sayfasına bakın.

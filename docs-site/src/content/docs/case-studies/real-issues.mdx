@@ -1,0 +1,41 @@
+---
+title: "We gave squad-core two real open-source issues"
+description: "It solved both, for under $4 each."
+---
+
+squad-core is the open-source (FSL-1.1-ALv2), self-hosted AI software team we built. You describe a change in plain language, approve the plan, and it opens a pull request — using whichever model you choose, with your own key.
+
+To show what that means in practice, we pointed it at two real, open issues in well-known Python projects and checked every result with the projects' own tooling. It solved both, for under $4 each.
+
+## 1. modelcontextprotocol/python-sdk #156 — stderr logging breaks in Jupyter
+
+Open since January 2025, with around 14 community pull requests closed without merging.
+
+| Models | Result | Time | Cost |
+|---|---|---|---|
+| Claude Sonnet 5.6 (Haiku 5.5 for light steps) | ✅ Solved | 42 min | $3.63 |
+| Sonnet 5.6 plans + DeepSeek v4-pro codes | ✅ Solved | 52 min | $3.14 |
+
+How it was verified: a Jupyter reproduction script fails on main and passes 5/5 scenarios on the patch; pyright (strict): 0 new errors; the full test suite: 8,534 passed at 100% coverage, no hangs; clean-environment install and import: OK.
+
+## 2. pytest-dev/pytest #14853 — expose FixtureFunctionDefinition as public API
+
+| Models | Result | Time | Cost |
+|---|---|---|---|
+| Claude Sonnet 5.6 (Haiku 5.5 for light steps) | ✅ Solved | 32 min | $2.82 |
+| Sonnet 5.6 plans + DeepSeek v4-pro codes | ✅ Solved | 28.5 min | $2.32 |
+
+How it was verified: all 27 requested items present (public export, generic typing, overloads, typing tests, docs, changelog); mypy over the whole repo: 0 new errors; the test suite: no new failures; clean-environment install and import: OK.
+
+## What this means
+
+- **Real issues, not demos.** Two maintained projects, checked with their own linters, type checkers and tests.
+- **Under an hour, under $4.** From a plain-language request to a review-ready pull request.
+- **Your models, your servers.** Run it all on Claude, or let Claude plan and a cheaper model write the code — the mix solved both issues for about 15–20% less.
+
+Both fixes are public for anyone to inspect and rerun:
+
+- [squadsi/python-sdk, branch squad-core/issue-156](https://github.com/squadsi/python-sdk/tree/squad-core/issue-156)
+- [squadsi/pytest, branch squad-core/issue-14853](https://github.com/squadsi/pytest/tree/squad-core/issue-14853)
+
+Try squad-core: [github.com/squadsi/squad-core](https://github.com/squadsi/squad-core). To pick your own mix, see [Choosing models per stage](/models/choosing-per-stage/).
