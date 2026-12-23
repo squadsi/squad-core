@@ -1265,7 +1265,7 @@ Total: 1258 packages (1055 JS, 203 Python).
 | python | pytest-xdist | 3.8.0 | MIT | builder |
 | python | python-dateutil | 2.9.0.post0 | Dual License | agent, agent-test |
 | python | python-discovery | 1.9.15 | MIT | builder |
-| python | python-dotenv | 1.0.1 | BSD-3-Clause | agent, agent-test |
+| python | python-dotenv | 1.2.2 | BSD-3-Clause | agent, agent-test |
 | python | python-dotenv | 1.2.4 | BSD-3-Clause | browser, builder |
 | python | python-multipart | 0.0.32 | Apache-2.0 | agent, agent-test |
 | python | pyyaml | 6.0.3 | MIT | agent, agent-test, browser, builder |
