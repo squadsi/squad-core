@@ -152,6 +152,74 @@ def apply_preset(name: str) -> dict:
             "missing_keys": [k for k in keys if not os.getenv(k)]}
 
 
+SMOKE_PROMPT = "Reply with the single word OK."
+
+
+def _mask(text: str) -> str:
+    try:
+        from security.secret_redactor import redact_text
+
+        text = redact_text(text)
+    except Exception as e:  # noqa: BLE001 - fall back to the plain patterns below
+        _log.info("model_setup.redactor_unavailable", error=type(e).__name__)
+    import re
+
+    text = re.sub(r"(?i)\b(sk-[A-Za-z0-9_-]{8,}|Bearer\s+[A-Za-z0-9._-]{8,})", "***", text)
+    return text[:400]
+
+
+def smoke_check(name: str, call=None) -> list[dict]:
+    """One tiny live call per distinct model of a preset, sent the way the pipeline sends it
+    (provider adapter kwargs, temperature 0 through the per-model parameter policy).
+
+    ``preset apply`` used to print «ok» for every stage after only RESOLVING the model; a model
+    that rejects a parameter (Claude Opus 5.6 and temperature=0) then failed at the first real
+    stage call («Something went wrong preparing the plan»). Returns one row per model:
+    {ref, stages, ok, error}. call(kwargs) is injectable for tests (default litellm.completion).
+    """
+    import model_params
+
+    by_model: dict[tuple[str, str], list[str]] = {}
+    for stage, pid, model in preset_rows(name):
+        by_model.setdefault((pid, model), []).append(stage)
+    out: list[dict] = []
+    for (pid, model), stages in by_model.items():
+        row = {"ref": f"{pid}/{model}", "stages": stages, "ok": False, "error": ""}
+        try:
+            from v2.provider_adapter import adapter_for_provider_id
+
+            prow, adapter = adapter_for_provider_id(pid)
+            if not prow or not adapter:
+                row["error"] = f"provider {pid} is not configured or disabled"
+                out.append(row)
+                continue
+            kwargs = {
+                "model": f"{adapter.litellm_prefix or 'openai'}/{model}",
+                "messages": [{"role": "user", "content": SMOKE_PROMPT}],
+                "max_tokens": 16,
+                "temperature": adapter.safe_temperature(model, 0.0),
+                "timeout": 30,
+            }
+            kwargs.update(adapter.build_kwargs(prow, model, kwargs))
+            model_params.apply(kwargs)
+            if call is None:
+                import litellm
+
+                from cost import context as cost_ctx
+
+                # setup probe: platform spend, not a customer's (like the provider Test button)
+                with cost_ctx.platform_scope("setup", source="tools.first_run preset apply"),                         cost_ctx.scope(stage="preset_smoke"):
+                    litellm.completion(**kwargs)
+            else:
+                call(kwargs)
+            row["ok"] = True
+        except Exception as e:  # noqa: BLE001 - reported per model, the operator decides
+            row["error"] = _mask(f"{type(e).__name__}: {e}")
+            _log.warning("model_setup.smoke_failed", model=row["ref"], error=type(e).__name__)
+        out.append(row)
+    return out
+
+
 def _invalidate() -> None:
     try:
         from v2 import stage_models

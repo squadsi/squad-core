@@ -16,6 +16,8 @@
         claude-opus-plan. apply points every stage at the preset's
         models; it exits 1 (setup NOT finished) while any stage is unusable
         (provider key missing, provider disabled) and lists those stages.
+        It then makes ONE tiny live call per preset model (sent like the stages
+        send it) and exits 1 when a model rejects it; --no-smoke skips that.
 
     python -m tools.first_run operator --email you@example.com [--name NAME]
         Creates the first operator (role owner, conversation web:<id>) - same
@@ -103,7 +105,7 @@ def _print_coverage(cov: dict) -> None:
               "or set the missing API key(s) in .env", file=sys.stderr)
 
 
-def _preset(action: str, name: str) -> int:
+def _preset(action: str, name: str, smoke: bool = True) -> int:
     import model_setup as ms
 
     if action == "list":
@@ -121,7 +123,22 @@ def _preset(action: str, name: str) -> int:
         print(f"missing API key env: {', '.join(res['missing_keys'])}", file=sys.stderr)
     cov = ms.coverage()
     _print_coverage(cov)
-    return 0 if cov["complete"] else 1
+    if not smoke or not cov["complete"]:
+        return 0 if cov["complete"] else 1
+    # «ok» above only means the model RESOLVES; one tiny live call per model proves it answers
+    # the way the stages call it (a model that rejects temperature=0 used to pass here).
+    failed = 0
+    for r in ms.smoke_check(name):
+        if r["ok"]:
+            print(f"  smoke ok   {r['ref']}  ({len(r['stages'])} stage(s))")
+        else:
+            failed += 1
+            print(f"  smoke FAIL {r['ref']}  stages: {', '.join(r['stages'])}  - {r['error']}", file=sys.stderr)
+    if failed:
+        print(f"{failed} model(s) of preset {name} failed the smoke call - those stages will fail; "
+              "fix the provider / model (or skip the check with --no-smoke)", file=sys.stderr)
+        return 1
+    return 0
 
 
 def _app_installations() -> list[dict]:
@@ -204,6 +221,8 @@ def main(argv: list[str] | None = None) -> int:
     pr = sub.add_parser("preset")
     pr.add_argument("action", choices=["list", "show", "apply"])
     pr.add_argument("name", nargs="?", default="")
+    pr.add_argument("--no-smoke", action="store_true",
+                    help="apply: skip the one-call smoke check per preset model")
     o = sub.add_parser("operator")
     o.add_argument("--email", required=True)
     o.add_argument("--name", default="")
@@ -220,7 +239,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "preset":
         if args.action != "list" and not args.name:
             p.error("preset show/apply needs a NAME")
-        return _preset(args.action, args.name)
+        return _preset(args.action, args.name, smoke=not args.no_smoke)
     if args.cmd == "operator":
         import operators
 

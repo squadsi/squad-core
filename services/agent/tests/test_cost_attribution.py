@@ -381,6 +381,7 @@ KNOWN_COST_WRITERS = {
     "api/admin_llm_providers.py", "v2/epics/analyze.py", "v2/hunter/runner.py",
     "v2/research/emit.py", "v2/tool_schemas.py",
     "v2/agents/spec_recovery.py",   # 0-cent spec_gen outcome row; passes tenant_id (deploy 4, 2026-11-08)
+    "model_setup.py",   # preset smoke check: platform_scope("setup") around one probe call per model (2026-12-23)
 }
 _WRITER_RE = re.compile(
     r"from cost\.meter import[^\n]*\bcharge\b|meter\.charge\(|cost\.explicit_charge"
