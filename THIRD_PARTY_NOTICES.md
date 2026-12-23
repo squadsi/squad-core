@@ -24,7 +24,7 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 
 | Licence | Packages |
 |---|---|
-| MIT | 977 |
+| MIT | 978 |
 | Apache-2.0 | 74 |
 | ISC | 58 |
 | BSD-3-Clause | 34 |
@@ -74,7 +74,7 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 | Python-2.0 | 1 |
 | Python-2.0.1 | 1 |
 
-Total: 1299 packages (1096 JS, 203 Python).
+Total: 1300 packages (1097 JS, 203 Python).
 
 ## Packages
 
@@ -1005,9 +1005,9 @@ Total: 1299 packages (1096 JS, 203 Python).
 | js | react-dom | 19.2.4 | MIT | apps/admin, services/agent/admin/dashboard, services/agent/admin/panel |
 | js | react-is | 16.13.1 | MIT | apps/admin |
 | js | react-router | 7.13.1 | MIT | services/agent/admin/dashboard |
-| js | react-router | 7.13.2 | MIT | services/agent/admin/panel |
+| js | react-router | 7.18.8 | MIT | services/agent/admin/panel |
 | js | react-router-dom | 7.13.1 | MIT | services/agent/admin/dashboard |
-| js | react-router-dom | 7.13.2 | MIT | services/agent/admin/panel |
+| js | react-router-dom | 7.18.8 | MIT | services/agent/admin/panel |
 | js | readdirp | 5.1.1 | MIT | docs-site |
 | js | recma-build-jsx | 1.0.0 | MIT | docs-site |
 | js | recma-jsx | 1.0.1 | MIT | docs-site |
@@ -1059,7 +1059,8 @@ Total: 1299 packages (1096 JS, 203 Python).
 | js | semver | 7.7.4 | ISC | services/agent/admin/dashboard |
 | js | semver | 7.8.5 | ISC | apps/admin |
 | js | semver | 7.8.6 | ISC | docs-site |
-| js | set-cookie-parser | 2.7.2 | MIT | services/agent/admin/dashboard, services/agent/admin/panel |
+| js | set-cookie-parser | 2.7.2 | MIT | services/agent/admin/dashboard |
+| js | set-cookie-parser | 2.7.3 | MIT | services/agent/admin/panel |
 | js | set-function-length | 1.2.2 | MIT | apps/admin |
 | js | set-function-name | 2.0.2 | MIT | apps/admin |
 | js | set-proto | 1.0.0 | MIT | apps/admin |
