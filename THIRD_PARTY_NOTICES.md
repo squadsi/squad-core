@@ -25,7 +25,7 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 | Licence | Packages |
 |---|---|
 | MIT | 933 |
-| Apache-2.0 | 74 |
+| Apache-2.0 | 72 |
 | ISC | 59 |
 | BSD-3-Clause | 33 |
 | MPL-2.0 | 26 |
@@ -74,7 +74,7 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 | Python-2.0 | 1 |
 | Python-2.0.1 | 1 |
 
-Total: 1255 packages (1051 JS, 204 Python).
+Total: 1253 packages (1049 JS, 204 Python).
 
 ## Packages
 
@@ -186,11 +186,9 @@ Total: 1255 packages (1051 JS, 204 Python).
 | js | @fontsource-variable/noto-sans-sc | 5.3.2 | OFL-1.1 | docs-site |
 | js | @fontsource-variable/readex-pro | 5.3.1 | OFL-1.1 | docs-site |
 | js | @fontsource-variable/space-grotesk | 5.3.1 | OFL-1.1 | docs-site |
-| js | @humanfs/core | 0.19.1 | Apache-2.0 | services/agent/admin/dashboard |
-| js | @humanfs/core | 0.19.2 | Apache-2.0 | apps/admin |
-| js | @humanfs/node | 0.16.7 | Apache-2.0 | services/agent/admin/dashboard |
-| js | @humanfs/node | 0.16.8 | Apache-2.0 | apps/admin |
-| js | @humanfs/types | 0.15.0 | Apache-2.0 | apps/admin |
+| js | @humanfs/core | 0.19.2 | Apache-2.0 | apps/admin, services/agent/admin/dashboard |
+| js | @humanfs/node | 0.16.8 | Apache-2.0 | apps/admin, services/agent/admin/dashboard |
+| js | @humanfs/types | 0.15.0 | Apache-2.0 | apps/admin, services/agent/admin/dashboard |
 | js | @humanwhocodes/module-importer | 1.0.1 | Apache-2.0 | apps/admin, services/agent/admin/dashboard |
 | js | @humanwhocodes/retry | 0.4.3 | Apache-2.0 | apps/admin, services/agent/admin/dashboard |
 | js | @iconify/types | 2.0.0 | MIT | docs-site |
