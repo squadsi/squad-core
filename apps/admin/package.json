@@ -11,7 +11,7 @@
     "test:layout": "node e2e/ops-layout.mjs"
   },
   "dependencies": {
-    "next": "^15.5.28",
+    "next": "^15.5.29",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
