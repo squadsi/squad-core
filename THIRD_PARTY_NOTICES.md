@@ -487,13 +487,13 @@ Total: 1258 packages (1054 JS, 204 Python).
 | js | brace-expansion | 5.0.12 | MIT | apps/admin |
 | js | brace-expansion | 5.1.6 | MIT | services/agent/admin/dashboard |
 | js | braces | 3.0.3 | MIT | apps/admin |
-| js | browserslist | 4.28.1 | MIT | services/agent/admin/dashboard |
+| js | browserslist | 4.30.0 | MIT | services/agent/admin/dashboard |
 | js | call-bind | 1.0.8 | MIT | apps/admin |
 | js | call-bind-apply-helpers | 1.0.2 | MIT | apps/admin |
 | js | call-bound | 1.0.4 | MIT | apps/admin |
 | js | callsites | 3.1.0 | MIT | apps/admin, services/agent/admin/dashboard |
-| js | caniuse-lite | 1.0.30001780 | CC-BY-4.0 | services/agent/admin/dashboard |
 | js | caniuse-lite | 1.0.30001781 | CC-BY-4.0 | apps/admin |
+| js | caniuse-lite | 1.0.30001835 | CC-BY-4.0 | services/agent/admin/dashboard |
 | js | ccount | 2.0.1 | MIT | docs-site |
 | js | chalk | 4.1.2 | MIT | apps/admin, services/agent/admin/dashboard |
 | js | character-entities | 2.0.2 | MIT | docs-site |
@@ -596,7 +596,7 @@ Total: 1258 packages (1054 JS, 204 Python).
 | js | domutils | 3.2.2 | BSD-2-Clause | docs-site |
 | js | dset | 3.1.4 | MIT | docs-site |
 | js | dunder-proto | 1.0.1 | MIT | apps/admin |
-| js | electron-to-chromium | 1.5.321 | ISC | services/agent/admin/dashboard |
+| js | electron-to-chromium | 1.5.514 | ISC | services/agent/admin/dashboard |
 | js | elkjs | 0.12.2 | EPL-2.0 OR GPL-3.0-or-later | docs-site |
 | js | emoji-regex | 9.2.2 | MIT | apps/admin |
 | js | enhanced-resolve | 5.20.1 | MIT | services/agent/admin/dashboard, services/agent/admin/panel |
@@ -910,7 +910,7 @@ Total: 1258 packages (1054 JS, 204 Python).
 | js | node-exports-info | 1.6.0 | MIT | apps/admin |
 | js | node-fetch-native | 1.6.7 | MIT | docs-site |
 | js | node-mock-http | 1.0.5 | MIT | docs-site |
-| js | node-releases | 2.0.36 | MIT | services/agent/admin/dashboard |
+| js | node-releases | 2.0.70 | MIT | services/agent/admin/dashboard |
 | js | normalize-path | 3.0.0 | MIT | docs-site |
 | js | nth-check | 2.1.1 | BSD-2-Clause | docs-site |
 | js | object-assign | 4.1.1 | MIT | apps/admin |
@@ -1107,7 +1107,7 @@ Total: 1258 packages (1054 JS, 204 Python).
 | js | unist-util-visit-parents | 6.1.0 | MIT | docs-site |
 | js | unrs-resolver | 1.11.1 | MIT | apps/admin |
 | js | unstorage | 1.17.6 | MIT | docs-site |
-| js | update-browserslist-db | 1.2.3 | MIT | services/agent/admin/dashboard |
+| js | update-browserslist-db | 1.4.0 | MIT | services/agent/admin/dashboard |
 | js | uri-js | 4.4.1 | BSD-2-Clause | apps/admin, services/agent/admin/dashboard |
 | js | url-extras | 0.1.0 | MIT | docs-site |
 | js | util-deprecate | 1.0.2 | MIT | docs-site |
