@@ -1,0 +1,84 @@
+# Dependabot: one grouped weekly PR per ecosystem for minor/patch updates; major
+# updates arrive as their own PRs so they can be tested separately.
+#
+# Python note: the images install the hashed requirements*.lock files, not
+# requirements*.txt. Dependabot only edits requirements*.txt, so every pip PR must be
+# re-locked before merge: run scripts/deps/lock.sh (+ python3
+# scripts/deps/third_party_notices.py) on the PR branch and push. CI's
+# "Dependency locks up to date" check fails until that is done.
+#
+# npm note: THIRD_PARTY_NOTICES.md is generated from every package-lock.json too, so
+# npm PRs also need `python3 scripts/deps/third_party_notices.py` re-run and pushed.
+#
+# Pre-releases: Dependabot does not offer pre-releases for stable pins in normal
+# version updates, but a security update can still point at an rc (e.g. langgraph
+# 1.0.10rc1). Such versions are listed under `ignore`; take the stable release instead.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directories:
+      - /services/agent
+      - /services/builder
+      - /services/browser
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    labels: [dependencies, python]
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      pip-minor-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+      pip-security:
+        applies-to: security-updates
+        update-types: [minor, patch]
+    ignore:
+      # starlette must stay inside the range the pinned fastapi supports
+      # (fastapi 0.111.0 -> starlette <0.38). Upgrade both together, by hand.
+      - dependency-name: starlette
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Pre-releases seen from Dependabot: never take release candidates.
+      - dependency-name: langgraph
+        versions: ["1.0.10rc1"]
+
+  - package-ecosystem: npm
+    directories:
+      - /services/agent/admin/panel
+      - /services/agent/admin/dashboard
+      - /apps/admin
+      - /docs-site
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    labels: [dependencies, javascript]
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      npm-minor-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+      npm-security:
+        applies-to: security-updates
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 3
+    labels: [dependencies, github-actions]
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
