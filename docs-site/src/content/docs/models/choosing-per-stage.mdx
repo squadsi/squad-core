@@ -1,0 +1,159 @@
+---
+title: Choosing models per stage
+description: What each pipeline stage does, how to give it its own model, and what three model mixes cost and delivered on two real open-source issues.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+squad-core does not run "a model". It runs about thirty **stages**, and every stage can use a different
+model. That is the biggest lever you have on cost and quality, and most of the money is decided by a
+handful of stages. This page teaches you how to choose: what each stage does, how to configure it, and
+what we measured when we pointed three different mixes at the same two real issues.
+
+<Aside type="note" title="Nothing changes by itself">
+squad-core ships **no default model**. This page is a guide, not a setting: you pick a preset or a
+mix yourself, and you can change it any time.
+</Aside>
+
+## What each stage does
+
+Stages are grouped in **tiers** (see [Models & providers](/models/overview/)). For choosing models it
+helps to think in six jobs:
+
+| Job | Stages | Tier | What it does | Effect on quality |
+|---|---|---|---|---|
+| Routing and small calls | `classification`, `dialogue_classification`, `routing`, `metadata`, `simple_text`, `conversation_summary`, `compaction`, `preview_classify`, `retrieval_query`, `clarification`, `unknown` | light | Decides what a message is, writes short summaries and search queries, asks clarifying questions. | Low |
+| Indexing and summaries | `atlas_summary`, `atlas_clustering`, `atlas_glossary` | light | Reads the repository once and writes one short summary per symbol for semantic search. Thousands of calls per repository (2,664 to 7,389 in our trials). | Low, but high volume |
+| Planning and spec | `discovery`, `planning`, `analysis`, `analysis_synthesis`, `spec_generation`, `escalation`, `complex_logic`, `cross_repo` | reasoning | Reads the code, decides the approach and writes the plan you approve. | **Highest** |
+| Coding | `execution`, `bug_fix`, `refactor`, `ci_setup`, `url_routing_change`, `pricing_edit`, `exploration` | coding | Edits files step by step, following the approved plan. | Medium |
+| Static repair | `static_repair` | coding (often overridden) | Before «ready», repairs new static-check errors, failing tests, missing requested items and a broken clean-environment import. | High: a weak repair can delete what you asked for |
+| Review and gate | `validation`, `requirements_check` | reasoning | Checks the plan and the diff against your request, item by item. | High |
+
+The optional **vision** tier has one stage, `visual_review` (screenshots of web changes).
+
+## How to configure it
+
+### Start from a preset
+
+A [preset](/models/presets/) points every stage at a model in one command:
+
+```bash
+docker compose exec agent python -m tools.first_run preset list
+docker compose exec agent python -m tools.first_run preset show claude-plan-deepseek-code
+docker compose exec agent python -m tools.first_run preset apply claude-plan-deepseek-code
+```
+
+The presets this guide compares, and the keys they need in `.env`:
+
+| Preset | Planning, spec, review | Coding | Static repair | Small calls and indexing | Keys |
+|---|---|---|---|---|---|
+| `deepseek-pro` | DeepSeek V4 Pro | DeepSeek V4 Pro | DeepSeek V4 Pro | DeepSeek V4 Flash | `DEEPSEEK_API_KEY` |
+| `claude` | Claude Sonnet 5.6 | Claude Sonnet 5.6 | Claude Sonnet 5.6 | Claude Haiku 5.5 | `ANTHROPIC_API_KEY` |
+| `claude-plan-deepseek-code` | Claude Sonnet 5.6 | DeepSeek V4 Pro | Claude Sonnet 5.6 | DeepSeek V4 Flash | `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY` |
+
+### Change one stage
+
+`use-model` points the stages you list at one model and leaves every other stage alone:
+
+```bash
+docker compose exec agent python -m tools.first_run use-model --provider anthropic_api --model claude-sonnet-5-6 --stages planning,spec_generation,static_repair
+docker compose exec agent python -m tools.first_run check     # exit 0 = every required stage usable
+```
+
+It writes one row per stage (no fallback chain). You can do the same per stage in Admin UI → **Models**.
+
+### Save your mix as a preset
+
+A preset is data in `services/agent/model_presets/presets.json`: a model per tier, plus optional
+per-stage overrides that win over the tier. This is how `claude-plan-deepseek-code` keeps the static
+repair on Claude while DeepSeek codes:
+
+```json
+"claude-plan-deepseek-code": {
+  "description": "Mixed: Claude Sonnet 5.6 plans, writes the spec, reviews and repairs static checks; DeepSeek v4-pro codes; v4-flash for the small calls.",
+  "keys": ["ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY"],
+  "tiers": {
+    "reasoning": "anthropic_api/claude-sonnet-5-6",
+    "coding": "deepseek_direct/deepseek-v4-pro",
+    "light": "deepseek_direct/deepseek-v4-flash"
+  },
+  "stages": {
+    "static_repair": "anthropic_api/claude-sonnet-5-6"
+  }
+}
+```
+
+Each value is a `provider_id/model` listed in `models.json`. For a model squad-core does not list, add
+its capabilities to the file named by `SQ_MODELS_FILE`.
+
+### Check that every model answers
+
+`preset apply` ends with one tiny live call per model of the preset, sent the way the stages send it,
+and exits 1 if a model rejects it:
+
+```text
+  smoke ok   anthropic_api/claude-sonnet-5-6  (11 stage(s))
+  smoke ok   deepseek_direct/deepseek-v4-pro  (7 stage(s))
+  smoke ok   deepseek_direct/deepseek-v4-flash  (14 stage(s))
+```
+
+Add `--no-smoke` to skip the calls. This check exists because a preset once looked fine and then failed
+at its first real call: Claude Opus 5.6 rejects `temperature=0`, so `claude-opus-plan` never produced a
+plan. squad-core now sends a temperature only where the model accepts one (`models.json` marks such
+models `"temperature": "omit"`).
+
+## What we measured
+
+We gave the same two real open-source issues to each preset, as a minimal user would: one request, one
+plan tweak (pytest only), one ✅. Every result was then checked independently, not taken from Squad's
+own verdict. The full story is in the [case study](/case-studies/real-issues/).
+
+- **pytest #14853**: make `pytest.FixtureFunctionDefinition` public and generic (typing work).
+- **python-sdk #156**: forward an MCP stdio server's stderr inside Jupyter, without breaking real files
+  (async and process work).
+
+| Preset | pytest #14853 | python-sdk #156 | Provider cost per task | Request → verdict |
+|---|---|---|---|---|
+| `deepseek-pro` | correct in 1 of 2 identical runs | partial: missed the headline Linux notebook case | about $1 ($0.79–1.07) | 35–43 min |
+| `claude` | correct, cleanest diff (27/27 items) | correct, repro 5/5 | $2.8–3.6 | 32–42 min |
+| `claude-plan-deepseek-code` | correct (26/27, one style nit) | correct, repro 5/5 | $2.3–3.1 | 28.5–52 min |
+| `claude-opus-plan` | not run | no plan: the temperature bug above (now fixed) | $1.34 spent | — |
+
+Provider cost is what Anthropic and DeepSeek billed. Where it goes:
+
+- **Planning on Claude Sonnet** is 35–50 % of every Claude-planned run.
+- **Indexing on Claude Haiku** cost about 2.6 × DeepSeek V4 Flash on the same repository, with no
+  quality difference we could see.
+- **Coding on Claude Sonnet** cost 2–3 × coding on DeepSeek V4 Pro.
+
+![Same two issues, four model mixes: results, provider cost and time](/screens/case-study/fig4-model-comparison.webp)
+
+## Recommendation
+
+**Planning is where quality is decided.** The only consistent quality difference came from the model on
+the reasoning stages. On python-sdk the DeepSeek-planned run read the issue literally and missed its
+headline case; both Claude-planned runs understood it and passed all five repro cases.
+
+| Job | Put it on | Why |
+|---|---|---|
+| Planning, spec, review | Claude Sonnet 5.6 | The quality differentiator in both issues. |
+| Coding | DeepSeek V4 Pro | Correct in both mixed runs at ½ to ⅓ of Sonnet's coding cost. |
+| Static repair | Claude Sonnet 5.6 | Cleared 7 → 0 static errors and 33 → 0 failing tests; the DeepSeek repair stalled (4 → 4, reverted). |
+| Small calls and indexing | DeepSeek V4 Flash | About 2.6 × cheaper than Haiku, no visible quality cost. |
+
+In preset terms:
+
+- **Best value:** `claude-plan-deepseek-code`, correct on both issues.
+- **Highest quality:** `claude`, by a small margin (the cleanest pytest diff, the faster python-sdk run).
+- **Budget:** `deepseek-pro` at about $1 per task. Expect to review carefully or run a second attempt:
+  of its three runs, one was correct, one failed (and said so), one was partial.
+
+## Caveats
+
+- **Small sample.** Two issues, both in Python, one run per preset per issue (two for `deepseek-pro`
+  on pytest, which already showed run-to-run variance). Treat the costs as solid and the ranking as
+  directional.
+- **Time is noisy.** All runs shared one 8 GB host; the first index (5.5–25.5 min) runs in parallel
+  with planning and depends on host load more than on the model.
+- **Prices change.** Costs are what the providers billed on 2026-12-22 and 23. Run your own comparison
+  with the [benchmark](/guides/benchmark/) on tasks that look like yours.

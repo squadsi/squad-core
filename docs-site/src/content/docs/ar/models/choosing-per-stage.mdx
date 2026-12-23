@@ -1,0 +1,160 @@
+---
+title: اختيار النموذج لكل مرحلة
+description: ماذا تفعل كل مرحلة من مراحل خط المعالجة، وكيف تمنحها نموذجها الخاص، وكم كلّفت ثلاث تركيبات من النماذج وماذا أنجزت على مشكلتين حقيقيتين في مشاريع مفتوحة المصدر.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+لا يشغّل squad-core «نموذجًا» واحدًا، بل نحو ثلاثين **مرحلة**، ويمكن لكل مرحلة منها أن تستخدم نموذجًا مختلفًا.
+هذه أقوى أداة بين يديك للتحكم في الكلفة والجودة، والجزء الأكبر من المال تحسمه حفنة قليلة من المراحل.
+تعلّمك هذه الصفحة كيف تختار: ماذا تفعل كل مرحلة، وكيف تضبطها، وما الذي قسناه حين وجّهنا ثلاث تركيبات
+مختلفة إلى المشكلتين الحقيقيتين نفسيهما.
+
+<Aside type="note" title="لا شيء يتغيّر من تلقاء نفسه">
+لا يأتي squad-core مع **أي نموذج افتراضي**. هذه الصفحة دليل لا إعداد: أنت من يختار إعدادًا مسبقًا أو
+تركيبة بنفسه، ويمكنك تغييرها في أي وقت.
+</Aside>
+
+## ماذا تفعل كل مرحلة
+
+تُجمَع المراحل في **فئات** (راجع [النماذج والمزوّدون](/ar/models/overview/)). وعند اختيار النماذج يفيدك أن
+تفكّر في ست وظائف:
+
+| الوظيفة | المراحل | الفئة | ماذا تفعل | الأثر في الجودة |
+|---|---|---|---|---|
+| التوجيه والاستدعاءات الصغيرة | `classification`، `dialogue_classification`، `routing`، `metadata`، `simple_text`، `conversation_summary`، `compaction`، `preview_classify`، `retrieval_query`، `clarification`، `unknown` | light | تحدّد طبيعة الرسالة، وتكتب ملخصات قصيرة واستعلامات بحث، وتطرح أسئلة توضيحية. | منخفض |
+| الفهرسة والملخصات | `atlas_summary`، `atlas_clustering`، `atlas_glossary` | light | تقرأ المستودع مرة واحدة وتكتب ملخصًا قصيرًا لكل رمز برمجي من أجل البحث الدلالي. آلاف الاستدعاءات لكل مستودع (من 2,664 إلى 7,389 في تجاربنا). | منخفض، لكن بحجم كبير |
+| التخطيط والمواصفة | `discovery`، `planning`، `analysis`، `analysis_synthesis`، `spec_generation`، `escalation`، `complex_logic`، `cross_repo` | reasoning | تقرأ الكود، وتقرّر نهج الحل، وتكتب الخطة التي توافق عليها. | **الأعلى** |
+| كتابة الكود | `execution`، `bug_fix`، `refactor`، `ci_setup`، `url_routing_change`، `pricing_edit`، `exploration` | coding | تعدّل الملفات خطوة بخطوة وفق الخطة المعتمدة. | متوسط |
+| الإصلاح الساكن | `static_repair` | coding (وكثيرًا ما يُستبدل) | قبل إعلان «جاهز»، تصلح أخطاء الفحص الساكن الجديدة، والاختبارات الفاشلة، والعناصر المطلوبة الناقصة، وفشل الاستيراد في بيئة نظيفة. | مرتفع: الإصلاح الضعيف قد يحذف ما طلبته |
+| المراجعة والبوابة | `validation`، `requirements_check` | reasoning | تتحقق من الخطة ومن الفروقات (diff) مقابل طلبك، بندًا بندًا. | مرتفع |
+
+أما فئة **vision** الاختيارية فلها مرحلة واحدة هي `visual_review` (لقطات شاشة لتغييرات الويب).
+
+## كيف تضبطها
+
+### ابدأ من إعداد مسبق
+
+يوجّه [الإعداد المسبق](/ar/models/presets/) كل المراحل إلى نماذجها بأمر واحد:
+
+```bash
+docker compose exec agent python -m tools.first_run preset list
+docker compose exec agent python -m tools.first_run preset show claude-plan-deepseek-code
+docker compose exec agent python -m tools.first_run preset apply claude-plan-deepseek-code
+```
+
+الإعدادات المسبقة التي يقارن بينها هذا الدليل، والمفاتيح التي يحتاجها كلٌّ منها في `.env`:
+
+| الإعداد المسبق | التخطيط والمواصفة والمراجعة | كتابة الكود | الإصلاح الساكن | الاستدعاءات الصغيرة والفهرسة | المفاتيح |
+|---|---|---|---|---|---|
+| `deepseek-pro` | DeepSeek V4 Pro | DeepSeek V4 Pro | DeepSeek V4 Pro | DeepSeek V4 Flash | `DEEPSEEK_API_KEY` |
+| `claude` | Claude Sonnet 5.6 | Claude Sonnet 5.6 | Claude Sonnet 5.6 | Claude Haiku 5.5 | `ANTHROPIC_API_KEY` |
+| `claude-plan-deepseek-code` | Claude Sonnet 5.6 | DeepSeek V4 Pro | Claude Sonnet 5.6 | DeepSeek V4 Flash | `ANTHROPIC_API_KEY`، `DEEPSEEK_API_KEY` |
+
+### غيّر مرحلة واحدة
+
+يوجّه الأمر `use-model` المراحل التي تذكرها إلى نموذج واحد، ويترك سائر المراحل على حالها:
+
+```bash
+docker compose exec agent python -m tools.first_run use-model --provider anthropic_api --model claude-sonnet-5-6 --stages planning,spec_generation,static_repair
+docker compose exec agent python -m tools.first_run check     # exit 0 = every required stage usable
+```
+
+يكتب الأمر صفًّا واحدًا لكل مرحلة (من دون سلسلة بديلة). ويمكنك فعل الشيء نفسه لكل مرحلة من Admin UI ← **Models**.
+
+### احفظ تركيبتك إعدادًا مسبقًا
+
+الإعداد المسبق مجرد بيانات في `services/agent/model_presets/presets.json`: نموذج لكل فئة، مع تخصيصات
+اختيارية لمراحل بعينها تتقدّم على إعداد الفئة. وبهذه الطريقة يُبقي `claude-plan-deepseek-code` الإصلاح
+الساكن على Claude بينما يكتب DeepSeek الكود:
+
+```json
+"claude-plan-deepseek-code": {
+  "description": "Mixed: Claude Sonnet 5.6 plans, writes the spec, reviews and repairs static checks; DeepSeek v4-pro codes; v4-flash for the small calls.",
+  "keys": ["ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY"],
+  "tiers": {
+    "reasoning": "anthropic_api/claude-sonnet-5-6",
+    "coding": "deepseek_direct/deepseek-v4-pro",
+    "light": "deepseek_direct/deepseek-v4-flash"
+  },
+  "stages": {
+    "static_repair": "anthropic_api/claude-sonnet-5-6"
+  }
+}
+```
+
+كل قيمة هنا بصيغة `provider_id/model` مُدرَجة في `models.json`. وإن أردت نموذجًا لا يُدرجه squad-core، فأضف
+قدراته إلى الملف الذي يحدّده `SQ_MODELS_FILE`.
+
+### تحقّق من أن كل نموذج يستجيب
+
+ينتهي `preset apply` باستدعاء حيّ صغير جدًا لكل نموذج في الإعداد المسبق، يُرسَل بالطريقة نفسها التي ترسل
+بها المراحل طلباتها، ويخرج برمز 1 إذا رفضه أي نموذج:
+
+```text
+  smoke ok   anthropic_api/claude-sonnet-5-6  (11 stage(s))
+  smoke ok   deepseek_direct/deepseek-v4-pro  (7 stage(s))
+  smoke ok   deepseek_direct/deepseek-v4-flash  (14 stage(s))
+```
+
+أضف `--no-smoke` لتخطّي هذه الاستدعاءات. وُجد هذا الفحص لأن إعدادًا مسبقًا بدا سليمًا ذات مرة ثم فشل عند
+أول استدعاء حقيقي له: يرفض Claude Opus 5.6 القيمة `temperature=0`، فلم ينتج `claude-opus-plan` أي خطة
+قط. صار squad-core الآن لا يرسل قيمة temperature إلا حيث يقبلها النموذج (ويَسِم `models.json` النماذج
+التي لا تقبلها بـ `"temperature": "omit"`).
+
+## ما الذي قسناه
+
+أعطينا المشكلتين الحقيقيتين نفسيهما من مشاريع مفتوحة المصدر لكل إعداد مسبق، كما يفعل مستخدم مقتصد:
+طلب واحد، وتعديل واحد على الخطة (pytest فقط)، وموافقة واحدة ✅. ثم فُحصت كل نتيجة فحصًا مستقلًا، لا
+اعتمادًا على حكم Squad نفسه. القصة الكاملة في [دراسة الحالة](/ar/case-studies/real-issues/).
+
+- **pytest #14853**: جعل `pytest.FixtureFunctionDefinition` نوعًا علنيًا (public) ومعمّمًا (generic)،
+  وهو عمل على تلميحات الأنواع (typing).
+- **python-sdk #156**: تمرير مخرجات stderr لخادم MCP يعمل عبر stdio داخل Jupyter، من دون كسر التعامل مع
+  الملفات الحقيقية (عمل غير متزامن وإدارة عمليات).
+
+| الإعداد المسبق | pytest #14853 | python-sdk #156 | كلفة المزوّد لكل مهمة | من الطلب إلى الحكم |
+|---|---|---|---|---|
+| `deepseek-pro` | صحيح في تشغيل واحد من تشغيلين متطابقين | جزئي: فاتته الحالة الأساسية، أي دفتر Jupyter على Linux | نحو $1 ($0.79–1.07) | 35–43 دقيقة |
+| `claude` | صحيح، وأنظف فروقات (27/27 بندًا) | صحيح، إعادة الإنتاج 5/5 | $2.8–3.6 | 32–42 دقيقة |
+| `claude-plan-deepseek-code` | صحيح (26/27، مع ملاحظة أسلوبية واحدة) | صحيح، إعادة الإنتاج 5/5 | $2.3–3.1 | 28.5–52 دقيقة |
+| `claude-opus-plan` | لم يُشغَّل | لا خطة: خلل temperature المذكور أعلاه (أُصلح الآن) | أُنفق $1.34 | — |
+
+كلفة المزوّد هي ما فوترته Anthropic وDeepSeek فعلًا. وإليك أين يذهب المال:
+
+- **التخطيط على Claude Sonnet** يمثّل 35–50 % من كل تشغيل يخطّط فيه Claude.
+- **الفهرسة على Claude Haiku** كلّفت نحو 2.6 × كلفة DeepSeek V4 Flash على المستودع نفسه، من دون أي فرق
+  في الجودة استطعنا ملاحظته.
+- **كتابة الكود على Claude Sonnet** كلّفت 2–3 × كلفتها على DeepSeek V4 Pro.
+
+![المشكلتان نفسهما مع أربع تركيبات من النماذج: النتائج وكلفة المزوّد والوقت](/screens/case-study/fig4-model-comparison.webp)
+
+## التوصية
+
+**التخطيط هو حيث تُحسم الجودة.** الفرق الوحيد المتّسق في الجودة جاء من النموذج المستخدم في مراحل
+الاستدلال (reasoning). ففي python-sdk قرأ التشغيل الذي خطّط له DeepSeek المشكلة قراءة حرفية وفاتته حالتها
+الأساسية، بينما فهمها التشغيلان اللذان خطّط لهما Claude ونجحا في حالات إعادة الإنتاج الخمس كلها.
+
+| الوظيفة | ضعها على | السبب |
+|---|---|---|
+| التخطيط والمواصفة والمراجعة | Claude Sonnet 5.6 | العامل الفارق في الجودة في كلتا المشكلتين. |
+| كتابة الكود | DeepSeek V4 Pro | صحيح في كلا التشغيلين المختلطين بكلفة تتراوح بين ½ و⅓ من كلفة كتابة الكود على Sonnet. |
+| الإصلاح الساكن | Claude Sonnet 5.6 | خفّض أخطاء الفحص الساكن من 7 → 0 والاختبارات الفاشلة من 33 → 0؛ أما إصلاح DeepSeek فتعثّر (4 → 4، وأُلغي). |
+| الاستدعاءات الصغيرة والفهرسة | DeepSeek V4 Flash | أرخص من Haiku بنحو 2.6 ×، بلا ثمن ظاهر في الجودة. |
+
+وبلغة الإعدادات المسبقة:
+
+- **أفضل قيمة مقابل السعر:** `claude-plan-deepseek-code`، صحيح في كلتا المشكلتين.
+- **أعلى جودة:** `claude`، بفارق بسيط (أنظف فروقات في pytest، وأسرع تشغيل في python-sdk).
+- **الميزانية المحدودة:** `deepseek-pro` بنحو $1 لكل مهمة. توقّع أن تحتاج إلى مراجعة دقيقة أو محاولة ثانية:
+  من تشغيلاته الثلاثة، كان واحد صحيحًا، وفشل واحد (وأقرّ بفشله)، وجاء الثالث جزئيًا.
+
+## تحفّظات
+
+- **عيّنة صغيرة.** مشكلتان، كلتاهما بلغة Python، وتشغيل واحد لكل إعداد مسبق في كل مشكلة (وتشغيلان لـ
+  `deepseek-pro` على pytest، وقد أظهرا تفاوتًا بين تشغيل وآخر). تعامل مع أرقام الكلفة على أنها راسخة، ومع
+  الترتيب على أنه مؤشر على الاتجاه فحسب.
+- **الوقت متذبذب.** تشاركت كل التشغيلات مضيفًا واحدًا بذاكرة 8 GB؛ والفهرسة الأولى (5.5–25.5 دقيقة) تجري
+  بالتوازي مع التخطيط، وتتأثر بحمل المضيف أكثر مما تتأثر بالنموذج.
+- **الأسعار تتغيّر.** الكلفة هي ما فوترته المزوّدات يومي 2026-12-22 و23. أجرِ مقارنتك الخاصة باستخدام
+  [قياس الأداء](/ar/guides/benchmark/) على مهام تشبه مهامك.
