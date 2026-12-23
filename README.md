@@ -92,6 +92,7 @@ The source is in [`docs-site/`](docs-site/); build and serve it locally with
 | [Concepts](https://squadsi.github.io/squad-core/concepts/pipeline/) | pipeline, projects & contracts, approvals, verification, Atlas, channels, single tenant |
 | [Models](https://squadsi.github.io/squad-core/models/overview/) | providers, presets, capabilities, costs |
 | [Guides](https://squadsi.github.io/squad-core/guides/atlas/) | Atlas deep dive, Admin UI, builder & security, telemetry, self-hosting, benchmark |
+| [Results](https://squadsi.github.io/squad-core/results/real-issues/) | two real open-source issues, solved and verified |
 | [Reference](https://squadsi.github.io/squad-core/reference/configuration/) | configuration (generated: every env var), CLI |
 
 ## What you get

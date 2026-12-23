@@ -1,0 +1,45 @@
+---
+title: squad-core에 실제 오픈소스 이슈 두 개를 맡겨 봤습니다
+description: 잘 알려진 Python 프로젝트의 미해결 이슈 두 개를 squad-core가 각각 한 시간 안에, 4달러도 안 되는 비용으로 해결했고, 저는 각 프로젝트의 자체 도구로 결과를 확인했습니다.
+sidebar:
+  label: 실제 이슈 두 개
+---
+
+**둘 다 해결했습니다 — 각각 4달러도 안 되는 비용으로.**
+
+squad-core는 제가 만든 오픈소스(FSL-1.1-ALv2) 셀프 호스팅 AI 소프트웨어 팀입니다. 원하는 변경을 평범한 말로 설명하고 계획을 승인하면, 여러분이 고른 모델과 여러분의 키로 pull request를 엽니다.
+
+이것이 실제로 무엇을 뜻하는지 보여 주기 위해, 저는 잘 알려진 Python 프로젝트의 실제 미해결 이슈 두 개를 맡기고 모든 결과를 각 프로젝트의 자체 도구로 확인했습니다.
+
+## 1. modelcontextprotocol/python-sdk #156 — Jupyter에서 stderr 로깅이 깨짐
+
+2025년 1월부터 열려 있었고, 커뮤니티가 보낸 pull request 약 14개가 병합되지 않은 채 닫혔습니다.
+
+| 모델 | 결과 | 시간 | 비용 |
+|---|---|---|---|
+| Claude Sonnet 5.6 (가벼운 단계는 Haiku 5.5) | ✅ 해결 | 42분 | 3.63달러 |
+| Sonnet 5.6이 계획 + DeepSeek v4-pro가 코딩 | ✅ 해결 | 52분 | 3.14달러 |
+
+검증 방법: Jupyter를 재현하는 스크립트가 main에서는 실패하고 패치에서는 시나리오 5개를 모두 통과; pyright(strict): 새 오류 0개; 전체 테스트 스위트: 커버리지 100%로 8,534개 통과, 멈춤 없음; 깨끗한 환경에서 설치와 import: 정상.
+
+## 2. pytest-dev/pytest #14853 — FixtureFunctionDefinition을 공개 API로 노출
+
+| 모델 | 결과 | 시간 | 비용 |
+|---|---|---|---|
+| Claude Sonnet 5.6 (가벼운 단계는 Haiku 5.5) | ✅ 해결 | 32분 | 2.82달러 |
+| Sonnet 5.6이 계획 + DeepSeek v4-pro가 코딩 | ✅ 해결 | 28.5분 | 2.32달러 |
+
+검증 방법: 요청된 27개 항목이 모두 있음(공개 export, 제네릭 타입, 오버로드, 타입 테스트, 문서, 변경 로그); 저장소 전체에 mypy: 새 오류 0개; 테스트 스위트: 새 실패 없음; 깨끗한 환경에서 설치와 import: 정상.
+
+## 이것이 뜻하는 것
+
+- **데모가 아니라 실제 이슈.** 유지보수 중인 두 프로젝트를, 그 프로젝트의 린터, 타입 검사기, 테스트로 확인했습니다.
+- **한 시간 미만, 4달러 미만.** 평범한 말로 쓴 요청에서 리뷰할 준비가 된 pull request까지.
+- **여러분의 모델, 여러분의 서버.** 전부 Claude로 돌리거나, Claude가 계획하고 더 저렴한 모델이 코드를 쓰게 할 수 있습니다 — 이 조합은 두 이슈를 약 15–20% 적은 비용으로 해결했습니다.
+
+두 수정 모두 누구나 살펴보고 다시 실행할 수 있도록 공개되어 있습니다:
+
+- [https://github.com/squadsi/python-sdk/tree/squad-core/issue-156](https://github.com/squadsi/python-sdk/tree/squad-core/issue-156)
+- [https://github.com/squadsi/pytest/tree/squad-core/issue-14853](https://github.com/squadsi/pytest/tree/squad-core/issue-14853)
+
+squad-core 써 보기: [https://github.com/squadsi/squad-core](https://github.com/squadsi/squad-core) · [단계별 모델 선택](/ko/models/choosing-per-stage/)
