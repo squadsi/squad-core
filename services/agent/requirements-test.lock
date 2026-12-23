@@ -1565,9 +1565,9 @@ langchain-anthropic==1.3.4 \
     # via
     #   -c requirements.lock
     #   -r requirements.txt
-langchain-core==1.2.16 \
-    --hash=sha256:055a4bfe7d62f4ac45ed49fd759ee2e6bdd15abf998fbeea695fda5da2de6413 \
-    --hash=sha256:2768add9aa97232a7712580f678e0ba045ee1036c71fe471355be0434fcb6e30
+langchain-core==1.3.3 \
+    --hash=sha256:18aae8506f37da7f74398492279a7d6efcee4f8e23c4c41c7af080eeb7ef7bd1 \
+    --hash=sha256:fa510a5db8efdc0c6ff41c0939fb5c00a0183c11f6b84233e892e3227ff69182
     # via
     #   -c requirements.lock
     #   -r requirements.txt
@@ -1590,9 +1590,15 @@ langchain-openai==1.1.10 \
     # via
     #   -c requirements.lock
     #   -r requirements.txt
-langgraph==1.0.9 \
-    --hash=sha256:bce0d1f3e9a20434215a2a818395a58aedfc11c87bd6b52706c0db5c05ec44ec \
-    --hash=sha256:feac2729faba7d3c325bef76f240d7d7f66b02d2cbf4fdb1ed7d0cc83f963651
+langchain-protocol==0.0.22 \
+    --hash=sha256:61267bc9f478c9df35ccdafd9fdf556b2698435232d59def54b3809bb02585bb \
+    --hash=sha256:d264998a507b735320c15a7b366051cbf41e21f771bea1b03a911f2c58af02e7
+    # via
+    #   -c requirements.lock
+    #   langchain-core
+langgraph==1.0.10 \
+    --hash=sha256:73bd10ee14a8020f31ef07e9cd4c1a70c35cc07b9c2b9cd637509a10d9d51e29 \
+    --hash=sha256:7c298bef4f6ea292fcf9824d6088fe41a6727e2904ad6066f240c4095af12247
     # via
     #   -c requirements.lock
     #   -r requirements.txt
@@ -2870,9 +2876,9 @@ python-dateutil==2.9.0.post0 \
     # via
     #   -c requirements.lock
     #   botocore
-python-dotenv==1.0.1 \
-    --hash=sha256:e324ee90a023d808f1959c46bcbc04446a10ced277783dc6ee09987c37ec10ca \
-    --hash=sha256:f7b63ef50f1b690dddf550d03497b66d609393b40b564ed0d674909a68ebf16a
+python-dotenv==1.2.2 \
+    --hash=sha256:1d8214789a24de455a8b8bd8ae6fe3c6b69a5e3d64aa8a8e5d68e694bbcb285a \
+    --hash=sha256:2c371a91fbd7ba082c2c1dc1f8bf89ca22564a087c2c287cd9b662adde799cf3
     # via
     #   -c requirements.lock
     #   -r requirements.txt
@@ -4039,6 +4045,7 @@ typing-extensions==4.16.0 \
     #   httpx2
     #   huggingface-hub
     #   langchain-core
+    #   langchain-protocol
     #   langsmith
     #   openai
     #   psycopg
