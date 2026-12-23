@@ -1210,7 +1210,7 @@ Total: 1259 packages (1055 JS, 204 Python).
 | python | langchain-google-genai | 4.2.1 | MIT | agent, agent-test |
 | python | langchain-openai | 1.1.10 | MIT | agent, agent-test |
 | python | langchain-protocol | 0.0.22 | MIT | agent, agent-test |
-| python | langgraph | 1.0.9 | MIT | agent, agent-test |
+| python | langgraph | 1.0.10 | MIT | agent, agent-test |
 | python | langgraph-checkpoint | 4.3.0 | MIT | agent, agent-test |
 | python | langgraph-prebuilt | 1.0.8 | MIT | agent, agent-test |
 | python | langgraph-sdk | 0.3.15 | MIT | agent, agent-test |
