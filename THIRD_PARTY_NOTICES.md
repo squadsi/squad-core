@@ -24,7 +24,7 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 
 | Licence | Packages |
 |---|---|
-| MIT | 937 |
+| MIT | 938 |
 | Apache-2.0 | 74 |
 | ISC | 58 |
 | BSD-3-Clause | 33 |
@@ -74,7 +74,7 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 | Python-2.0 | 1 |
 | Python-2.0.1 | 1 |
 
-Total: 1258 packages (1055 JS, 203 Python).
+Total: 1259 packages (1055 JS, 204 Python).
 
 ## Packages
 
@@ -1206,9 +1206,10 @@ Total: 1258 packages (1055 JS, 203 Python).
 | python | jsonschema-specifications | 2025.9.1 | MIT | agent, agent-test |
 | python | langchain | 1.2.10 | MIT | agent, agent-test |
 | python | langchain-anthropic | 1.3.4 | MIT | agent, agent-test |
-| python | langchain-core | 1.2.16 | MIT | agent, agent-test |
+| python | langchain-core | 1.3.3 | MIT | agent, agent-test |
 | python | langchain-google-genai | 4.2.1 | MIT | agent, agent-test |
 | python | langchain-openai | 1.1.10 | MIT | agent, agent-test |
+| python | langchain-protocol | 0.0.22 | MIT | agent, agent-test |
 | python | langgraph | 1.0.9 | MIT | agent, agent-test |
 | python | langgraph-checkpoint | 4.3.0 | MIT | agent, agent-test |
 | python | langgraph-prebuilt | 1.0.8 | MIT | agent, agent-test |
