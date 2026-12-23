@@ -24,7 +24,7 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 
 | Licence | Packages |
 |---|---|
-| MIT | 938 |
+| MIT | 937 |
 | Apache-2.0 | 74 |
 | ISC | 58 |
 | BSD-3-Clause | 33 |
@@ -74,7 +74,7 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 | Python-2.0 | 1 |
 | Python-2.0.1 | 1 |
 
-Total: 1259 packages (1055 JS, 204 Python).
+Total: 1258 packages (1054 JS, 204 Python).
 
 ## Packages
 
@@ -520,8 +520,7 @@ Total: 1259 packages (1055 JS, 204 Python).
 | js | cookie-es | 1.2.3 | MIT | docs-site |
 | js | cose-base | 1.0.3 | MIT | docs-site |
 | js | cose-base | 2.2.0 | MIT | docs-site |
-| js | cross-spawn | 7.0.6 | MIT | apps/admin |
-| js | cross-spawn | 7.1.2 | MIT | services/agent/admin/dashboard |
+| js | cross-spawn | 7.1.2 | MIT | apps/admin, services/agent/admin/dashboard |
 | js | crossws | 0.3.5 | MIT | docs-site |
 | js | css-select | 6.0.0 | BSD-2-Clause | docs-site |
 | js | css-selector-parser | 3.3.0 | MIT | docs-site |
