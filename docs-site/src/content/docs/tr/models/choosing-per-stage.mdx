@@ -1,0 +1,159 @@
+---
+title: Aşama başına model seçimi
+description: Her işlem hattı aşamasının ne yaptığı, ona nasıl ayrı bir model atanacağı ve üç model karışımının iki gerçek açık kaynak sorununda ne kadara mal olup ne sonuç verdiği.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+squad-core "bir model" çalıştırmaz. Yaklaşık otuz **aşama** çalıştırır ve her aşama farklı bir model
+kullanabilir. Maliyet ve kalite üzerindeki en büyük kaldıracınız budur; harcamanın büyük kısmı da bir avuç
+aşamada belirlenir. Bu sayfa nasıl seçim yapacağınızı anlatır: her aşamanın ne yaptığını, nasıl
+yapılandırıldığını ve üç farklı karışımı aynı iki gerçek sorun üzerinde denediğimizde neler ölçtüğümüzü.
+
+<Aside type="note" title="Hiçbir şey kendiliğinden değişmez">
+squad-core **varsayılan bir modelle gelmez**. Bu sayfa bir ayar değil, bir rehberdir: ön ayarı ya da
+karışımı kendiniz seçersiniz ve istediğiniz zaman değiştirebilirsiniz.
+</Aside>
+
+## Her aşama ne yapar
+
+Aşamalar **katmanlar** halinde gruplanır (bkz. [Modeller ve sağlayıcılar](/tr/models/overview/)). Model seçerken
+bunları altı iş olarak düşünmek işinizi kolaylaştırır:
+
+| İş | Aşamalar | Katman | Ne yapar | Kaliteye etkisi |
+|---|---|---|---|---|
+| Yönlendirme ve küçük çağrılar | `classification`, `dialogue_classification`, `routing`, `metadata`, `simple_text`, `conversation_summary`, `compaction`, `preview_classify`, `retrieval_query`, `clarification`, `unknown` | light | Bir mesajın ne olduğuna karar verir, kısa özetler ve arama sorguları yazar, netleştirici sorular sorar. | Düşük |
+| İndeksleme ve özetler | `atlas_summary`, `atlas_clustering`, `atlas_glossary` | light | Depoyu bir kez okur ve anlamsal arama için her sembole kısa bir özet yazar. Depo başına binlerce çağrı (denemelerimizde 2,664 ile 7,389 arası). | Düşük, ama hacim yüksek |
+| Planlama ve şartname | `discovery`, `planning`, `analysis`, `analysis_synthesis`, `spec_generation`, `escalation`, `complex_logic`, `cross_repo` | reasoning | Kodu okur, yaklaşıma karar verir ve onaylayacağınız planı yazar. | **En yüksek** |
+| Kodlama | `execution`, `bug_fix`, `refactor`, `ci_setup`, `url_routing_change`, `pricing_edit`, `exploration` | coding | Onaylanan planı izleyerek dosyaları adım adım düzenler. | Orta |
+| Statik onarım | `static_repair` | coding (çoğu zaman geçersiz kılınır) | «Hazır» demeden önce yeni statik kontrol hatalarını, başarısız testleri, eksik kalan istenen öğeleri ve temiz ortamda bozulan bir import'u onarır. | Yüksek: zayıf bir onarım istediğiniz şeyi silebilir |
+| İnceleme ve kapı | `validation`, `requirements_check` | reasoning | Planı ve diff'i isteğinize göre madde madde kontrol eder. | Yüksek |
+
+İsteğe bağlı **vision** katmanının tek bir aşaması vardır: `visual_review` (web değişikliklerinin ekran görüntüleri).
+
+## Nasıl yapılandırılır
+
+### Bir ön ayarla başlayın
+
+Bir [ön ayar](/tr/models/presets/), tek komutla her aşamayı bir modele yönlendirir:
+
+```bash
+docker compose exec agent python -m tools.first_run preset list
+docker compose exec agent python -m tools.first_run preset show claude-plan-deepseek-code
+docker compose exec agent python -m tools.first_run preset apply claude-plan-deepseek-code
+```
+
+Bu rehberin karşılaştırdığı ön ayarlar ve `.env` içinde ihtiyaç duydukları anahtarlar:
+
+| Ön ayar | Planlama, şartname, inceleme | Kodlama | Statik onarım | Küçük çağrılar ve indeksleme | Anahtarlar |
+|---|---|---|---|---|---|
+| `deepseek-pro` | DeepSeek V4 Pro | DeepSeek V4 Pro | DeepSeek V4 Pro | DeepSeek V4 Flash | `DEEPSEEK_API_KEY` |
+| `claude` | Claude Sonnet 5.6 | Claude Sonnet 5.6 | Claude Sonnet 5.6 | Claude Haiku 5.5 | `ANTHROPIC_API_KEY` |
+| `claude-plan-deepseek-code` | Claude Sonnet 5.6 | DeepSeek V4 Pro | Claude Sonnet 5.6 | DeepSeek V4 Flash | `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY` |
+
+### Tek bir aşamayı değiştirin
+
+`use-model`, listelediğiniz aşamaları tek bir modele yönlendirir ve diğer tüm aşamalara dokunmaz:
+
+```bash
+docker compose exec agent python -m tools.first_run use-model --provider anthropic_api --model claude-sonnet-5-6 --stages planning,spec_generation,static_repair
+docker compose exec agent python -m tools.first_run check     # exit 0 = every required stage usable
+```
+
+Aşama başına bir satır yazar (yedek zinciri yok). Aynı işlemi Admin UI → **Models** bölümünden aşama aşama da yapabilirsiniz.
+
+### Karışımınızı ön ayar olarak kaydedin
+
+Bir ön ayar, `services/agent/model_presets/presets.json` içindeki veridir: katman başına bir model ve
+katmanın önüne geçen isteğe bağlı aşama bazlı geçersiz kılmalar. `claude-plan-deepseek-code`, DeepSeek
+kodlarken statik onarımı bu sayede Claude'da tutar:
+
+```json
+"claude-plan-deepseek-code": {
+  "description": "Mixed: Claude Sonnet 5.6 plans, writes the spec, reviews and repairs static checks; DeepSeek v4-pro codes; v4-flash for the small calls.",
+  "keys": ["ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY"],
+  "tiers": {
+    "reasoning": "anthropic_api/claude-sonnet-5-6",
+    "coding": "deepseek_direct/deepseek-v4-pro",
+    "light": "deepseek_direct/deepseek-v4-flash"
+  },
+  "stages": {
+    "static_repair": "anthropic_api/claude-sonnet-5-6"
+  }
+}
+```
+
+Her değer, `models.json` içinde listelenen bir `provider_id/model` değeridir. squad-core'un listelemediği bir model için
+o modelin yeteneklerini `SQ_MODELS_FILE` ile belirtilen dosyaya ekleyin.
+
+### Her modelin yanıt verdiğini kontrol edin
+
+`preset apply`, ön ayardaki her model için aşamaların gönderdiği biçimde küçük bir canlı çağrıyla biter ve
+bir model bunu reddederse 1 koduyla çıkar:
+
+```text
+  smoke ok   anthropic_api/claude-sonnet-5-6  (11 stage(s))
+  smoke ok   deepseek_direct/deepseek-v4-pro  (7 stage(s))
+  smoke ok   deepseek_direct/deepseek-v4-flash  (14 stage(s))
+```
+
+Bu çağrıları atlamak için `--no-smoke` ekleyin. Bu kontrolün var olma nedeni şu: bir ön ayar bir zamanlar sorunsuz
+görünüyordu, ama ilk gerçek çağrısında başarısız oldu. Claude Opus 5.6 `temperature=0` değerini reddettiği için
+`claude-opus-plan` hiçbir zaman plan üretemedi. squad-core artık sıcaklık değerini yalnızca modelin kabul ettiği
+yerde gönderiyor (`models.json`, bu tür modelleri `"temperature": "omit"` olarak işaretler).
+
+## Neler ölçtük
+
+Aynı iki gerçek açık kaynak sorununu, minimal bir kullanıcının yapacağı gibi her ön ayara verdik: tek istek,
+tek plan düzeltmesi (yalnızca pytest), tek ✅. Ardından her sonuç, Squad'ın kendi kararına güvenilmeden
+bağımsız olarak kontrol edildi. Hikâyenin tamamı [vaka çalışmasında](/tr/case-studies/real-issues/).
+
+- **pytest #14853**: `pytest.FixtureFunctionDefinition` türünü herkese açık ve generic hale getirmek (tip çalışması).
+- **python-sdk #156**: bir MCP stdio sunucusunun stderr çıktısını, gerçek dosyaları bozmadan Jupyter içine
+  iletmek (async ve süreç çalışması).
+
+| Ön ayar | pytest #14853 | python-sdk #156 | Görev başına sağlayıcı maliyeti | İstek → karar |
+|---|---|---|---|---|
+| `deepseek-pro` | 2 özdeş çalıştırmanın 1'inde doğru | kısmi: asıl Linux notebook senaryosunu kaçırdı | yaklaşık $1 ($0.79–1.07) | 35–43 dk |
+| `claude` | doğru, en temiz diff (27/27 öğe) | doğru, repro 5/5 | $2.8–3.6 | 32–42 dk |
+| `claude-plan-deepseek-code` | doğru (26/27, bir stil kusuru) | doğru, repro 5/5 | $2.3–3.1 | 28.5–52 dk |
+| `claude-opus-plan` | çalıştırılmadı | plan yok: yukarıdaki sıcaklık hatası (artık düzeltildi) | $1.34 harcandı | — |
+
+Sağlayıcı maliyeti, Anthropic ve DeepSeek'in fatura ettiği tutardır. Paranın gittiği yerler:
+
+- **Claude Sonnet ile planlama**, Claude'un planladığı her çalıştırmanın %35–50'sini oluşturur.
+- **Claude Haiku ile indeksleme**, aynı depoda DeepSeek V4 Flash'ın yaklaşık 2.6 katına mal oldu ve
+  fark edebildiğimiz bir kalite farkı yoktu.
+- **Claude Sonnet ile kodlama**, DeepSeek V4 Pro ile kodlamanın 2–3 katına mal oldu.
+
+![Aynı iki sorun, dört model karışımı: sonuçlar, sağlayıcı maliyeti ve süre](/screens/case-study/fig4-model-comparison.webp)
+
+## Öneri
+
+**Kalite planlamada belirlenir.** Tutarlı tek kalite farkı, reasoning aşamalarındaki modelden geldi.
+python-sdk'de DeepSeek'in planladığı çalıştırma sorunu harfiyen okudu ve asıl senaryoyu kaçırdı; Claude'un
+planladığı her iki çalıştırma da sorunu doğru anladı ve beş repro senaryosunun tamamını geçti.
+
+| İş | Hangi model | Neden |
+|---|---|---|
+| Planlama, şartname, inceleme | Claude Sonnet 5.6 | Her iki sorunda da kaliteyi belirleyen etken. |
+| Kodlama | DeepSeek V4 Pro | Her iki karma çalıştırmada da doğru; Sonnet'in kodlama maliyetinin ½'si ile ⅓'ü arasında. |
+| Statik onarım | Claude Sonnet 5.6 | Statik hataları 7 → 0, başarısız testleri 33 → 0 indirdi; DeepSeek onarımı ilerleyemedi (4 → 4, geri alındı). |
+| Küçük çağrılar ve indeksleme | DeepSeek V4 Flash | Haiku'dan yaklaşık 2.6 kat ucuz, görünür bir kalite kaybı yok. |
+
+Ön ayar cinsinden:
+
+- **En iyi fiyat/performans:** `claude-plan-deepseek-code`, her iki sorunda da doğru.
+- **En yüksek kalite:** `claude`, az bir farkla (en temiz pytest diff'i, daha hızlı python-sdk çalıştırması).
+- **Bütçe:** görev başına yaklaşık $1 ile `deepseek-pro`. Dikkatli inceleme yapmayı ya da ikinci bir deneme
+  çalıştırmayı hesaba katın: üç çalıştırmasından biri doğru, biri başarısız (ve bunu kendisi söyledi), biri kısmiydi.
+
+## Uyarılar
+
+- **Küçük örneklem.** İki sorun, ikisi de Python; her sorun için ön ayar başına tek çalıştırma (pytest'te
+  `deepseek-pro` için iki; bu bile çalıştırmalar arası farklılık gösterdi). Maliyetleri sağlam, sıralamayı ise
+  yön gösterici kabul edin.
+- **Süre gürültülüdür.** Tüm çalıştırmalar 8 GB'lık tek bir sunucuyu paylaştı; ilk indeksleme (5.5–25.5 dk)
+  planlamayla paralel çalışır ve modelden çok sunucu yüküne bağlıdır.
+- **Fiyatlar değişir.** Maliyetler, sağlayıcıların 2026-12-22 ve 23 tarihlerinde fatura ettiği tutarlardır. Kendi
+  karşılaştırmanızı, sizinkilere benzeyen görevler üzerinde [kıyaslama](/tr/guides/benchmark/) aracıyla yapın.

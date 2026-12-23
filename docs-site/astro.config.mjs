@@ -149,6 +149,7 @@ export default defineConfig({
 					items: [
 						{ slug: 'models/overview' },
 						{ slug: 'models/presets' },
+						{ slug: 'models/choosing-per-stage' },
 						{ slug: 'models/capabilities' },
 						{ slug: 'models/costs' },
 					],
@@ -164,6 +165,11 @@ export default defineConfig({
 						{ slug: 'guides/self-hosting' },
 						{ slug: 'guides/benchmark' },
 					],
+				},
+				{
+					label: 'Case studies',
+					translations: { tr: 'Vaka çalışmaları', ar: 'دراسات حالة', 'zh-CN': '案例研究', ko: '사례 연구', ja: 'ケーススタディ' },
+					items: [{ slug: 'case-studies/real-issues' }],
 				},
 				{
 					label: 'Reference',

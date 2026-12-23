@@ -1,0 +1,136 @@
+---
+title: ステージごとのモデル選択
+description: 各パイプラインステージの役割、ステージごとに専用モデルを割り当てる方法、そして3種類のモデル構成が2件の実際のオープンソースissueでかかったコストと成果を紹介します。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+squad-coreは「1つのモデル」を動かしているわけではありません。約30の**ステージ**を実行しており、ステージごとに異なるモデルを使えます。これはコストと品質を左右する最大のレバーであり、費用の大半はほんの一握りのステージで決まります。このページでは、モデルの選び方を解説します。各ステージの役割、設定方法、そして3種類の異なる構成を同じ2件の実際のissueに適用したときの測定結果です。
+
+<Aside type="note" title="勝手に変わることはありません">
+squad-coreには**デフォルトのモデルがありません**。このページはガイドであって設定ではありません。プリセットや組み合わせはご自身で選び、いつでも変更できます。
+</Aside>
+
+## 各ステージの役割
+
+ステージは**ティア**ごとにグループ化されています（[モデルとプロバイダー](/ja/models/overview/)を参照）。モデルを選ぶうえでは、次の6つの仕事に分けて考えるとわかりやすくなります。
+
+| 仕事 | ステージ | ティア | 役割 | 品質への影響 |
+|---|---|---|---|---|
+| ルーティングと小さな呼び出し | `classification`, `dialogue_classification`, `routing`, `metadata`, `simple_text`, `conversation_summary`, `compaction`, `preview_classify`, `retrieval_query`, `clarification`, `unknown` | light | メッセージの種類を判定し、短い要約や検索クエリを書き、確認のための質問をします。 | 低 |
+| インデックス作成と要約 | `atlas_summary`, `atlas_clustering`, `atlas_glossary` | light | リポジトリを一度読み込み、セマンティック検索用にシンボルごとに短い要約を1つずつ書きます。リポジトリあたり数千回の呼び出しになります（今回の試験では2,664〜7,389回）。 | 低いが、呼び出し量が多い |
+| 計画と仕様 | `discovery`, `planning`, `analysis`, `analysis_synthesis`, `spec_generation`, `escalation`, `complex_logic`, `cross_repo` | reasoning | コードを読んで方針を決め、あなたが承認する計画を書きます。 | **最も高い** |
+| コーディング | `execution`, `bug_fix`, `refactor`, `ci_setup`, `url_routing_change`, `pricing_edit`, `exploration` | coding | 承認された計画に従い、ファイルを一歩ずつ編集します。 | 中 |
+| 静的修復 | `static_repair` | coding（上書きされることが多い） | 「ready」になる前に、新たな静的チェックのエラー、失敗するテスト、依頼されたのに欠けている項目、クリーン環境でのインポートの失敗を修復します。 | 高：弱い修復は依頼した内容を削除してしまうことがある |
+| レビューとゲート | `validation`, `requirements_check` | reasoning | 計画と差分を、依頼内容と1項目ずつ照合します。 | 高 |
+
+オプションの**vision**ティアには、`visual_review`（Web変更のスクリーンショット）という1つのステージがあります。
+
+## 設定方法
+
+### プリセットから始める
+
+[プリセット](/ja/models/presets/)を使うと、1つのコマンドですべてのステージにモデルを割り当てられます。
+
+```bash
+docker compose exec agent python -m tools.first_run preset list
+docker compose exec agent python -m tools.first_run preset show claude-plan-deepseek-code
+docker compose exec agent python -m tools.first_run preset apply claude-plan-deepseek-code
+```
+
+このガイドで比較するプリセットと、それぞれが`.env`に必要とするキーは次のとおりです。
+
+| プリセット | 計画・仕様・レビュー | コーディング | 静的修復 | 小さな呼び出しとインデックス作成 | キー |
+|---|---|---|---|---|---|
+| `deepseek-pro` | DeepSeek V4 Pro | DeepSeek V4 Pro | DeepSeek V4 Pro | DeepSeek V4 Flash | `DEEPSEEK_API_KEY` |
+| `claude` | Claude Sonnet 5.6 | Claude Sonnet 5.6 | Claude Sonnet 5.6 | Claude Haiku 5.5 | `ANTHROPIC_API_KEY` |
+| `claude-plan-deepseek-code` | Claude Sonnet 5.6 | DeepSeek V4 Pro | Claude Sonnet 5.6 | DeepSeek V4 Flash | `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY` |
+
+### 1つのステージを変更する
+
+`use-model`は、指定したステージだけを1つのモデルに割り当て、それ以外のステージには手を触れません。
+
+```bash
+docker compose exec agent python -m tools.first_run use-model --provider anthropic_api --model claude-sonnet-5-6 --stages planning,spec_generation,static_repair
+docker compose exec agent python -m tools.first_run check     # exit 0 = every required stage usable
+```
+
+ステージごとに1行ずつ書き込みます（フォールバックチェーンはありません）。同じことはAdmin UI → **Models**でもステージごとに行えます。
+
+### 自分の構成をプリセットとして保存する
+
+プリセットは`services/agent/model_presets/presets.json`内のデータです。ティアごとのモデルに加えて、ティアの設定より優先されるステージ単位の上書きをオプションで指定できます。`claude-plan-deepseek-code`は、この仕組みでDeepSeekにコーディングを任せつつ、静的修復はClaudeに残しています。
+
+```json
+"claude-plan-deepseek-code": {
+  "description": "Mixed: Claude Sonnet 5.6 plans, writes the spec, reviews and repairs static checks; DeepSeek v4-pro codes; v4-flash for the small calls.",
+  "keys": ["ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY"],
+  "tiers": {
+    "reasoning": "anthropic_api/claude-sonnet-5-6",
+    "coding": "deepseek_direct/deepseek-v4-pro",
+    "light": "deepseek_direct/deepseek-v4-flash"
+  },
+  "stages": {
+    "static_repair": "anthropic_api/claude-sonnet-5-6"
+  }
+}
+```
+
+各値は`models.json`に記載された`provider_id/model`です。squad-coreに記載のないモデルを使う場合は、`SQ_MODELS_FILE`で指定したファイルにその機能（capability）を追加してください。
+
+### すべてのモデルが応答するか確認する
+
+`preset apply`は最後に、プリセットに含まれるモデルごとに、ステージと同じ形式でごく小さなライブ呼び出しを1回送ります。いずれかのモデルが拒否した場合は終了コード1で終了します。
+
+```text
+  smoke ok   anthropic_api/claude-sonnet-5-6  (11 stage(s))
+  smoke ok   deepseek_direct/deepseek-v4-pro  (7 stage(s))
+  smoke ok   deepseek_direct/deepseek-v4-flash  (14 stage(s))
+```
+
+呼び出しを省略するには`--no-smoke`を付けます。このチェックが存在するのは、以前、問題なさそうに見えたプリセットが最初の実際の呼び出しで失敗したことがあるからです。Claude Opus 5.6は`temperature=0`を拒否するため、`claude-opus-plan`は一度も計画を生成できませんでした。現在のsquad-coreは、temperatureを受け付けるモデルにだけtemperatureを送ります（`models.json`では、そうでないモデルに`"temperature": "omit"`を付けています）。
+
+## 測定結果
+
+同じ2件の実際のオープンソースissueを、最小限の操作しかしないユーザーと同じやり方で各プリセットに渡しました。リクエスト1回、計画の調整1回（pytestのみ）、✅1回です。結果はすべて、Squad自身の判定を鵜呑みにせず、独立して検証しました。詳しい経緯は[ケーススタディ](/ja/case-studies/real-issues/)にまとめています。
+
+- **pytest #14853**：`pytest.FixtureFunctionDefinition`を公開し、ジェネリックにする（型付けの作業）。
+- **python-sdk #156**：Jupyter内でMCPのstdioサーバーのstderrを転送する。ただし実ファイルの扱いは壊さない（非同期処理とプロセスまわりの作業）。
+
+| プリセット | pytest #14853 | python-sdk #156 | タスクあたりのプロバイダーコスト | リクエスト → 判定 |
+|---|---|---|---|---|
+| `deepseek-pro` | 同一条件の2回の実行のうち1回で正解 | 部分的：最も重要なLinuxノートブックのケースを見落とした | 約$1（$0.79–1.07） | 35–43分 |
+| `claude` | 正解、最もきれいな差分（27/27項目） | 正解、再現ケース5/5 | $2.8–3.6 | 32–42分 |
+| `claude-plan-deepseek-code` | 正解（26/27、スタイルの細かい指摘が1件） | 正解、再現ケース5/5 | $2.3–3.1 | 28.5–52分 |
+| `claude-opus-plan` | 未実行 | 計画なし：前述のtemperatureのバグ（修正済み） | $1.34を消費 | — |
+
+プロバイダーコストは、AnthropicとDeepSeekが実際に請求した金額です。内訳は次のとおりです。
+
+- **Claude Sonnetによる計画**が、Claudeで計画したすべての実行の35–50 %を占めます。
+- **Claude Haikuによるインデックス作成**は、同じリポジトリでDeepSeek V4 Flashの約2.6倍のコストがかかり、品質の違いは見られませんでした。
+- **Claude Sonnetによるコーディング**は、DeepSeek V4 Proによるコーディングの2–3倍のコストがかかりました。
+
+![同じ2件のissue、4種類のモデル構成：結果、プロバイダーコスト、所要時間](/screens/case-study/fig4-model-comparison.webp)
+
+## 推奨構成
+
+**品質を決めるのは計画です。** 一貫して見られた品質の違いは、reasoningステージのモデルによるものだけでした。python-sdkでは、DeepSeekが計画した実行はissueを文字どおりに読み、最も重要なケースを見落としました。一方、Claudeが計画した2回の実行はどちらもissueを正しく理解し、5つの再現ケースすべてに合格しました。
+
+| 仕事 | 割り当てるモデル | 理由 |
+|---|---|---|
+| 計画・仕様・レビュー | Claude Sonnet 5.6 | 両方のissueで品質の差を生んだ要因です。 |
+| コーディング | DeepSeek V4 Pro | 混合構成の2回の実行でいずれも正解し、コーディングコストはSonnetの½〜⅓でした。 |
+| 静的修復 | Claude Sonnet 5.6 | 静的エラーを7 → 0、失敗テストを33 → 0に解消しました。DeepSeekによる修復は行き詰まりました（4 → 4、差し戻し）。 |
+| 小さな呼び出しとインデックス作成 | DeepSeek V4 Flash | Haikuより約2.6倍安く、目に見える品質の低下はありません。 |
+
+プリセットで言えば、次のようになります。
+
+- **コストパフォーマンス重視：** `claude-plan-deepseek-code`。両方のissueで正解しました。
+- **品質最優先：** `claude`。わずかな差ですが上回ります（pytestで最もきれいな差分、python-sdkでより速い実行）。
+- **予算重視：** `deepseek-pro`。タスクあたり約$1です。入念なレビューか2回目の試行を見込んでおいてください。3回の実行のうち、1回は正解、1回は失敗（そしてそれを自ら報告）、1回は部分的な結果でした。
+
+## 注意事項
+
+- **サンプルが少ない。** issueは2件で、どちらもPython、各issueにつき各プリセット1回の実行です（`deepseek-pro`のpytestのみ2回で、すでに実行ごとのばらつきが見られました）。コストは確かな数値として、順位はおおまかな傾向として捉えてください。
+- **所要時間はばらつきが大きい。** すべての実行は8 GBのホスト1台を共有していました。最初のインデックス作成（5.5–25.5分）は計画と並行して実行され、モデルよりもホストの負荷に左右されます。
+- **価格は変わる。** コストは2026-12-22および23にプロバイダーが請求した金額です。ご自身のタスクに近い課題で、[ベンチマーク](/ja/guides/benchmark/)を使って独自に比較してください。
