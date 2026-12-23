@@ -935,8 +935,8 @@ Total: 1298 packages (1095 JS, 203 Python).
 | js | mri | 1.2.0 | MIT | docs-site |
 | js | mrmime | 2.0.1 | MIT | docs-site |
 | js | ms | 2.1.3 | MIT | apps/admin, docs-site, services/agent/admin/dashboard |
-| js | nanoid | 3.3.11 | MIT | services/agent/admin/dashboard, services/agent/admin/panel |
-| js | nanoid | 3.3.20 | MIT | apps/admin, docs-site |
+| js | nanoid | 3.3.11 | MIT | services/agent/admin/dashboard |
+| js | nanoid | 3.3.20 | MIT | apps/admin, docs-site, services/agent/admin/panel |
 | js | napi-postinstall | 0.3.4 | MIT | apps/admin |
 | js | napi-windows-process-start-time | 0.1.0 | MIT | docs-site |
 | js | natural-compare | 1.4.0 | MIT | apps/admin, services/agent/admin/dashboard |
@@ -987,8 +987,8 @@ Total: 1298 packages (1095 JS, 203 Python).
 | js | points-on-path | 0.2.1 | MIT | docs-site |
 | js | possible-typed-array-names | 1.1.0 | MIT | apps/admin |
 | js | postcss | 8.5.31 | MIT | apps/admin |
-| js | postcss | 8.5.35 | MIT | docs-site |
-| js | postcss | 8.5.8 | MIT | services/agent/admin/dashboard, services/agent/admin/panel |
+| js | postcss | 8.5.35 | MIT | docs-site, services/agent/admin/panel |
+| js | postcss | 8.5.8 | MIT | services/agent/admin/dashboard |
 | js | postcss-nested | 7.0.2 | MIT | docs-site |
 | js | postcss-selector-parser | 7.2.1 | MIT | docs-site |
 | js | postcss-value-parser | 4.2.0 | MIT | services/agent/admin/dashboard |
