@@ -24,7 +24,7 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 
 | Licence | Packages |
 |---|---|
-| MIT | 978 |
+| MIT | 959 |
 | Apache-2.0 | 74 |
 | ISC | 58 |
 | BSD-3-Clause | 34 |
@@ -74,7 +74,7 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 | Python-2.0 | 1 |
 | Python-2.0.1 | 1 |
 
-Total: 1300 packages (1097 JS, 203 Python).
+Total: 1281 packages (1078 JS, 203 Python).
 
 ## Packages
 
@@ -262,7 +262,6 @@ Total: 1300 packages (1097 JS, 203 Python).
 | js | @mermaid-js/parser | 2.0.1 | MIT | docs-site |
 | js | @napi-rs/wasm-runtime | 0.2.12 | MIT | apps/admin |
 | js | @napi-rs/wasm-runtime | 1.1.1 | MIT | services/agent/admin/dashboard, services/agent/admin/panel |
-| js | @napi-rs/wasm-runtime | 1.1.2 | MIT | services/agent/admin/panel |
 | js | @napi-rs/wasm-runtime | 1.3.0 | MIT | docs-site |
 | js | @next/env | 15.5.28 | MIT | apps/admin |
 | js | @next/eslint-plugin-next | 15.5.28 | MIT | apps/admin |
@@ -280,9 +279,8 @@ Total: 1300 packages (1097 JS, 203 Python).
 | js | @nolyfill/is-core-module | 1.0.39 | MIT | apps/admin |
 | js | @oslojs/encoding | 1.1.0 | MIT | docs-site |
 | js | @oxc-project/types | 0.120.0 | MIT | services/agent/admin/dashboard |
-| js | @oxc-project/types | 0.122.0 | MIT | services/agent/admin/panel |
 | js | @oxc-project/types | 0.161.0 | MIT | docs-site |
-| js | @oxc-project/types | 0.163.0 | MIT | docs-site |
+| js | @oxc-project/types | 0.163.0 | MIT | docs-site, services/agent/admin/panel |
 | js | @pagefind/darwin-arm64 | 1.6.0 | MIT | docs-site |
 | js | @pagefind/darwin-x64 | 1.6.0 | MIT | docs-site |
 | js | @pagefind/default-ui | 1.6.0 | MIT | docs-site |
@@ -292,71 +290,55 @@ Total: 1300 packages (1097 JS, 203 Python).
 | js | @pagefind/windows-arm64 | 1.6.0 | MIT | docs-site |
 | js | @pagefind/windows-x64 | 1.6.0 | MIT | docs-site |
 | js | @rolldown/binding-android-arm-eabi | 1.4.0 | MIT | docs-site |
-| js | @rolldown/binding-android-arm-eabi | 1.5.1 | MIT | docs-site |
+| js | @rolldown/binding-android-arm-eabi | 1.5.1 | MIT | docs-site, services/agent/admin/panel |
 | js | @rolldown/binding-android-arm64 | 1.0.0-rc.10 | MIT | services/agent/admin/dashboard |
-| js | @rolldown/binding-android-arm64 | 1.0.0-rc.12 | MIT | services/agent/admin/panel |
 | js | @rolldown/binding-android-arm64 | 1.4.0 | MIT | docs-site |
-| js | @rolldown/binding-android-arm64 | 1.5.1 | MIT | docs-site |
+| js | @rolldown/binding-android-arm64 | 1.5.1 | MIT | docs-site, services/agent/admin/panel |
 | js | @rolldown/binding-darwin-arm64 | 1.0.0-rc.10 | MIT | services/agent/admin/dashboard |
-| js | @rolldown/binding-darwin-arm64 | 1.0.0-rc.12 | MIT | services/agent/admin/panel |
 | js | @rolldown/binding-darwin-arm64 | 1.4.0 | MIT | docs-site |
-| js | @rolldown/binding-darwin-arm64 | 1.5.1 | MIT | docs-site |
+| js | @rolldown/binding-darwin-arm64 | 1.5.1 | MIT | docs-site, services/agent/admin/panel |
 | js | @rolldown/binding-darwin-x64 | 1.0.0-rc.10 | MIT | services/agent/admin/dashboard |
-| js | @rolldown/binding-darwin-x64 | 1.0.0-rc.12 | MIT | services/agent/admin/panel |
 | js | @rolldown/binding-darwin-x64 | 1.4.0 | MIT | docs-site |
-| js | @rolldown/binding-darwin-x64 | 1.5.1 | MIT | docs-site |
+| js | @rolldown/binding-darwin-x64 | 1.5.1 | MIT | docs-site, services/agent/admin/panel |
 | js | @rolldown/binding-freebsd-x64 | 1.0.0-rc.10 | MIT | services/agent/admin/dashboard |
-| js | @rolldown/binding-freebsd-x64 | 1.0.0-rc.12 | MIT | services/agent/admin/panel |
 | js | @rolldown/binding-freebsd-x64 | 1.4.0 | MIT | docs-site |
-| js | @rolldown/binding-freebsd-x64 | 1.5.1 | MIT | docs-site |
+| js | @rolldown/binding-freebsd-x64 | 1.5.1 | MIT | docs-site, services/agent/admin/panel |
 | js | @rolldown/binding-linux-arm-gnueabihf | 1.0.0-rc.10 | MIT | services/agent/admin/dashboard |
-| js | @rolldown/binding-linux-arm-gnueabihf | 1.0.0-rc.12 | MIT | services/agent/admin/panel |
 | js | @rolldown/binding-linux-arm-gnueabihf | 1.4.0 | MIT | docs-site |
-| js | @rolldown/binding-linux-arm-gnueabihf | 1.5.1 | MIT | docs-site |
+| js | @rolldown/binding-linux-arm-gnueabihf | 1.5.1 | MIT | docs-site, services/agent/admin/panel |
 | js | @rolldown/binding-linux-arm64-gnu | 1.0.0-rc.10 | MIT | services/agent/admin/dashboard |
-| js | @rolldown/binding-linux-arm64-gnu | 1.0.0-rc.12 | MIT | services/agent/admin/panel |
 | js | @rolldown/binding-linux-arm64-gnu | 1.4.0 | MIT | docs-site |
-| js | @rolldown/binding-linux-arm64-gnu | 1.5.1 | MIT | docs-site |
+| js | @rolldown/binding-linux-arm64-gnu | 1.5.1 | MIT | docs-site, services/agent/admin/panel |
 | js | @rolldown/binding-linux-arm64-musl | 1.0.0-rc.10 | MIT | services/agent/admin/dashboard |
-| js | @rolldown/binding-linux-arm64-musl | 1.0.0-rc.12 | MIT | services/agent/admin/panel |
 | js | @rolldown/binding-linux-arm64-musl | 1.4.0 | MIT | docs-site |
-| js | @rolldown/binding-linux-arm64-musl | 1.5.1 | MIT | docs-site |
+| js | @rolldown/binding-linux-arm64-musl | 1.5.1 | MIT | docs-site, services/agent/admin/panel |
 | js | @rolldown/binding-linux-ppc64-gnu | 1.0.0-rc.10 | MIT | services/agent/admin/dashboard |
-| js | @rolldown/binding-linux-ppc64-gnu | 1.0.0-rc.12 | MIT | services/agent/admin/panel |
 | js | @rolldown/binding-linux-ppc64-gnu | 1.4.0 | MIT | docs-site |
-| js | @rolldown/binding-linux-ppc64-gnu | 1.5.1 | MIT | docs-site |
+| js | @rolldown/binding-linux-ppc64-gnu | 1.5.1 | MIT | docs-site, services/agent/admin/panel |
 | js | @rolldown/binding-linux-s390x-gnu | 1.0.0-rc.10 | MIT | services/agent/admin/dashboard |
-| js | @rolldown/binding-linux-s390x-gnu | 1.0.0-rc.12 | MIT | services/agent/admin/panel |
 | js | @rolldown/binding-linux-s390x-gnu | 1.4.0 | MIT | docs-site |
-| js | @rolldown/binding-linux-s390x-gnu | 1.5.1 | MIT | docs-site |
+| js | @rolldown/binding-linux-s390x-gnu | 1.5.1 | MIT | docs-site, services/agent/admin/panel |
 | js | @rolldown/binding-linux-x64-gnu | 1.0.0-rc.10 | MIT | services/agent/admin/dashboard |
-| js | @rolldown/binding-linux-x64-gnu | 1.0.0-rc.12 | MIT | services/agent/admin/panel |
 | js | @rolldown/binding-linux-x64-gnu | 1.4.0 | MIT | docs-site |
-| js | @rolldown/binding-linux-x64-gnu | 1.5.1 | MIT | docs-site |
+| js | @rolldown/binding-linux-x64-gnu | 1.5.1 | MIT | docs-site, services/agent/admin/panel |
 | js | @rolldown/binding-linux-x64-musl | 1.0.0-rc.10 | MIT | services/agent/admin/dashboard |
-| js | @rolldown/binding-linux-x64-musl | 1.0.0-rc.12 | MIT | services/agent/admin/panel |
 | js | @rolldown/binding-linux-x64-musl | 1.4.0 | MIT | docs-site |
-| js | @rolldown/binding-linux-x64-musl | 1.5.1 | MIT | docs-site |
+| js | @rolldown/binding-linux-x64-musl | 1.5.1 | MIT | docs-site, services/agent/admin/panel |
 | js | @rolldown/binding-openharmony-arm64 | 1.0.0-rc.10 | MIT | services/agent/admin/dashboard |
-| js | @rolldown/binding-openharmony-arm64 | 1.0.0-rc.12 | MIT | services/agent/admin/panel |
 | js | @rolldown/binding-openharmony-arm64 | 1.4.0 | MIT | docs-site |
-| js | @rolldown/binding-openharmony-arm64 | 1.5.1 | MIT | docs-site |
+| js | @rolldown/binding-openharmony-arm64 | 1.5.1 | MIT | docs-site, services/agent/admin/panel |
 | js | @rolldown/binding-wasm32-wasi | 1.0.0-rc.10 | MIT | services/agent/admin/dashboard |
-| js | @rolldown/binding-wasm32-wasi | 1.0.0-rc.12 | MIT | services/agent/admin/panel |
 | js | @rolldown/binding-wasm32-wasi | 1.4.0 | MIT | docs-site |
-| js | @rolldown/binding-wasm32-wasi | 1.5.1 | MIT | docs-site |
+| js | @rolldown/binding-wasm32-wasi | 1.5.1 | MIT | docs-site, services/agent/admin/panel |
 | js | @rolldown/binding-win32-arm64-msvc | 1.0.0-rc.10 | MIT | services/agent/admin/dashboard |
-| js | @rolldown/binding-win32-arm64-msvc | 1.0.0-rc.12 | MIT | services/agent/admin/panel |
 | js | @rolldown/binding-win32-arm64-msvc | 1.4.0 | MIT | docs-site |
-| js | @rolldown/binding-win32-arm64-msvc | 1.5.1 | MIT | docs-site |
+| js | @rolldown/binding-win32-arm64-msvc | 1.5.1 | MIT | docs-site, services/agent/admin/panel |
 | js | @rolldown/binding-win32-x64-msvc | 1.0.0-rc.10 | MIT | services/agent/admin/dashboard |
-| js | @rolldown/binding-win32-x64-msvc | 1.0.0-rc.12 | MIT | services/agent/admin/panel |
 | js | @rolldown/binding-win32-x64-msvc | 1.4.0 | MIT | docs-site |
-| js | @rolldown/binding-win32-x64-msvc | 1.5.1 | MIT | docs-site |
+| js | @rolldown/binding-win32-x64-msvc | 1.5.1 | MIT | docs-site, services/agent/admin/panel |
 | js | @rolldown/pluginutils | 1.0.0-rc.10 | MIT | services/agent/admin/dashboard |
-| js | @rolldown/pluginutils | 1.0.0-rc.12 | MIT | services/agent/admin/panel |
 | js | @rolldown/pluginutils | 1.0.0-rc.7 | MIT | services/agent/admin/dashboard, services/agent/admin/panel |
-| js | @rolldown/pluginutils | 1.1.2 | MIT | docs-site |
+| js | @rolldown/pluginutils | 1.1.2 | MIT | docs-site, services/agent/admin/panel |
 | js | @rtsao/scc | 1.1.0 | MIT | apps/admin |
 | js | @rushstack/eslint-patch | 1.16.1 | MIT | apps/admin |
 | js | @shikijs/core | 4.7.0 | MIT | docs-site |
@@ -830,29 +812,29 @@ Total: 1300 packages (1097 JS, 203 Python).
 | js | layout-base | 2.0.1 | MIT | docs-site |
 | js | levn | 0.4.1 | MIT | apps/admin, services/agent/admin/dashboard |
 | js | lightningcss | 1.32.0 | MPL-2.0 | services/agent/admin/dashboard, services/agent/admin/panel |
-| js | lightningcss | 1.33.0 | MPL-2.0 | docs-site |
+| js | lightningcss | 1.33.0 | MPL-2.0 | docs-site, services/agent/admin/panel |
 | js | lightningcss-android-arm64 | 1.32.0 | MPL-2.0 | services/agent/admin/dashboard, services/agent/admin/panel |
-| js | lightningcss-android-arm64 | 1.33.0 | MPL-2.0 | docs-site |
+| js | lightningcss-android-arm64 | 1.33.0 | MPL-2.0 | docs-site, services/agent/admin/panel |
 | js | lightningcss-darwin-arm64 | 1.32.0 | MPL-2.0 | services/agent/admin/dashboard, services/agent/admin/panel |
-| js | lightningcss-darwin-arm64 | 1.33.0 | MPL-2.0 | docs-site |
+| js | lightningcss-darwin-arm64 | 1.33.0 | MPL-2.0 | docs-site, services/agent/admin/panel |
 | js | lightningcss-darwin-x64 | 1.32.0 | MPL-2.0 | services/agent/admin/dashboard, services/agent/admin/panel |
-| js | lightningcss-darwin-x64 | 1.33.0 | MPL-2.0 | docs-site |
+| js | lightningcss-darwin-x64 | 1.33.0 | MPL-2.0 | docs-site, services/agent/admin/panel |
 | js | lightningcss-freebsd-x64 | 1.32.0 | MPL-2.0 | services/agent/admin/dashboard, services/agent/admin/panel |
-| js | lightningcss-freebsd-x64 | 1.33.0 | MPL-2.0 | docs-site |
+| js | lightningcss-freebsd-x64 | 1.33.0 | MPL-2.0 | docs-site, services/agent/admin/panel |
 | js | lightningcss-linux-arm-gnueabihf | 1.32.0 | MPL-2.0 | services/agent/admin/dashboard, services/agent/admin/panel |
-| js | lightningcss-linux-arm-gnueabihf | 1.33.0 | MPL-2.0 | docs-site |
+| js | lightningcss-linux-arm-gnueabihf | 1.33.0 | MPL-2.0 | docs-site, services/agent/admin/panel |
 | js | lightningcss-linux-arm64-gnu | 1.32.0 | MPL-2.0 | services/agent/admin/dashboard, services/agent/admin/panel |
-| js | lightningcss-linux-arm64-gnu | 1.33.0 | MPL-2.0 | docs-site |
+| js | lightningcss-linux-arm64-gnu | 1.33.0 | MPL-2.0 | docs-site, services/agent/admin/panel |
 | js | lightningcss-linux-arm64-musl | 1.32.0 | MPL-2.0 | services/agent/admin/dashboard, services/agent/admin/panel |
-| js | lightningcss-linux-arm64-musl | 1.33.0 | MPL-2.0 | docs-site |
+| js | lightningcss-linux-arm64-musl | 1.33.0 | MPL-2.0 | docs-site, services/agent/admin/panel |
 | js | lightningcss-linux-x64-gnu | 1.32.0 | MPL-2.0 | services/agent/admin/dashboard, services/agent/admin/panel |
-| js | lightningcss-linux-x64-gnu | 1.33.0 | MPL-2.0 | docs-site |
+| js | lightningcss-linux-x64-gnu | 1.33.0 | MPL-2.0 | docs-site, services/agent/admin/panel |
 | js | lightningcss-linux-x64-musl | 1.32.0 | MPL-2.0 | services/agent/admin/dashboard, services/agent/admin/panel |
-| js | lightningcss-linux-x64-musl | 1.33.0 | MPL-2.0 | docs-site |
+| js | lightningcss-linux-x64-musl | 1.33.0 | MPL-2.0 | docs-site, services/agent/admin/panel |
 | js | lightningcss-win32-arm64-msvc | 1.32.0 | MPL-2.0 | services/agent/admin/dashboard, services/agent/admin/panel |
-| js | lightningcss-win32-arm64-msvc | 1.33.0 | MPL-2.0 | docs-site |
+| js | lightningcss-win32-arm64-msvc | 1.33.0 | MPL-2.0 | docs-site, services/agent/admin/panel |
 | js | lightningcss-win32-x64-msvc | 1.32.0 | MPL-2.0 | services/agent/admin/dashboard, services/agent/admin/panel |
-| js | lightningcss-win32-x64-msvc | 1.33.0 | MPL-2.0 | docs-site |
+| js | lightningcss-win32-x64-msvc | 1.33.0 | MPL-2.0 | docs-site, services/agent/admin/panel |
 | js | locate-path | 6.0.0 | MIT | apps/admin, services/agent/admin/dashboard |
 | js | lodash-es | 4.18.1 | MIT | docs-site |
 | js | lodash.merge | 4.6.2 | MIT | apps/admin, services/agent/admin/dashboard |
@@ -939,7 +921,7 @@ Total: 1300 packages (1097 JS, 203 Python).
 | js | nanoid | 3.3.11 | MIT | services/agent/admin/dashboard |
 | js | nanoid | 3.3.20 | MIT | apps/admin, docs-site, services/agent/admin/panel |
 | js | napi-postinstall | 0.3.4 | MIT | apps/admin |
-| js | napi-windows-process-start-time | 0.1.0 | MIT | docs-site |
+| js | napi-windows-process-start-time | 0.1.0 | MIT | docs-site, services/agent/admin/panel |
 | js | natural-compare | 1.4.0 | MIT | apps/admin, services/agent/admin/dashboard |
 | js | neotraverse | 1.0.2 | MIT | docs-site |
 | js | next | 15.5.28 | MIT | apps/admin |
@@ -982,8 +964,8 @@ Total: 1300 packages (1097 JS, 203 Python).
 | js | picocolors | 1.1.1 | ISC | apps/admin, docs-site, services/agent/admin/dashboard, services/agent/admin/panel |
 | js | picomatch | 2.3.2 | MIT | apps/admin, docs-site |
 | js | picomatch | 4.0.3 | MIT | services/agent/admin/dashboard |
-| js | picomatch | 4.0.4 | MIT | apps/admin, services/agent/admin/panel |
-| js | picomatch | 4.0.7 | MIT | docs-site |
+| js | picomatch | 4.0.4 | MIT | apps/admin |
+| js | picomatch | 4.0.7 | MIT | docs-site, services/agent/admin/panel |
 | js | points-on-curve | 0.2.0 | MIT | docs-site |
 | js | points-on-path | 0.2.1 | MIT | docs-site |
 | js | possible-typed-array-names | 1.1.0 | MIT | apps/admin |
@@ -1040,9 +1022,8 @@ Total: 1300 packages (1097 JS, 203 Python).
 | js | reusify | 1.1.0 | MIT | apps/admin |
 | js | robust-predicates | 3.0.3 | Unlicense | docs-site |
 | js | rolldown | 1.0.0-rc.10 | MIT | services/agent/admin/dashboard |
-| js | rolldown | 1.0.0-rc.12 | MIT | services/agent/admin/panel |
 | js | rolldown | 1.4.0 | MIT | docs-site |
-| js | rolldown | 1.5.1 | MIT | docs-site |
+| js | rolldown | 1.5.1 | MIT | docs-site, services/agent/admin/panel |
 | js | roughjs | 4.6.6 | MIT | docs-site |
 | js | run-parallel | 1.2.0 | MIT | apps/admin |
 | js | rw | 1.3.3 | BSD-3-Clause | docs-site |
@@ -1110,8 +1091,8 @@ Total: 1300 packages (1097 JS, 203 Python).
 | js | tiny-inflate | 1.0.3 | MIT | docs-site |
 | js | tinyclip | 1.0.4 | MIT | docs-site |
 | js | tinyexec | 1.6.0 | MIT | docs-site |
-| js | tinyglobby | 0.2.15 | MIT | apps/admin, services/agent/admin/dashboard, services/agent/admin/panel |
-| js | tinyglobby | 0.2.17 | MIT | docs-site |
+| js | tinyglobby | 0.2.15 | MIT | apps/admin, services/agent/admin/dashboard |
+| js | tinyglobby | 0.2.17 | MIT | docs-site, services/agent/admin/panel |
 | js | tinyps | 0.5.2 | MIT | docs-site |
 | js | to-regex-range | 5.0.1 | MIT | apps/admin |
 | js | trim-lines | 3.0.1 | MIT | docs-site |
@@ -1158,8 +1139,8 @@ Total: 1300 packages (1097 JS, 203 Python).
 | js | vfile-location | 5.0.4 | MIT | docs-site |
 | js | vfile-message | 4.0.4 | MIT | docs-site |
 | js | vite | 8.0.1 | MIT | services/agent/admin/dashboard |
-| js | vite | 8.0.3 | MIT | services/agent/admin/panel |
 | js | vite | 8.4.4 | MIT | docs-site |
+| js | vite | 8.4.5 | MIT | services/agent/admin/panel |
 | js | vitefu | 1.1.4 | MIT | docs-site |
 | js | web-namespaces | 2.0.1 | MIT | docs-site |
 | js | which | 2.0.2 | ISC | apps/admin, services/agent/admin/dashboard |
