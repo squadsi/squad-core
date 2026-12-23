@@ -1,0 +1,45 @@
+---
+title: squad-core に実在するオープンソースの issue を2つ任せてみた
+description: 有名な Python プロジェクトの未解決 issue 2件を、squad-core はそれぞれ1時間以内・4ドル未満で解決しました。私は各プロジェクト自身のツールで結果を確認しました。
+sidebar:
+  label: 実在する issue 2件
+---
+
+**どちらも解決しました——それぞれ4ドル未満で。**
+
+squad-core は、私が作ったオープンソース（FSL-1.1-ALv2）のセルフホスト型 AI ソフトウェアチームです。変更したい内容をふつうの言葉で説明し、計画を承認すると、あなたが選んだモデルとあなた自身のキーを使って pull request を作成します。
+
+それが実際に何を意味するかを示すため、私は有名な Python プロジェクトにある実在の未解決 issue を2つ任せ、すべての結果をそれぞれのプロジェクト自身のツールで確認しました。
+
+## 1. modelcontextprotocol/python-sdk #156 —— Jupyter で stderr へのログ出力が壊れる
+
+2025年1月から未解決のままで、コミュニティから出された約14件の pull request がマージされずに閉じられています。
+
+| モデル | 結果 | 時間 | コスト |
+|---|---|---|---|
+| Claude Sonnet 5.6（軽いステップは Haiku 5.5） | ✅ 解決 | 42分 | 3.63ドル |
+| Sonnet 5.6 が計画 + DeepSeek v4-pro がコーディング | ✅ 解決 | 52分 | 3.14ドル |
+
+検証方法：Jupyter を再現するスクリプトが main では失敗し、パッチでは5つのシナリオすべてで成功；pyright（strict）：新しいエラー0件；テストスイート全体：カバレッジ100%で8,534件成功、ハングなし；クリーンな環境でのインストールと import：問題なし。
+
+## 2. pytest-dev/pytest #14853 —— FixtureFunctionDefinition を公開 API にする
+
+| モデル | 結果 | 時間 | コスト |
+|---|---|---|---|
+| Claude Sonnet 5.6（軽いステップは Haiku 5.5） | ✅ 解決 | 32分 | 2.82ドル |
+| Sonnet 5.6 が計画 + DeepSeek v4-pro がコーディング | ✅ 解決 | 28.5分 | 2.32ドル |
+
+検証方法：求められた27項目がすべてそろっている（公開エクスポート、ジェネリック型、オーバーロード、型テスト、ドキュメント、変更履歴）；リポジトリ全体に mypy：新しいエラー0件；テストスイート：新たな失敗なし；クリーンな環境でのインストールと import：問題なし。
+
+## これが意味すること
+
+- **デモではなく、実在の issue。** メンテナンスが続く2つのプロジェクトを、それぞれのリンター、型チェッカー、テストで確認しました。
+- **1時間未満、4ドル未満。** ふつうの言葉で書いた依頼から、レビューできる状態の pull request まで。
+- **あなたのモデル、あなたのサーバー。** すべて Claude で動かすことも、Claude に計画させてより安いモデルにコードを書かせることもできます——この組み合わせは2つの issue を約15〜20%安く解決しました。
+
+どちらの修正も公開されており、誰でも確認して再実行できます：
+
+- [https://github.com/squadsi/python-sdk/tree/squad-core/issue-156](https://github.com/squadsi/python-sdk/tree/squad-core/issue-156)
+- [https://github.com/squadsi/pytest/tree/squad-core/issue-14853](https://github.com/squadsi/pytest/tree/squad-core/issue-14853)
+
+squad-core を試す：[https://github.com/squadsi/squad-core](https://github.com/squadsi/squad-core) · [ステージごとのモデル選び](/ja/models/choosing-per-stage/)

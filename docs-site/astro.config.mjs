@@ -167,6 +167,11 @@ export default defineConfig({
 					],
 				},
 				{
+					label: 'Results',
+					translations: { tr: 'Sonuçlar', ar: 'النتائج', 'zh-CN': '实测结果', ko: '결과', ja: '実績' },
+					items: [{ slug: 'results/real-issues' }],
+				},
+				{
 					label: 'Reference',
 					translations: { tr: 'Başvuru', ar: 'المرجع', 'zh-CN': '参考', ko: '레퍼런스', ja: 'リファレンス' },
 					items: [{ slug: 'reference/configuration' }, { slug: 'reference/cli' }],

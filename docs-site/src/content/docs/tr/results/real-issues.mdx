@@ -1,0 +1,45 @@
+---
+title: squad-core'a iki gerçek açık kaynak sorunu verdim
+description: Tanınmış Python projelerindeki iki açık sorun; squad-core ikisini de bir saatten kısa sürede ve her biri 4 doların altında bir maliyetle çözdü, sonuçları her projenin kendi araçlarıyla kontrol ettim.
+sidebar:
+  label: İki gerçek sorun
+---
+
+**İkisini de çözdü — her biri 4 doların altında.**
+
+squad-core, geliştirdiğim açık kaynaklı (FSL-1.1-ALv2), kendi sunucularınızda çalışan bir yapay zekâ yazılım ekibi. Yapmak istediğiniz değişikliği sade bir dille anlatıyorsunuz, planı onaylıyorsunuz ve o da seçtiğiniz modeli kendi anahtarınızla kullanarak bir pull request açıyor.
+
+Bunun pratikte ne anlama geldiğini göstermek için onu tanınmış Python projelerindeki iki gerçek, açık soruna yönlendirdim ve her sonucu projelerin kendi araçlarıyla kontrol ettim.
+
+## 1. modelcontextprotocol/python-sdk #156 — Jupyter içinde stderr günlüğü bozuluyor
+
+Ocak 2025'ten beri açık; topluluktan gelen yaklaşık 14 pull request birleştirilmeden kapatılmış.
+
+| Modeller | Sonuç | Süre | Maliyet |
+|---|---|---|---|
+| Claude Sonnet 5.6 (hafif adımlar için Haiku 5.5) | ✅ Çözüldü | 42 dk | 3,63 $ |
+| Planı Sonnet 5.6, kodu DeepSeek v4-pro yazar | ✅ Çözüldü | 52 dk | 3,14 $ |
+
+Nasıl doğrulandı: Jupyter'i taklit eden bir yeniden üretim betiği main üzerinde başarısız oluyor, yamayla 5 senaryonun 5'inde de geçiyor; pyright (katı mod): 0 yeni hata; tüm test paketi: %100 kapsamla 8.534 test geçti, takılan yok; temiz ortamda kurulum ve içe aktarma: sorunsuz.
+
+## 2. pytest-dev/pytest #14853 — FixtureFunctionDefinition'ı genel API'ye açmak
+
+| Modeller | Sonuç | Süre | Maliyet |
+|---|---|---|---|
+| Claude Sonnet 5.6 (hafif adımlar için Haiku 5.5) | ✅ Çözüldü | 32 dk | 2,82 $ |
+| Planı Sonnet 5.6, kodu DeepSeek v4-pro yazar | ✅ Çözüldü | 28,5 dk | 2,32 $ |
+
+Nasıl doğrulandı: istenen 27 maddenin tamamı mevcut (genel dışa aktarma, jenerik tipler, overload'lar, tip testleri, dokümantasyon, değişiklik günlüğü); tüm depo üzerinde mypy: 0 yeni hata; test paketi: yeni başarısızlık yok; temiz ortamda kurulum ve içe aktarma: sorunsuz.
+
+## Bu ne anlama geliyor
+
+- **Demo değil, gerçek sorunlar.** Bakımı süren iki proje; sonuçlar kendi linter'ları, tip denetleyicileri ve testleriyle kontrol edildi.
+- **Bir saatten kısa, 4 dolardan az.** Sade dille yazılmış bir istekten incelemeye hazır bir pull request'e.
+- **Sizin modelleriniz, sizin sunucularınız.** Her şeyi Claude ile çalıştırın ya da planı Claude yapsın, kodu daha ucuz bir model yazsın — bu karışım iki sorunu da yaklaşık %15–20 daha ucuza çözdü.
+
+İki düzeltme de herkesin inceleyip yeniden çalıştırabilmesi için herkese açık:
+
+- [https://github.com/squadsi/python-sdk/tree/squad-core/issue-156](https://github.com/squadsi/python-sdk/tree/squad-core/issue-156)
+- [https://github.com/squadsi/pytest/tree/squad-core/issue-14853](https://github.com/squadsi/pytest/tree/squad-core/issue-14853)
+
+squad-core'u deneyin: [https://github.com/squadsi/squad-core](https://github.com/squadsi/squad-core) · [Aşama başına model seçimi](/tr/models/choosing-per-stage/)
