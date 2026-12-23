@@ -478,7 +478,7 @@ Total: 1258 packages (1054 JS, 204 Python).
 | js | bail | 2.0.2 | MIT | docs-site |
 | js | balanced-match | 1.0.2 | MIT | apps/admin, services/agent/admin/dashboard |
 | js | balanced-match | 4.0.4 | MIT | apps/admin, services/agent/admin/dashboard |
-| js | baseline-browser-mapping | 2.10.10 | Apache-2.0 | services/agent/admin/dashboard |
+| js | baseline-browser-mapping | 2.11.46 | Apache-2.0 | services/agent/admin/dashboard |
 | js | bcp-47 | 2.1.2 | MIT | docs-site |
 | js | bcp-47-match | 2.0.3 | MIT | docs-site |
 | js | boolbase | 1.0.0 | ISC | docs-site |
