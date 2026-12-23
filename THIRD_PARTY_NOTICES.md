@@ -263,16 +263,16 @@ Total: 1259 packages (1055 JS, 204 Python).
 | js | @napi-rs/wasm-runtime | 0.2.12 | MIT | apps/admin |
 | js | @napi-rs/wasm-runtime | 1.1.1 | MIT | services/agent/admin/dashboard, services/agent/admin/panel |
 | js | @napi-rs/wasm-runtime | 1.3.0 | MIT | docs-site |
-| js | @next/env | 15.5.28 | MIT | apps/admin |
+| js | @next/env | 15.5.29 | MIT | apps/admin |
 | js | @next/eslint-plugin-next | 15.5.28 | MIT | apps/admin |
-| js | @next/swc-darwin-arm64 | 15.5.28 | MIT | apps/admin |
-| js | @next/swc-darwin-x64 | 15.5.28 | MIT | apps/admin |
-| js | @next/swc-linux-arm64-gnu | 15.5.28 | MIT | apps/admin |
-| js | @next/swc-linux-arm64-musl | 15.5.28 | MIT | apps/admin |
-| js | @next/swc-linux-x64-gnu | 15.5.28 | MIT | apps/admin |
-| js | @next/swc-linux-x64-musl | 15.5.28 | MIT | apps/admin |
-| js | @next/swc-win32-arm64-msvc | 15.5.28 | MIT | apps/admin |
-| js | @next/swc-win32-x64-msvc | 15.5.28 | MIT | apps/admin |
+| js | @next/swc-darwin-arm64 | 15.5.29 | MIT | apps/admin |
+| js | @next/swc-darwin-x64 | 15.5.29 | MIT | apps/admin |
+| js | @next/swc-linux-arm64-gnu | 15.5.29 | MIT | apps/admin |
+| js | @next/swc-linux-arm64-musl | 15.5.29 | MIT | apps/admin |
+| js | @next/swc-linux-x64-gnu | 15.5.29 | MIT | apps/admin |
+| js | @next/swc-linux-x64-musl | 15.5.29 | MIT | apps/admin |
+| js | @next/swc-win32-arm64-msvc | 15.5.29 | MIT | apps/admin |
+| js | @next/swc-win32-x64-msvc | 15.5.29 | MIT | apps/admin |
 | js | @nodelib/fs.scandir | 2.1.5 | MIT | apps/admin |
 | js | @nodelib/fs.stat | 2.0.5 | MIT | apps/admin |
 | js | @nodelib/fs.walk | 1.2.8 | MIT | apps/admin |
@@ -773,7 +773,7 @@ Total: 1259 packages (1055 JS, 204 Python).
 | js | isarray | 2.0.5 | MIT | apps/admin |
 | js | isexe | 2.0.0 | ISC | apps/admin, services/agent/admin/dashboard |
 | js | iterator.prototype | 1.1.5 | MIT | apps/admin |
-| js | jiti | 2.6.1 | MIT | apps/admin, services/agent/admin/dashboard, services/agent/admin/panel |
+| js | jiti | 2.6.1 | MIT | services/agent/admin/dashboard, services/agent/admin/panel |
 | js | js-tokens | 4.0.0 | MIT | apps/admin, services/agent/admin/dashboard |
 | js | js-yaml | 4.1.1 | MIT | services/agent/admin/dashboard |
 | js | js-yaml | 4.3.2 | MIT | apps/admin |
@@ -906,7 +906,7 @@ Total: 1259 packages (1055 JS, 204 Python).
 | js | napi-windows-process-start-time | 0.1.0 | MIT | docs-site, services/agent/admin/dashboard, services/agent/admin/panel |
 | js | natural-compare | 1.4.0 | MIT | apps/admin, services/agent/admin/dashboard |
 | js | neotraverse | 1.0.2 | MIT | docs-site |
-| js | next | 15.5.28 | MIT | apps/admin |
+| js | next | 15.5.29 | MIT | apps/admin |
 | js | nlcst-to-string | 4.0.0 | MIT | docs-site |
 | js | node-exports-info | 1.6.0 | MIT | apps/admin |
 | js | node-fetch-native | 1.6.7 | MIT | docs-site |
