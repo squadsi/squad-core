@@ -24,7 +24,7 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 
 | Licence | Packages |
 |---|---|
-| MIT | 971 |
+| MIT | 976 |
 | Apache-2.0 | 74 |
 | ISC | 58 |
 | BSD-3-Clause | 34 |
@@ -74,7 +74,7 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 | Python-2.0 | 1 |
 | Python-2.0.1 | 1 |
 
-Total: 1293 packages (1090 JS, 203 Python).
+Total: 1298 packages (1095 JS, 203 Python).
 
 ## Packages
 
@@ -156,14 +156,19 @@ Total: 1293 packages (1090 JS, 203 Python).
 | js | @clack/prompts | 1.9.0 | MIT | docs-site |
 | js | @ctrl/tinycolor | 4.3.2 | MIT | docs-site |
 | js | @emnapi/core | 1.11.1 | MIT | docs-site |
+| js | @emnapi/core | 1.11.3 | MIT | services/agent/admin/panel |
+| js | @emnapi/core | 1.8.1 | MIT | services/agent/admin/panel |
 | js | @emnapi/core | 1.9.1 | MIT | apps/admin, services/agent/admin/dashboard |
 | js | @emnapi/core | 2.0.0-beta.3 | MIT | docs-site |
 | js | @emnapi/runtime | 1.11.1 | MIT | docs-site |
-| js | @emnapi/runtime | 1.11.3 | MIT | apps/admin, docs-site |
+| js | @emnapi/runtime | 1.11.3 | MIT | apps/admin, docs-site, services/agent/admin/panel |
+| js | @emnapi/runtime | 1.8.1 | MIT | services/agent/admin/panel |
 | js | @emnapi/runtime | 1.9.1 | MIT | services/agent/admin/dashboard |
 | js | @emnapi/runtime | 2.0.0-beta.3 | MIT | docs-site |
+| js | @emnapi/wasi-threads | 1.1.0 | MIT | services/agent/admin/panel |
 | js | @emnapi/wasi-threads | 1.2.0 | MIT | apps/admin, services/agent/admin/dashboard |
 | js | @emnapi/wasi-threads | 1.2.2 | MIT | docs-site |
+| js | @emnapi/wasi-threads | 1.2.3 | MIT | services/agent/admin/panel |
 | js | @emnapi/wasi-threads | 2.2.0 | MIT | docs-site |
 | js | @eslint-community/eslint-utils | 4.9.1 | MIT | apps/admin, services/agent/admin/dashboard |
 | js | @eslint-community/regexpp | 4.12.2 | MIT | apps/admin, services/agent/admin/dashboard |
@@ -256,7 +261,7 @@ Total: 1293 packages (1090 JS, 203 Python).
 | js | @mdx-js/mdx | 3.1.1 | MIT | docs-site |
 | js | @mermaid-js/parser | 2.0.1 | MIT | docs-site |
 | js | @napi-rs/wasm-runtime | 0.2.12 | MIT | apps/admin |
-| js | @napi-rs/wasm-runtime | 1.1.1 | MIT | services/agent/admin/dashboard |
+| js | @napi-rs/wasm-runtime | 1.1.1 | MIT | services/agent/admin/dashboard, services/agent/admin/panel |
 | js | @napi-rs/wasm-runtime | 1.1.2 | MIT | services/agent/admin/panel |
 | js | @napi-rs/wasm-runtime | 1.3.0 | MIT | docs-site |
 | js | @next/env | 15.5.28 | MIT | apps/admin |
@@ -1071,9 +1076,9 @@ Total: 1293 packages (1090 JS, 203 Python).
 | js | smol-toml | 1.9.1 | BSD-3-Clause | docs-site |
 | js | source-map | 0.7.6 | BSD-3-Clause | docs-site |
 | js | source-map | 0.8.0 | BSD-3-Clause | docs-site |
-| js | source-map-js | 1.2.1 | BSD-3-Clause | services/agent/admin/dashboard, services/agent/admin/panel |
+| js | source-map-js | 1.2.1 | BSD-3-Clause | services/agent/admin/dashboard |
 | js | source-map-js | 1.2.2 | BSD-3-Clause | apps/admin |
-| js | source-map-js | 1.3.0 | BSD-3-Clause | docs-site |
+| js | source-map-js | 1.3.0 | BSD-3-Clause | docs-site, services/agent/admin/panel |
 | js | space-separated-tokens | 2.0.2 | MIT | docs-site |
 | js | stable-hash | 0.0.5 | MIT | apps/admin |
 | js | starlight-links-validator | 0.27.2 | MIT | docs-site |
