@@ -293,6 +293,16 @@ def _safe_temperature(model: str, temperature: float) -> float:
         return 1.0
     if "sonnet-5" in _m or "haiku-5" in _m:
         return 1.0
+    # Data, not names: models.json "temperature": "omit" / "fixed_1" (e.g. Claude Opus 5.6,
+    # which rejects temperature=0). "omit" models get 1.0 here and the LiteLLM wrapper
+    # (model_params.apply) drops the parameter before the request is sent.
+    try:
+        import model_params
+
+        if model_params.temperature_policy(model) in ("omit", "fixed_1"):
+            return 1.0
+    except Exception as e:  # noqa: BLE001 - never block a call on the capability list
+        print(f"[claude_runner] temperature policy unavailable: {type(e).__name__}", flush=True)
     return temperature
 
 

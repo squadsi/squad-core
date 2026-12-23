@@ -51,6 +51,14 @@ docker compose exec agent python -m tools.first_run check     # exit 0 = every r
 API (admin token): `GET /api/setup/presets`, `POST /api/setup/presets/{name}/apply`
 (audited as `models.preset_apply`).
 
+`preset apply` then makes **one tiny live call per preset model**, sent the way
+the stages send it (temperature 0 through the per-model parameter policy), and
+exits 1 naming the model and its stages when a call fails; `--no-smoke` skips
+it. Models that accept only their default temperature are marked in
+`models.json` (`"temperature": "omit"` or `"fixed_1"`); the LiteLLM wrapper
+then drops or pins the parameter on every call (Claude Opus 5.6 rejects
+`temperature=0`, which used to break `claude-opus-plan` at the first spec call).
+
 Applying writes `stage_model_config` — one row per stage, **no hidden
 fallback chain**. Add fallbacks yourself in **Models → per stage** if you want
 them (the chain walker then tries rung 2 when rung 1 fails), or set

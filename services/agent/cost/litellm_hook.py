@@ -509,6 +509,19 @@ def _wrap_completion(orig):
         except Exception:
             pass
 
+        # ── 2026-12-23 per-model request parameters ──
+        # Only send a temperature the model accepts (models.json "temperature":
+        # omit / fixed_1). Claude Opus 5.6 rejects temperature=0, which broke every
+        # spec_generation call of the claude-opus-plan preset.
+        try:
+            import model_params  # noqa: PLC0415
+
+            model_params.apply(kwargs)
+        except Exception as _mp_err:
+            from observability.logging import get_logger as _mp_logger  # noqa: PLC0415
+
+            _mp_logger("cost.hook").warning("model_params.skipped", error=type(_mp_err).__name__)
+
         # ── 2026-05-24 credential injection for openai_compatible ──
         # The DB's llm_providers.api_key_env / api_base were never
         # threaded through to litellm calls — see comment at top of
