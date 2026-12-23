@@ -774,8 +774,8 @@ Total: 1258 packages (1054 JS, 204 Python).
 | js | iterator.prototype | 1.1.5 | MIT | apps/admin |
 | js | jiti | 2.6.1 | MIT | services/agent/admin/dashboard, services/agent/admin/panel |
 | js | js-tokens | 4.0.0 | MIT | apps/admin, services/agent/admin/dashboard |
-| js | js-yaml | 4.1.1 | MIT | services/agent/admin/dashboard |
 | js | js-yaml | 4.3.2 | MIT | apps/admin |
+| js | js-yaml | 4.3.3 | MIT | services/agent/admin/dashboard |
 | js | jsesc | 3.1.0 | MIT | services/agent/admin/dashboard |
 | js | json-buffer | 3.0.1 | MIT | apps/admin, services/agent/admin/dashboard |
 | js | json-schema-traverse | 0.4.1 | MIT | apps/admin, services/agent/admin/dashboard |
