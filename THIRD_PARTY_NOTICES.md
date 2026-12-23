@@ -24,9 +24,9 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 
 | Licence | Packages |
 |---|---|
-| MIT | 937 |
+| MIT | 933 |
 | Apache-2.0 | 74 |
-| ISC | 58 |
+| ISC | 59 |
 | BSD-3-Clause | 33 |
 | MPL-2.0 | 26 |
 | BSD-2-Clause | 20 |
@@ -74,7 +74,7 @@ portal, chat-platform bridges, the removed hosted Node CLI) are excluded.
 | Python-2.0 | 1 |
 | Python-2.0.1 | 1 |
 
-Total: 1258 packages (1054 JS, 204 Python).
+Total: 1255 packages (1051 JS, 204 Python).
 
 ## Packages
 
@@ -105,26 +105,22 @@ Total: 1258 packages (1054 JS, 204 Python).
 | js | @astrojs/starlight | 0.43.3 | MIT | docs-site |
 | js | @astrojs/telemetry | 3.4.2 | MIT | docs-site |
 | js | @astrojs/vite-plugin-astro | 0.1.6 | MIT | docs-site |
-| js | @babel/code-frame | 7.29.0 | MIT | services/agent/admin/dashboard |
-| js | @babel/compat-data | 7.29.0 | MIT | services/agent/admin/dashboard |
-| js | @babel/core | 7.29.0 | MIT | services/agent/admin/dashboard |
-| js | @babel/generator | 7.29.1 | MIT | services/agent/admin/dashboard |
-| js | @babel/helper-compilation-targets | 7.28.6 | MIT | services/agent/admin/dashboard |
-| js | @babel/helper-globals | 7.28.0 | MIT | services/agent/admin/dashboard |
-| js | @babel/helper-module-imports | 7.28.6 | MIT | services/agent/admin/dashboard |
-| js | @babel/helper-module-transforms | 7.28.6 | MIT | services/agent/admin/dashboard |
-| js | @babel/helper-string-parser | 7.27.1 | MIT | services/agent/admin/dashboard |
-| js | @babel/helper-string-parser | 7.29.20 | MIT | docs-site |
-| js | @babel/helper-validator-identifier | 7.28.5 | MIT | services/agent/admin/dashboard |
-| js | @babel/helper-validator-identifier | 7.29.20 | MIT | docs-site |
-| js | @babel/helper-validator-option | 7.27.1 | MIT | services/agent/admin/dashboard |
-| js | @babel/helpers | 7.29.2 | MIT | services/agent/admin/dashboard |
-| js | @babel/parser | 7.29.2 | MIT | services/agent/admin/dashboard |
-| js | @babel/parser | 7.29.21 | MIT | docs-site |
-| js | @babel/template | 7.28.6 | MIT | services/agent/admin/dashboard |
-| js | @babel/traverse | 7.29.0 | MIT | services/agent/admin/dashboard |
-| js | @babel/types | 7.29.0 | MIT | services/agent/admin/dashboard |
-| js | @babel/types | 7.29.20 | MIT | docs-site |
+| js | @babel/code-frame | 7.29.20 | MIT | services/agent/admin/dashboard |
+| js | @babel/compat-data | 7.29.17 | MIT | services/agent/admin/dashboard |
+| js | @babel/core | 7.29.21 | MIT | services/agent/admin/dashboard |
+| js | @babel/generator | 7.29.21 | MIT | services/agent/admin/dashboard |
+| js | @babel/helper-compilation-targets | 7.29.17 | MIT | services/agent/admin/dashboard |
+| js | @babel/helper-globals | 7.29.17 | MIT | services/agent/admin/dashboard |
+| js | @babel/helper-module-imports | 7.29.17 | MIT | services/agent/admin/dashboard |
+| js | @babel/helper-module-transforms | 7.29.20 | MIT | services/agent/admin/dashboard |
+| js | @babel/helper-string-parser | 7.29.20 | MIT | docs-site, services/agent/admin/dashboard |
+| js | @babel/helper-validator-identifier | 7.29.20 | MIT | docs-site, services/agent/admin/dashboard |
+| js | @babel/helper-validator-option | 7.29.17 | MIT | services/agent/admin/dashboard |
+| js | @babel/helpers | 7.29.20 | MIT | services/agent/admin/dashboard |
+| js | @babel/parser | 7.29.21 | MIT | docs-site, services/agent/admin/dashboard |
+| js | @babel/template | 7.29.17 | MIT | services/agent/admin/dashboard |
+| js | @babel/traverse | 7.29.20 | MIT | services/agent/admin/dashboard |
+| js | @babel/types | 7.29.20 | MIT | docs-site, services/agent/admin/dashboard |
 | js | @braintree/sanitize-url | 7.1.2 | MIT | docs-site |
 | js | @bruits/satteri-android-arm64 | 0.11.7 | MIT | docs-site |
 | js | @bruits/satteri-darwin-arm64 | 0.10.5 | MIT | docs-site |
@@ -1014,7 +1010,8 @@ Total: 1258 packages (1054 JS, 204 Python).
 | js | sax | 1.6.1 | BlueOak-1.0.0 | docs-site |
 | js | sax | 1.8.1 | BlueOak-1.0.0 | docs-site |
 | js | scheduler | 0.27.0 | MIT | apps/admin, services/agent/admin/dashboard, services/agent/admin/panel |
-| js | semver | 6.3.1 | ISC | apps/admin, services/agent/admin/dashboard |
+| js | semver | 6.3.1 | ISC | apps/admin |
+| js | semver | 6.3.2 | ISC | services/agent/admin/dashboard |
 | js | semver | 7.7.4 | ISC | services/agent/admin/dashboard |
 | js | semver | 7.8.5 | ISC | apps/admin |
 | js | semver | 7.8.6 | ISC | docs-site |
