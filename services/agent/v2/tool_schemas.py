@@ -784,7 +784,7 @@ def submit_spec_tool_for_inventory(inventory_ids: list[str]) -> dict[str, Any]:
     ids (coverage_graph, 2026-09-15). A deep copy: the module-level schema is never mutated. No
     ids → a plain copy in which covers stays a free string list."""
     from v2.orchestration.criteria_match import patch_ac_schema  # noqa: PLC0415 — coverage-map-repair
-    tool = patch_ac_schema(copy.deepcopy(SUBMIT_SPEC_TOOL))
+    tool = __import__("v2.spec_declined", fromlist=["_"]).add_declined(patch_ac_schema(copy.deepcopy(SUBMIT_SPEC_TOOL)))
     ids = [i for i in dict.fromkeys(inventory_ids or []) if isinstance(i, str) and i]
     if ids:
         props = tool["function"]["parameters"]["properties"]["todos"]["items"]["properties"]

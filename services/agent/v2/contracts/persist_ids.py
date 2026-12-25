@@ -56,6 +56,15 @@ def analysis_extras(parsed: Any) -> dict:
     # write guard and the commit guard read it (v2/repo_test_conventions).
     if isinstance(p.get("tests_policy"), dict) and p["tests_policy"]:
         out["tests_policy"] = p["tests_policy"]
+    # 2026-12-25: the parts of the request the planner declined (Hard Rule 12) — the plan-coverage check
+    # (v2/requirements_coverage) must never put them back.
+    dec = p.get("declined")
+    if isinstance(dec, list):
+        kept = [{"item": str(d.get("item") or "")[:300], "reason": str(d.get("reason") or "")[:300]}
+                if isinstance(d, dict) else {"item": str(d)[:300], "reason": ""}
+                for d in dec[:40] if (d.get("item") if isinstance(d, dict) else d)]
+        if kept:
+            out["declined"] = kept
     return out
 
 
