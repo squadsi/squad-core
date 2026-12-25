@@ -36,6 +36,7 @@ async def try_handle_approval_reply(
     chat_id: str,
     tenant_id: str,
     wa_send_func: Callable,
+    orch=None,
 ) -> Optional[str]:
     """Returns:
         None — message is not an approval reply, caller should continue
@@ -74,6 +75,14 @@ async def try_handle_approval_reply(
 
     # ── Find the pending request ────────────────────────────────────
     pending = find_pending_by_ref_code(tenant_id, ref_code)
+    if pending is None and orch is not None:
+        # A plan a request-only user asked for, waiting for an approver (v2/plan_handoff.py):
+        # "approve S-XXXX" starts it, "deny S-XXXX [reason]" turns it down.
+        from v2 import plan_handoff  # noqa: PLC0415
+        waiting = plan_handoff.find_waiting(tenant_id, ref_code)
+        if waiting is not None:
+            return await plan_handoff.decide(orch, session=waiting, decision=decision, user_id=user_id,
+                                             tenant_id=tenant_id, reason=reason)
     if pending is None:
         return (
             f"❓ I don't see a pending approval for `{ref_code}` in your "

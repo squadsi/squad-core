@@ -477,6 +477,10 @@ def post_approve_ack(orch, session: dict, channel: str, chat_id: str,
         so = _orch_mod()
         state = session.get("state") or ""
         sid = str(session.get("id") or "")
+        from v2 import plan_handoff as _ph  # noqa: PLC0415 — a request-only ✅ starts nothing: no "started" ack
+        if not _ph.may_approve(session.get("phone") or "", session.get("tenant_id") or "", session):
+            _log.info("approve_ack.request_only_no_ack", session_id=sid[:16])
+            return False
         if not sid or not claim_once(approve_ack_key(sid), ttl_s=APPROVE_ACK_TTL_S):
             _log.info("approve_ack.deduped", session_id=sid[:16])
             return False
