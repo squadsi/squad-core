@@ -155,20 +155,20 @@ _GULF = {
 EXACT = {"How to use:": "how_to_use",
          "🧭 Walking the user journeys on a local copy — the ✅/❌ table follows on the PR.": "journey_running"}
 _LEV.update({"how_to_use": "كيف بتستعمله:",
-             "journey_running": "🧭 عم نجرّب رحلة المستخدم على نسخة محلية — جدول ✅/❌ بيوصل على طلب الدمج."})
+             "journey_running": "🧭 Squad عم يجرّب رحلة المستخدم على نسخة محلية — جدول ✅/❌ بيوصل على طلب الدمج."})
 _MSA.update({"how_to_use": "طريقة الاستخدام:",
              "journey_running": "🧭 تُجرَّب رحلة المستخدم على نسخة محلية — يُضاف جدول ✅/❌ إلى طلب الدمج."})
 _EGY.update({"how_to_use": "إزاي تستخدمه:",
-             "journey_running": "🧭 بنجرّب رحلة المستخدم على نسخة محلية — جدول ✅/❌ هيوصل على طلب الدمج."})
+             "journey_running": "🧭 Squad بيجرّب رحلة المستخدم على نسخة محلية — جدول ✅/❌ هيوصل على طلب الدمج."})
 _GULF.update({"how_to_use": "شلون تستخدمه:",
-              "journey_running": "🧭 قاعدين نجرّب رحلة المستخدم على نسخة محلية — جدول ✅/❌ بيوصل على طلب الدمج."})
+              "journey_running": "🧭 Squad قاعد يجرّب رحلة المستخدم على نسخة محلية — جدول ✅/❌ بيوصل على طلب الدمج."})
 _JFAIL_RX = re.compile(r"^🧭 User journeys: (?P<p>\d+)/(?P<n>\d+) ✅ — first ❌ `?(?P<id>[^`\n(]+?)`? "
                        r"\(details in the journey table on the pull request\)\.$")
-_DRAFT_LINK_RX = re.compile(r"^🔗 Draft pull request \(kept as a draft until our checks pass\): (?P<url>\S+)$")
-_LEV["draft_link"] = "🔗 مسودة طلب الدمج (بتضل مسودة لحد ما تنجح فحوصاتنا): {url}"
-_MSA["draft_link"] = "🔗 طلب الدمج مسودة (يبقى مسودة حتى تنجح فحوصاتنا): {url}"
-_EGY["draft_link"] = "🔗 مسودة طلب الدمج (هتفضل مسودة لحد ما فحوصاتنا تنجح): {url}"
-_GULF["draft_link"] = "🔗 مسودة طلب الدمج (بتظل مسودة لين تنجح فحوصاتنا): {url}"
+_DRAFT_LINK_RX = re.compile(r"^🔗 Draft pull request \(kept as a draft until (?:Squad's|our) checks pass\): (?P<url>\S+)$")
+_LEV["draft_link"] = "🔗 مسودة طلب الدمج (بتضل مسودة لحد ما تنجح فحوصات Squad): {url}"
+_MSA["draft_link"] = "🔗 طلب الدمج مسودة (يبقى مسودة حتى تنجح فحوصات Squad): {url}"
+_EGY["draft_link"] = "🔗 مسودة طلب الدمج (هتفضل مسودة لحد ما فحوصات Squad تنجح): {url}"
+_GULF["draft_link"] = "🔗 مسودة طلب الدمج (بتظل مسودة لين تنجح فحوصات Squad): {url}"
 _JPASS_RX = re.compile(r"^🧭 User journeys: (?P<p>\d+)/(?P<n>\d+) ✅\.$")
 _LEV.update({"jfail": "🧭 رحلات المستخدم: {p}/{n} ✅ — أول ❌ `{id}` (التفاصيل بجدول الرحلات على طلب الدمج).",
              "jpass": "🧭 رحلات المستخدم: {p}/{n} ✅."})

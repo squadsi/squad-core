@@ -71,7 +71,7 @@ def _english_words(ar: str) -> set:
 
 def test_exhausted_card_texts_arabic_has_no_english():
     en, ar = transient.question_texts("V1: save a page", transient.PREFLIGHT, 3)
-    assert "🔁 Try again" in en and "3 times" in en and "team has been alerted" in en
+    assert "🔁 Try again" in en and "3 times" in en and "reported for a fix" in en
     assert "«🔁 جرّب مرة تانية»" in ar and "«⏭️ تخطّى»" in ar
     assert _english_words(ar.replace("V1: save a page", "")) == set()
     _en, ar1 = transient.question_texts("x", transient.INTERRUPTED, 1)

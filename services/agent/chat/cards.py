@@ -101,7 +101,7 @@ BUTTONS: dict = {
     # (initiatives/step_bounds.py); nobody builds it implicitly
     # 2026-11-02 B2 (initiatives/env_run.py): the step must run on staging / production data —
     # Squad can't; the team runs it and confirms with the results (needs_owner_run)
-    "spec_run": [Button("ran", "✅ We ran it — results OK", "primary", True),
+    "spec_run": [Button("ran", "✅ Ran it — results OK", "primary", True),
                  Button("nomerge", "⏭️ Mark done without merging"),
                  Button("skip", "⏭️ Skip it"), _CHANGE],
     "spec_hold": [Button("retry", "🔁 Retry the step", "primary"),
@@ -274,7 +274,7 @@ AR_LABELS = {
     "✏️ Something missing": "✏️ في شي ناقص", "⏭️ Skip": "⏭️ تخطّى", "✅ Keep": "✅ خلّيه",
     "🗑️ Retire": "🗑️ ألغيه", "✏️ Answer": "✏️ جاوب", "📝 Add a note": "📝 ضيف ملاحظة",
     "🔄 Redraft sheet": "🔄 أعد كتابة الورقة",
-    "✅ We ran it — results OK": "✅ شغّلناها والنتايج تمام", "⏭️ Skip it": "⏭️ تخطّاها",
+    "✅ Ran it — results OK": "✅ شغّلتها والنتايج تمام", "⏭️ Skip it": "⏭️ تخطّاها",
     "🧪 I tested it myself and it works": "🧪 جرّبته بنفسي وزابط",
     "⏭️ Mark done without merging": "⏭️ اعتبرها خلصت بلا merge",
     # guided flow
@@ -470,7 +470,7 @@ _DONE_EN = {"approve": "✅ Approved", "skip": "⏭️ Skipped", "keep": "✅ Ke
             "nomerge": "⏭️ Done without merge — confirm on the next card",
             "o1": "✅ Option 1", "o2": "✅ Option 2", "o3": "✅ Option 3", "o4": "✅ Option 4"}
 _DONE_AR = {"approve": "✅ انعتمد", "skip": "⏭️ انتخطّى", "keep": "✅ بقي",
-            "retry": "🔁 عم نعيد المحاولة", "accept": "✅ انقبلت كاستثناء",
+            "retry": "🔁 عم تنعاد المحاولة", "accept": "✅ انقبلت كاستثناء",
             "retire": "🗑️ انلغى", "change": "✏️ انطلب تعديل", "answer": "✏️ انجاوب",
             "note": "📝 انضافت ملاحظة", "kind": "🔁 تغيّر نوع المشروع",
             "redraft": "🔄 انطلبت إعادة كتابة الورقة",
@@ -480,11 +480,11 @@ _DONE_AR = {"approve": "✅ انعتمد", "skip": "⏭️ انتخطّى", "kee
             "nomerge": "⏭️ بلا merge — أكّد عالبطاقة الجاية",
             "o1": "✅ الخيار 1", "o2": "✅ الخيار 2", "o3": "✅ الخيار 3", "o4": "✅ الخيار 4"}
 _KIND_APPROVE_EN = {"checkin": "✅ Go", "milestone_done": "✅ Confirmed done"}
-_CLEARED_EN, _CLEARED_AR = "✅ Re-checked and continued", "✅ انفحصت مرة تانية وكمّلنا"
+_CLEARED_EN, _CLEARED_AR = "✅ Re-checked and continued", "✅ انفحصت مرة تانية وكمّل الشغل"
 _KIND_APPROVE_AR = {"checkin": "✅ يلا", "milestone_done": "✅ تأكد إنو خلص"}
 _ARCH_DONE_EN = {"keep": "✅ OK — recommendation kept", "change": "✏️ Changed",
                  "reuse": "♻️ Use what exists", "extend": "➕ Extend it", "new": "🆕 Build new"}
-_ARCH_DONE_AR = {"keep": "✅ موافق — مشينا بالتوصية", "change": "✏️ تغيّر",
+_ARCH_DONE_AR = {"keep": "✅ موافق — مشي الشغل بالتوصية", "change": "✏️ تغيّر",
                  "reuse": "♻️ نستعمل الموجود", "extend": "➕ نوسّعه", "new": "🆕 نبني من جديد"}
 
 
@@ -553,4 +553,4 @@ def working_line(label: str, who: str, channel: str, at: str, lang: str) -> str:
     ch = _channel_label(channel)
     head = t(f"⏳ {who} pressed {label}", f"⏳ {who} كبس {label}", lang)
     return " · ".join([head] + [x for x in (ch, at) if x]) + t(" — working on it…",
-                                                                " — عم نشتغل عليه…", lang)
+                                                                " — عم يشتغل عليه Squad…", lang)

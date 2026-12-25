@@ -256,8 +256,8 @@ SANDBOX_UNAVAILABLE_TOOL = "builder-sandbox"
 # failed because the sandbox was down — plain language, no internals.
 CUSTOMER_UNAVAILABLE_TEXT = (
     "Squad's isolated build sandbox is temporarily unavailable, so this "
-    "build/test step could not run. For security we never run your code "
-    "outside that sandbox. This is an infrastructure problem on our side, not "
+    "build/test step could not run. For security Squad never runs your code "
+    "outside that sandbox. This is an infrastructure problem on Squad's side, not "
     "a problem in your code — nothing was pushed. Please retry in a few minutes."
 )
 
@@ -280,11 +280,11 @@ def setup_failure_text(missing_tool: str) -> str:
     if missing_tool == "memory":   # integrations/build_memory.py (fix #8b)
         return ("Build could not run: memory — Squad's build sandbox ran out of memory building "
                 "this project, also after a retry with low-memory settings. This is a capacity "
-                "limit on our side, not a problem in your code; the build was NOT verified.")
+                "limit on Squad's side, not a problem in your code; the build was NOT verified.")
     return (
         f"The build sandbox doesn't have `{missing_tool}` installed, so the build "
         f"could not be verified and nothing was pushed. This is an infrastructure "
-        f"problem on our side, not a problem in your code."
+        f"problem on Squad's side, not a problem in your code."
     )
 
 

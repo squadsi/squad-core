@@ -2551,9 +2551,9 @@ class SpecOrchestrator:
                     _msg = _localize(
                         "error_spec_chain_exhausted", _user_lang,
                         f"⚠️ I tried {_att_n} different models and still couldn't "
-                        "produce a confident spec for this — that's on our side, "
+                        "produce a confident spec for this — that's a Squad-side problem, "
                         "not your request. Nothing was changed, and it's logged "
-                        "for our team.",
+                        "for review.",
                     )
                 elif sentinel_reason and _sentinel_reason_is_customer_safe(sentinel_reason):
                     # Clean reason — use it. Pick prefix based on whether

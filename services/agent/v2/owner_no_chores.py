@@ -66,6 +66,7 @@ _EN = re.compile(
     r"|\b(?:try|test|check|open)\s+(?:the\s+)?(?:real|changed|actual|live)\s+(?:page|feature|screen|api|endpoint)"
     r"|\btry the change\b|\bcall the api\b|\buse the feature that depends on it\b"
     r"|\b(?:tell|let) us (?:know )?(?:what you see|whether it is a real problem|if it works)"
+    r"|\breply (?:with what you see|whether it is a real problem)"
     r"|\b(?:turn on|enable|switch on)\s+(?:squad's\s+|the\s+)?build check"
     r"|\bmake the repository's ci\b|\badd a ci workflow\b|\brun (?:the |its )?(?:tests|ci|build)\b"
     r"|\b(?:make sure|confirm|verify|check)\s+(?:that\s+)?(?:it|the (?:pr|change|code|branch))\s+(?:still\s+)?"
@@ -86,6 +87,7 @@ _AR = re.compile(
     r"|بيشتغل|يشتغل|يعمل)"
     r"|(?:شغل|فعل)\s+(?:فحص\s+البناء|ال\s*اختبارات|الاختبارات|الـ\s*CI|ال\s*CI)"
     r"|(?:خبرنا|ابعتلنا|قلنا|اخبرنا|أخبرنا)\s+(?:شو|بما|ما)\s+(?:بتشوف|تراه|تشوفه|يظهر|بيطلعلك)"
+    r"|(?<![\u0600-\u06FF])و?رد\s+(?:بشو\s+بتشوف|[اإ]ذا\s+هي\s+مشكل[ةه])"
     r"|(?:على|في)\s+بيئة\s+تجريبية|ناد\s+على\s+ال|(?:لل|ل)?مراجعة\s+(?:ال)?يدوية",
     re.I)
 _TR = re.compile(
@@ -120,9 +122,24 @@ _LABEL = re.compile(r"^\s*(?:[•*\-]\s+|\d+[.)]\s+)?(?:[\U0001F300-\U0001FAFF\u
 _LABEL_ONLY = re.compile(r"^\s*(?:[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]+\s*)?[*_]{0,2}[\w\u0600-\u06FF' ]{2,40}:"
                          r"[*_]{0,2}\s*$")
 _SEG_SPLIT = re.compile(r"(\s+[—–]\s+|(?<=[!?؟;؛])\s+|(?<=[^\d.][.])\s+)")
-_TRIVIAL = re.compile(r"^\W*(?:details (?:are )?on the (?:pr|pull request)|التفاصيل\s*(?:بال|في|على)\s*\S+"
-                      r"|see the (?:pr|pull request)|and we fix from that|ومنصلّح على هالأساس|ومنصلح على هالأساس)\W*$",
+# Matched with fullmatch() on the text trimmed of leading/trailing non-word characters (_trim_nonword): a
+# «^\W*…\W*$» pattern backtracks polynomially on long runs of punctuation (CodeQL py/polynomial-redos).
+_TRIVIAL = re.compile(r"(?:details (?:are )?on the (?:pr|pull request)|التفاصيل\s*(?:بال|في|على)\s*\S+"
+                      r"|see the (?:pr|pull request)|and we fix from that|ومنصلّح على هالأساس|ومنصلح على هالأساس"
+                      r"|(?:and )?it gets fixed from that|وبينصلّح على هالأساس|وبينصلح على هالأساس)",
                       re.I)
+
+
+def _trim_nonword(s: str) -> str:
+    """s without leading / trailing non-word characters (what \\W matches), in linear time."""
+    def word(c: str) -> bool:
+        return c.isalnum() or c == "_"
+    i, j = 0, len(s)
+    while i < j and not word(s[i]):
+        i += 1
+    while j > i and not word(s[j - 1]):
+        j -= 1
+    return s[i:j]
 
 
 def _norm(s: str) -> str:
@@ -195,7 +212,7 @@ def _scrub_line(line: str) -> tuple:
     rest = out.rstrip()
     lm = _LABEL.match(rest)
     body = rest[lm.end():] if lm else rest
-    if not body.strip() or _TRIVIAL.match(body) or len(re.findall(rf"[\w{_A}]+", body)) < 3:
+    if not body.strip() or _TRIVIAL.fullmatch(_trim_nonword(body)) or len(re.findall(rf"[\w{_A}]+", body)) < 3:
         return None, n
     if rest[-1] not in ".!?؟…:)»*_":
         rest += "."
@@ -341,20 +358,20 @@ REC = {   # result_card recommendation for a held / do-not-merge verdict
 SG_TAIL = {   # success_gate.customer_message: the last line under a held verdict
     "blocked": ("Squad keeps the pull request a draft and builds and checks it itself before it is ready.",
                 "Squad مخلّي طلب الدمج مسودة وبيبنيه وبيفحصه لحاله قبل ما يصير جاهز."),
-    "dnm": ("Our check judged that the requested change was not delivered in the code; Squad keeps it a draft and "
+    "dnm": ("Squad's check judged that the requested change was not delivered in the code; Squad keeps it a draft and "
             "works on it.",
-            "فحصنا شايف إن المطلوب ما تسلّم بالكود؛ Squad مخلّيه مسودة وعم يشتغل عليه."),
+            "فحص Squad شايف إن المطلوب ما تسلّم بالكود؛ Squad مخلّيه مسودة وعم يشتغل عليه."),
     "unverified": ("The PR is open; Squad builds and tests it itself and keeps it a draft until that passes.",
                    "الـ PR مفتوح؛ Squad بيبنيه وبيجرّبه لحاله وبيضلّ مسودة لحد ما ينجح."),
 }
 
 
 CHECK_LINE = {   # result_card warning lines: the check did not prove the change yet → Squad keeps checking
-    "unverified": ("Our check could not confirm yet that the change fixes the reported issue — Squad keeps checking it "
+    "unverified": ("Squad's check could not confirm yet that the change fixes the reported issue — Squad keeps checking it "
                    "itself.",
-                   "فحصنا لسّا ما أكّد إن التعديل بيحل المشكلة المذكورة — Squad عم يكمّل الفحص لحاله."),
-    "critic": ("Our check could not prove yet that the change meets the request — Squad keeps checking it itself.",
-               "فحصنا لسّا ما أثبت إن التعديل حقّق المطلوب — Squad عم يكمّل الفحص لحاله."),
+                   "فحص Squad لسّا ما أكّد إن التعديل بيحل المشكلة المذكورة — Squad عم يكمّل الفحص لحاله."),
+    "critic": ("Squad's check could not prove yet that the change meets the request — Squad keeps checking it itself.",
+               "فحص Squad لسّا ما أثبت إن التعديل حقّق المطلوب — Squad عم يكمّل الفحص لحاله."),
 }
 
 

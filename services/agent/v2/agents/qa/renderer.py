@@ -79,8 +79,8 @@ def render_qa(
         # claimed answerable but produced nothing usable.
         return _t(
             "⚠️ I looked into it but couldn't form a clear answer this time — "
-            "that's on our side, not your question.",
-            "⚠️ بحثت في سؤالك لكن ما قدرت أطلع بإجابة واضحة هالمرة — المشكلة من جهتنا، مش من سؤالك.",
+            "that's a Squad-side problem, not your question.",
+            "⚠️ بحثت في سؤالك لكن ما قدرت أطلع بإجابة واضحة هالمرة — المشكلة من جهة Squad، مش من سؤالك.",
             language,
         )
 

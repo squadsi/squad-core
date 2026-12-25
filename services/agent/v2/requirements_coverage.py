@@ -131,11 +131,48 @@ def normalize_items(raw: Any) -> list:
             continue
         seen.add(t.lower())
         kind = str(it.get("kind") or "").lower()
-        out.append({"id": f"R{len(out) + 1}", "text": t[:300],
-                    "kind": kind if kind in ("code", "process") else ("process" if _PROCESS.search(t) else "code")})
+        kind = kind if kind in ("code", "process") else ("process" if _PROCESS.search(t) else "code")
+        if kind == "process" and _asks_for_new_test(t) and not _PROCESS.search(t):
+            kind = "code"   # «add a test for it» is code in the diff, not «keep the suite green» (judges, 25 Dec)
+        out.append({"id": f"R{len(out) + 1}", "text": t[:300], "kind": kind})
         if len(out) >= _MAX_ITEMS:
             break
     return out
+
+
+def _asks_for_new_test(text: str) -> bool:
+    try:
+        from v2.step_evidence import asks_for_new_test  # noqa: PLC0415
+        return asks_for_new_test(text)
+    except Exception as e:  # noqa: BLE001
+        _log.debug("requirements.test_detect_failed", error=type(e).__name__)
+        return False
+
+
+def _is_test_path(path: str) -> bool:
+    try:
+        from v2.step_evidence import is_test_path  # noqa: PLC0415
+        return is_test_path(path)
+    except Exception as e:  # noqa: BLE001
+        _log.debug("requirements.test_path_failed", error=type(e).__name__)
+        return False
+
+
+_CHANGED_CACHE: dict = {}
+
+
+def _changed(cwd: str, base_sha: str) -> set:
+    """Files in the change vs the base (cached per verify call by (cwd, base, HEAD state))."""
+    key = (cwd, base_sha, _git(cwd, "status", "--porcelain"), _git(cwd, "rev-parse", "HEAD"))
+    if key not in _CHANGED_CACHE:
+        try:
+            from v2.step_evidence import changed_files  # noqa: PLC0415
+            _CHANGED_CACHE.clear()
+            _CHANGED_CACHE[key] = set(changed_files(cwd, base_sha))
+        except Exception as e:  # noqa: BLE001
+            _log.debug("requirements.changed_failed", error=type(e).__name__)
+            return set()
+    return _CHANGED_CACHE[key]
 
 
 def request_text(message: str) -> str:
@@ -438,7 +475,13 @@ def verify(cwd: str, base_sha: str, items: list, *, gates: Optional[dict] = None
         else:
             v = verdicts.get(it["id"]) or {}
             ev = evidence_ok(cwd, v.get("evidence") or [], base_sha)
-            if v.get("delivered") and ev:
+            if v.get("delivered") and ev and _asks_for_new_test(it["text"]) \
+                    and not any(_is_test_path(e.get("file") or "") and e.get("file") in _changed(cwd, base_sha)
+                                for e in ev):
+                # judges' page, 25 Dec 2026: «وأضف اختبارًا لها» was «delivered» on an app.py line while the PR
+                # had no test file. A requested test is delivered only by a test file in the change.
+                row.update(status="missing", why="a test was requested, but no test file in the change shows it")
+            elif v.get("delivered") and ev:
                 row.update(status="done", evidence=ev[:3], why=str(v.get("why") or "")[:200])
             elif v.get("delivered"):
                 row.update(status="missing", why="claimed, but no evidence line exists in the code")

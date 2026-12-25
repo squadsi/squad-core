@@ -759,10 +759,10 @@ _CASCADE_CAUSE_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
 # if our side hiccups, that's our problem to recover from, not
 # theirs to debug.
 _CASCADE_CUSTOMER_BLURB: dict[str, str] = {
-    "app_token":       "we hit a temporary issue on our end while "
+    "app_token":       "Squad hit a temporary issue while "
                        "preparing your repositories — please send the "
                        "task again in a few minutes",
-    "heartbeat_stall": "the task got interrupted mid-run on our end — "
+    "heartbeat_stall": "the task got interrupted mid-run inside Squad — "
                        "please send it again in a few minutes",
     # 2026-06-07 incident: auth went bad mid-milestone and the executor
     # refused to commit code based on incomplete reads. Message says
@@ -786,12 +786,12 @@ _CASCADE_CUSTOMER_BLURB: dict[str, str] = {
     "workspace_state": "the working copy is in a broken state I can't "
                        "recover from automatically",
     "planner_blocked": "I couldn't find a concrete change to make in the code for this "
-                       "part, so I stopped rather than guess — this is on our side, "
+                       "part, so I stopped rather than guess — this is a Squad-side problem, "
                        "not your request, and nothing was changed.",
     "manual_step":     "this is a settings change outside the code, not a code change",
     "executor_no_writes": "I read through the code for this part but couldn't "
-                       "complete the edits automatically this time — this is on "
-                       "our side, not your request. Please resend it, ideally as "
+                       "complete the edits automatically this time — this is a "
+                       "Squad-side problem, not your request. Please resend it, ideally as "
                        "a smaller, more specific change (e.g. the single field or "
                        "endpoint to touch), and I'll take it straight through.",
     "clarification_budget_exhausted":
@@ -810,14 +810,14 @@ _CASCADE_CUSTOMER_BLURB: dict[str, str] = {
                                "Try rephrasing with a bit more detail about "
                                "what specifically should change and I'll retry.",
     "planner_summary_dirty":   "the change was drafted but the write-up came "
-                               "back with internal naming we don't ship to "
+                               "back with internal naming that is never shipped to "
                                "you — please send the request again and I'll "
                                "try a different angle.",
     "analyzer_gate_blocked":   "the review I produced wasn't concrete enough "
                                "to act on safely — please re-send the task "
                                "with the specific behavior or page you want "
                                "fixed, and I'll try again.",
-    "stalled":                 "this one stalled mid-run on our side — "
+    "stalled":                 "this one stalled mid-run inside Squad — "
                                "please send it again.",
 }
 
@@ -889,7 +889,7 @@ def scrub_error_for_customer(error_text: str) -> str:
         return blurb
     # Unknown cause: don't leak the raw string. Generic safe copy.
     return (
-        "this one didn't land on our end — please send the task "
+        "this one didn't land on Squad's side — please send the task "
         "again, and if it keeps failing rephrase it with a bit "
         "more detail about what should happen."
     )
@@ -7877,9 +7877,9 @@ def undelivered_pr_notice(
     joined = "\n".join(urls)
     return (
         "✅ Update — a pull request WAS opened with the work that completed; "
-        "our earlier message missed it:\n" + joined + "\n"
+        "the earlier message missed it:\n" + joined + "\n"
         "✅ تحديث — انفتح Pull Request فعلاً بالشغل اللي خلص، "
-        "ورسالتنا السابقة ما ذكرته:\n" + joined
+        "والرسالة السابقة ما ذكرته:\n" + joined
     )
 
 
@@ -7964,10 +7964,10 @@ def security_advisory_text(findings: str, lang: str = "en") -> str:
     """The breach-class security advisory in ONE language — the session's
     (was always Arabic + English, so an English project got Arabic). PURE."""
     if (lang or "en").startswith("ar"):
-        return ("⚠️ مراجعتنا الأمنية للتغييرات رصدت نقاط لازم تتأكد منها قبل "
-                "الدمج (ما عدّلنا كودك — هاي ملاحظات لإلك):\n" f"{findings}")
-    return ("⚠️ Our security review of the changes flagged issues to verify before "
-            "merge (we did NOT change your code — these are for you):\n" f"{findings}")
+        return ("⚠️ مراجعة Squad الأمنية للتغييرات رصدت نقاط لازم تتأكد منها قبل "
+                "الدمج (Squad ما عدّل كودك — هاي ملاحظات لإلك):\n" f"{findings}")
+    return ("⚠️ Squad's security review of the changes flagged issues to verify before "
+            "merge (your code was NOT changed — these are for you):\n" f"{findings}")
 
 
 async def _finalize_per_todo_pipeline_v2_body(
@@ -8035,7 +8035,7 @@ async def _finalize_per_todo_pipeline_v2_body(
                     f"[pipeline-v2] finalize REFUSED — spec={_spec_id_for_gate[:14]} "
                     f"has {len(_pending)} non-terminal milestone(s): "
                     f"{[(mid[:14], st) for mid, st in _pending[:5]]} — "
-                    f"caller={sid[:12]} drove us here prematurely; ignoring",
+                    f"caller={sid[:12]} drove the pipeline here prematurely; ignoring",
                     flush=True,
                 )
                 return
@@ -9470,7 +9470,7 @@ async def _finalize_per_todo_pipeline_v2_body(
                 wa_send, phone,
                 "ℹ️ Checked your request — what you asked for is already "
                 "in place, so no code changes were needed.\n"
-                "ℹ️ راجعنا طلبك — المطلوب موجود ومفعّل أصلاً، فما احتجنا "
+                "ℹ️ انراجع طلبك — المطلوب موجود ومفعّل أصلاً، فما احتاج "
                 "أي تعديل بالكود.",
                 channel, chat_id,
             )
@@ -9556,10 +9556,10 @@ async def _finalize_per_todo_pipeline_v2_body(
                     str(h.get("project") or "?") for h in _empty_hits[:3])
                 await _rcs.notice(_rcs_box, lambda m: _safe_send(wa_send, phone, m, channel, chat_id),
                     "⚠️ Marked partial — one or more projects finished without "
-                    f"any actual change ({_ue_projs}). We flagged it instead of "
+                    f"any actual change ({_ue_projs}). It was flagged instead of "
                     "reporting a clean success.\n"
-                    "⚠️ علّمناه ناقص — في مشروع أو أكثر خلص بدون أي تغيير فعلي "
-                    f"({_ue_projs})، فما اعتبرناه نجاح كامل.", _session_reply_lang(session))
+                    "⚠️ انعلّم ناقص — في مشروع أو أكثر خلص بدون أي تغيير فعلي "
+                    f"({_ue_projs})، فما انحسب نجاح كامل.", _session_reply_lang(session))
         except Exception as _ue_err:  # noqa: BLE001
             _v2_log().debug("unjustified_empty downgrade skipped: %s",
                             type(_ue_err).__name__)
@@ -9702,9 +9702,9 @@ async def _finalize_per_todo_pipeline_v2_body(
                         ("⚠️ Please confirm — " if _honest_fail else "⚠️ Marked partial — ")
                         + _hc.get("cause", "an acceptance criterion needs a check")
                         + ".\n"
-                        + ("⚠️ حابين نتأكد — " if _honest_fail else "⚠️ علّمناه ناقص — ")
-                        + "في معيار قبول ما لقينا له شغل مخطّط أو انشحن كـ stub بدون "
-                        "تأثير فعلي؛ رجّعناه للمراجعة لنتأكد قبل ما نعتبره ناجح.",
+                        + ("⚠️ بدها تأكيد — " if _honest_fail else "⚠️ انعلّم ناقص — ")
+                        + "في معيار قبول ما إله شغل مخطّط أو انشحن كـ stub بدون "
+                        "تأثير فعلي؛ رجع للمراجعة ليتأكد قبل ما ينحسب ناجح.",
                         _session_reply_lang(session))
         except Exception as _hc_err:  # noqa: BLE001
             _v2_log().debug("honest_completion gate skipped: %s",
@@ -10437,7 +10437,7 @@ def _format_todo_preview_message(
                     )
                 lines.append(
                     "   _The work is in the executor's branch but isn't on "
-                    "GitHub yet; it's logged for our team._"
+                    "GitHub yet; it's logged for review._"
                 )
         for ms in _no_diff_ms:
             pname = ms.get("project_name") or "?"

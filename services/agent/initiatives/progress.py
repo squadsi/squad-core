@@ -288,7 +288,7 @@ def mode_for(ini: dict, user_id: str) -> str:
 _CI_EN = {"running": "running ⏳", "passed": "passed ✅", "failed": "failed ❌",
           "none": "not set up", "": "checking…"}
 _CI_AR = {"running": "شغّال ⏳", "passed": "نجح ✅", "failed": "فشل ❌",
-          "none": "مش مركّب", "": "عم نتحقق…"}
+          "none": "مش مركّب", "": "عم يتحقّق…"}
 
 
 def ci_label(state: str, lang: str) -> str:
@@ -326,7 +326,7 @@ def line(ev: dict, lang: str) -> str:
     title = ev.get("title") or ""
     if k == "started":
         return _t(f"▶️ Started: {title} ({_where(ev, lang)})",
-                  f"▶️ بلّشنا: {title} ({_where(ev, lang)})", lang)
+                  f"▶️ بلّشت: {title} ({_where(ev, lang)})", lang)
     if k == "pr_opened":
         base, ci = pr_card_body(ev, lang)
         return f"{base} {ci}"
@@ -370,11 +370,11 @@ def line(ev: dict, lang: str) -> str:
                   lang) + "\n" + _goal_line(ev, lang)
     if k == "failed" and ev.get("infra"):
         return _t(f"⚠️ Paused: {title} ({_where(ev, lang)}) — it couldn't start because of a "
-                  "temporary problem on our side (not your code); automatic retries didn't "
-                  "help and our team is on it. What you need to do: press 🔁 Try again on "
+                  "temporary problem inside Squad (not your code); automatic retries didn't "
+                  "help and it is logged for a fix. What you need to do: press 🔁 Try again on "
                   "the card I sent you.",
                   f"⚠️ موقّفة: {title} ({_where(ev, lang)}) — ما قدرت تبلّش بسبب مشكلة مؤقتة "
-                  "عنّا (مش بالكود تبعك)؛ المحاولات التلقائية ما زبطت وفريقنا عم يشتغل عليها. "
+                  "بـ Squad (مش بالكود تبعك)؛ المحاولات التلقائية ما زبطت وانسجّلت لتنصلح. "
                   "المطلوب منك: اكبس «🔁 جرّب مرة تانية» عالبطاقة اللي بعتلك ياها.", lang)
     if k == "failed":
         return _t(f"⚠️ Stopped: {title} ({_where(ev, lang)}) — it ended without a pull request. "
@@ -412,15 +412,15 @@ def stacked_line(ev: dict, lang: str) -> str:
                   "still waiting for your merge, so nothing waits. Its PR points at that PR's "
                   "branch; when you merge "
                   f"{pr} I move it to the main branch myself. Merge {pr} first.",
-                  f"🧱 بلّشنا: {title} ({_where(ev, lang)}) — فوق «{base}» ({pr}) اللي لسّا ناطر "
+                  f"🧱 بلّشت: {title} ({_where(ev, lang)}) — فوق «{base}» ({pr}) اللي لسّا ناطر "
                   "دمجك، فما في انتظار. الـPR تبعها مبني على فرع هيداك الـPR؛ لما تدمج "
                   f"{pr} بنقله لحالي عالفرع الأساسي. ادمج {pr} أول.", lang)
     if why == "rerun":
         return _t(f"🔁 Redoing: {title} ({_where(ev, lang)}) — it was built on «{base}» ({pr}), "
                   "which was closed or no longer fits, so I'm redoing it on the main branch. "
                   "Nothing needed from you.",
-                  f"🔁 عم نعيدها: {title} ({_where(ev, lang)}) — كانت مبنية فوق «{base}» ({pr}) "
-                  "اللي تسكّر أو ما عاد يركب، فعم نعيدها عالفرع الأساسي. ما مطلوب منك شي.", lang)
+                  f"🔁 عم تنعاد: {title} ({_where(ev, lang)}) — كانت مبنية فوق «{base}» ({pr}) "
+                  "اللي تسكّر أو ما عاد يركب، فعم تنعاد عالفرع الأساسي. ما مطلوب منك شي.", lang)
     if why == "changes":
         return _t(f"ℹ️ {pr} («{base}») has change requests. «{title}» is built on top of it — "
                   f"I'll re-check it when {pr} is updated and merged (and redo it if it no longer "

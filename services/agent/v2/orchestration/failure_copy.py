@@ -38,8 +38,8 @@ from observability.logging import get_logger
 _log = get_logger("squadcode.failure_copy")
 
 CLEAR_REASON: dict[str, str] = {
-    "app_token":         "we hit a temporary problem on our side while preparing your repositories",
-    "heartbeat_stall":   "the work was interrupted mid-run on our side",
+    "app_token":         "Squad hit a temporary problem while preparing your repositories",
+    "heartbeat_stall":   "the work was interrupted mid-run inside Squad",
     "auth_degraded":     "GitHub access dropped partway through, so I stopped before pushing anything",
     "auth":              "GitHub sign-in kept failing for this repository",
     "repo_missing":      "the repository for this step couldn't be found (renamed, deleted or moved?)",
@@ -48,25 +48,25 @@ CLEAR_REASON: dict[str, str] = {
     "build":             "the build kept failing before anything could be pushed",
     "workspace_state":   "the working copy got into a state I couldn't recover from automatically",
     "planner_blocked":   ("I couldn't find a concrete change to make in the code for this part, so I "
-                          "stopped rather than guess — this is on our side, not your request"),
+                          "stopped rather than guess — this is a Squad-side problem, not your request"),
     "manual_step":       "this is a settings change outside the code, not a code change",
     "executor_no_writes": ("I went through the code but couldn't complete the edits automatically — "
-                           "this is on our side, not your request"),
+                           "this is a Squad-side problem, not your request"),
     "executor_docs_only": "the change came back as documentation only, without the code edit this step needs",
     "clarification_budget_exhausted": "I couldn't pin down one detail without going in circles, so I paused it",
     "analyzer_empty":    "I couldn't get a clear enough picture of the code to make this change automatically",
-    "planner_summary_dirty": "the change was drafted but didn't pass our write-up quality check",
+    "planner_summary_dirty": "the change was drafted but didn't pass Squad's write-up quality check",
     "analyzer_gate_blocked": "the review wasn't concrete enough to act on safely",
-    "stalled":           "this step stalled mid-run on our side",
+    "stalled":           "this step stalled mid-run inside Squad",
     "unknown":           "it couldn't be completed automatically",
 }
-NEXT_DEFAULT = "Nothing was changed for it — you can make this change by hand, and it's logged for our team."
-NEXT_DEFAULT_AR = "ما تغيّر شي بهالخطوة — فيك تعمل هالتعديل يدوياً، وهي مسجّلة عند فريقنا."
+NEXT_DEFAULT = "Nothing was changed for it — you can make this change by hand, and it's logged for review."
+NEXT_DEFAULT_AR = "ما تغيّر شي بهالخطوة — فيك تعمل هالتعديل يدوياً، وهي مسجّلة للمراجعة."
 # verifyfix 2026-11-12: never a generic «do it by hand» — a
 # concrete manual action is named only by the manual-steps copy; everything else
-# says what happened and that we have it.
-NEXT_PLAIN = "Nothing was changed for this step, and it's logged for our team."
-NEXT_PLAIN_AR = "ما تغيّر شي بهالخطوة، وهي مسجّلة عند فريقنا."
+# says what happened and that it is logged.
+NEXT_PLAIN = "Nothing was changed for this step, and it's logged for review."
+NEXT_PLAIN_AR = "ما تغيّر شي بهالخطوة، وهي مسجّلة للمراجعة."
 PLANNER_REASON = ("I read the code for this step and stopped without changing anything — what I found and "
                   "what is missing: «{reason}»")
 
@@ -132,18 +132,18 @@ _REPO_SIDE = re.compile(
 HONEST_REASON = {
     "pr_branch": ("I was reading the main branch of the repository instead of your open pull "
                   "request's branch, so the code this fix is about wasn't visible to me — that's "
-                  "a problem on our side, not your request"),
-    "repo_access": ("I couldn't open the repository or branch this step needs on our side — that's "
-                    "a problem on our side, not your request"),
+                  "a Squad-side problem, not your request"),
+    "repo_access": ("I couldn't open the repository or branch this step needs — that's "
+                    "a Squad-side problem, not your request"),
 }
 HONEST_REASON_AR = {
     "pr_branch": ("كنت عم اقرأ الفرع الرئيسي بدل فرع الـPR المفتوح، فما شفت الكود يلي بدو التصليح — "
-                  "هي مشكلة من عنّا، مش من طلبك"),
-    "repo_access": "ما قدرت افتح المستودع أو الفرع يلي بتحتاجه هالخطوة — هي مشكلة من عنّا، مش من طلبك",
+                  "هي مشكلة من جهة Squad، مش من طلبك"),
+    "repo_access": "ما قدرت افتح المستودع أو الفرع يلي بتحتاجه هالخطوة — هي مشكلة من جهة Squad، مش من طلبك",
 }
-HONEST_NEXT = ("Nothing was changed. There's nothing you need to do with the branch — we're "
-               "fixing this on our side.")
-HONEST_NEXT_AR = "ما تغيّر شي. ما في شي لازم تعمله بالفرع — عم نصلّحها من عنّا."
+HONEST_NEXT = ("Nothing was changed. There's nothing you need to do with the branch — Squad is "
+               "fixing this on its side.")
+HONEST_NEXT_AR = "ما تغيّر شي. ما في شي لازم تعمله بالفرع — Squad عم يصلّحها من جهته."
 
 
 def honest_enabled() -> bool:
@@ -198,7 +198,7 @@ def customer_failure(error_text: str, *, docs: bool = False, lang: str = "") -> 
         return manual.rstrip(". "), ""
     reason = CLEAR_REASON.get(cause) or CLEAR_REASON["unknown"]
     if docs and cause == "executor_docs_only":
-        reason = "our safety check expected a code change and rejected the documentation edit"
+        reason = "Squad's safety check expected a code change and rejected the documentation edit"
     if docs and cause in _DOCS_FRAMED:
         reason = ("the docs step couldn't be completed automatically" if cause == "unknown"
                   else f"the docs step couldn't be completed automatically: {reason}")

@@ -325,8 +325,8 @@ def test_pipeline_lines_follow_session_language():
     assert sp._session_reply_lang({"phone": "epic:1:2", "context_summary": ""}) == "en"
     assert sp._session_reply_lang({"phone": "x", "context_summary": "[lang:ar]..."}) == "ar"
     en = sp.security_advisory_text("store is global", "en")
-    assert en.startswith("⚠️ Our security review") and "مراجعتنا" not in en
-    assert sp.security_advisory_text("x", "ar").startswith("⚠️ مراجعتنا")
+    assert en.startswith("⚠️ Squad's security review") and "مراجعة" not in en
+    assert sp.security_advisory_text("x", "ar").startswith("⚠️ مراجعة Squad الأمنية")
     src = pathlib.Path(sp.__file__).read_text(encoding="utf-8")
     assert 'customer_line(_was_score, "ar"' not in src
 

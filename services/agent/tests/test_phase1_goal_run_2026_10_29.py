@@ -104,8 +104,8 @@ def test_d_stack_that_cannot_run_is_not_run_never_verified():
     ev = goal_run.evaluate({}, {"ok": False, "phase": "back_start", "error": "needs a database"}, None, [])
     assert goal_run.verdict_of(ev, []) == goal_run.NOT_RUN
     txt = goal_run.card_lines({"verdict": goal_run.NOT_RUN, "reason": "back_start: needs a database"}, "ar")
-    assert "لم نجرّبه فعلياً" in txt
-    assert "لم نجرّبه فعلياً" in goal_run.card_lines(None, "ar")
+    assert "ما انجرّب فعلياً" in txt
+    assert "ما انجرّب فعلياً" in goal_run.card_lines(None, "ar")
 
 
 def test_d_criteria_verdicts_are_computed_from_evidence_not_the_llm():

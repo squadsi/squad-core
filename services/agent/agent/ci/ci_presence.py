@@ -244,11 +244,11 @@ def build_part_en(build: str) -> str:
     if b in ("toggle_off", "skipped", ""):
         return "the build check is off for this workspace"
     if b == "oom":
-        return "our build could not run: memory (the build sandbox ran out of memory)"
+        return "Squad's build could not run: memory (the build sandbox ran out of memory)"
     if b in ("setup_failure", "tests_unavailable"):
-        return "our build sandbox could not set the project up"
+        return "Squad's build sandbox could not set the project up"
     if b == "green_build":
-        return "our build passed but its tests were left to CI"
+        return "Squad's build passed but its tests were left to CI"
     return f"build check: {b}"
 
 
@@ -257,11 +257,11 @@ def build_part_ar(build: str) -> str:
     if b in ("toggle_off", "skipped", ""):
         return "فحص البناء مطفي لهالمساحة"
     if b == "oom":
-        return "البناء عنا ما قدر يشتغل: الذاكرة ما كفّت"
+        return "بناء Squad ما قدر يشتغل: الذاكرة ما كفّت"
     if b in ("setup_failure", "tests_unavailable"):
-        return "بيئة البناء عنا ما قدرت تجهّز المشروع"
+        return "بيئة بناء Squad ما قدرت تجهّز المشروع"
     if b == "green_build":
-        return "البناء نجح عنا بس الاختبارات انتركت للـ CI"
+        return "بناء Squad نجح بس الاختبارات انتركت للـ CI"
     return f"فحص البناء: {b}"
 
 
@@ -283,7 +283,7 @@ def next_en(p: Any) -> str:
 
 
 def unverified_ar(p: Any, build: str) -> str:
-    return f"ما تأكدنا إنه بيبني — {build_part_ar(build)}، و{no_checks_ar(p)}"
+    return f"ما انتأكّد إنه بيبني — {build_part_ar(build)}، و{no_checks_ar(p)}"
 
 
 def first_presence(prs: Any) -> dict:

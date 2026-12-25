@@ -261,16 +261,16 @@ def error_line(tail_text: Any) -> str:
 REASON_EN = {
     "not_restored": "the project's packages were not installed, so it could not be built",
     "build_failed": "the project did not build",
-    "tool_missing": "the tool that creates it is not available on our build server",
+    "tool_missing": "the tool that creates it is not available on Squad's build server",
     "timeout": "it took too long and was stopped",
     "other": "an unexpected error stopped it",
     "design_time_context": ("the project couldn't start outside your servers (it needs settings, such as a "
-                            "connection string, that our build server doesn't have)"),
+                            "connection string, that Squad's build server doesn't have)"),
     "no_dbcontext": "no database context class was found in the project",
     "multiple_contexts": "the project has several database contexts and it wasn't clear which one to use",
     "name_taken": "a database change file with the same name already exists",
-    "sdk_mismatch": "the project targets a framework version our build server doesn't have",
-    "db_connection": "it tried to reach a database, which isn't reachable from our build server",
+    "sdk_mismatch": "the project targets a framework version Squad's build server doesn't have",
+    "db_connection": "it tried to reach a database, which isn't reachable from Squad's build server",
     "migration_conflict": "the existing database change files conflict with each other",
     "needs_input": ("the change needs a decision the tool can't make on its own (for example a default "
                     "value for a new required field)"),

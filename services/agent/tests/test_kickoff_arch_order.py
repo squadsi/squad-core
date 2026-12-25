@@ -354,7 +354,7 @@ def test_answer_on_another_card_reopens_the_first(env, cards_on):  # noqa: F811
 
 
 @pytest.mark.parametrize("lang,outcome", [("en", "✅ OK — recommendation kept by Alex"),
-                                          ("ar", "✅ موافق — مشينا بالتوصية من Alex")])
+                                          ("ar", "✅ موافق — مشي الشغل بالتوصية من Alex")])
 def test_arch_ok_shows_working_then_outcome(env, lang, outcome):  # noqa: F811
     fr, w = env
     _arch_dec(w, 9)

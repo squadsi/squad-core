@@ -3,7 +3,7 @@ every cross-project contract that is still broken (or unconfirmed) at finalize.
 
 Incident 2026-10-21 14:02 UTC (Example, session 5aa67b8e, spec_2a27145c):
 the treaty repair ran out of budget with 2 residual rows (`list_short_courses`,
-`save_course_content` — both "the Super Agent change has no call we can match to
+`save_course_content` — both "the Super Agent change has no call Squad can match to
 the agreed endpoint"). The owner got one vague line ("couldn't fully verify that
 every service agrees on the shared API … please check both sides line up"), a RED
 GitHub check that only said "Contract UNVERIFIED … not a proven violation", and
@@ -322,23 +322,23 @@ def _issue(row: dict, prod: dict, cons: dict, ep: str) -> dict:
     dynamic = reason == "unverifiable" and (row.get("param_only") or not row.get("no_facts"))
     if dynamic:
         name = me.get("name")
-        out["tech"] = (f"*{name}* builds the route dynamically, so we couldn't confirm "
+        out["tech"] = (f"*{name}* builds the route dynamically, so Squad couldn't confirm "
                        f"it is exactly `{ep}`")
-        out["plain"] = "we couldn't confirm the two parts of the system use the same address"
+        out["plain"] = "Squad couldn't confirm the two parts of the system use the same address"
         out["todo"] = f"check by hand that *{name}* uses exactly `{ep}`"
     elif reason == "unverifiable" and side == "consumer":
         hint = (f" — the path appears in {where}, but only through a variable/helper, "
-                f"so we couldn't trace an actual request to *{pn}*") if where else (
-            " — the request may be missing, or built in a way we can't trace")
-        out["tech"] = f"*{cn}*'s change has no call we can match to `{ep}` on *{pn}*{hint}"
-        out["plain"] = f"we couldn't confirm that {cn} actually connects to {pn} for this"
+                f"so Squad couldn't trace an actual request to *{pn}*") if where else (
+            " — the request may be missing, or built in a way Squad can't trace")
+        out["tech"] = f"*{cn}*'s change has no call Squad can match to `{ep}` on *{pn}*{hint}"
+        out["plain"] = f"Squad couldn't confirm that {cn} actually connects to {pn} for this"
         out["todo"] = (f"in *{cn}*" + (f" ({where})" if where else "")
                        + f", make sure it sends `{ep}` to *{pn}* and reads the agreed response")
     elif reason == "unverifiable":
-        hint = (f" — the path appears in {where}, but not as a route registration we "
+        hint = (f" — the path appears in {where}, but not as a route registration Squad "
                 f"could read") if where else ""
-        out["tech"] = f"*{pn}*'s change has no route we can match to `{ep}`{hint}"
-        out["plain"] = f"we couldn't confirm that {pn} actually offers this"
+        out["tech"] = f"*{pn}*'s change has no route Squad can match to `{ep}`{hint}"
+        out["plain"] = f"Squad couldn't confirm that {pn} actually offers this"
         out["todo"] = f"make sure *{pn}* serves exactly `{ep}`"
     elif reason == "wrong_endpoint" and side == "consumer":
         got = _emitted(row) or "a different endpoint"
@@ -395,7 +395,7 @@ def _issue(row: dict, prod: dict, cons: dict, ep: str) -> dict:
         out["todo"] = f"update the contract to `{got}` (the code is consistent)"
     elif reason == "checker_error":
         out["tech"] = f"the automatic check for `{ep}` hit an internal error"
-        out["plain"] = "we couldn't run the automatic check for this link"
+        out["plain"] = "Squad couldn't run the automatic check for this link"
         out["todo"] = f"check both sides of `{ep}` by hand"
     elif reason == "finalize_divergence":
         det = str(row.get("detail") or "").strip()
@@ -404,13 +404,13 @@ def _issue(row: dict, prod: dict, cons: dict, ep: str) -> dict:
         out["plain"] = "the two parts of the system use different addresses"
         out["todo"] = f"make both sides use exactly `{ep}`"
     elif reason == "producer_unverifiable":
-        out["tech"] = f"we couldn't look up which routes *{pn}* serves, so `{ep}` is unconfirmed"
-        out["plain"] = "we couldn't confirm this link"
+        out["tech"] = f"Squad couldn't look up which routes *{pn}* serves, so `{ep}` is unconfirmed"
+        out["plain"] = "Squad couldn't confirm this link"
         out["todo"] = f"check that *{pn}* serves `{ep}`"
     else:
         out["tech"] = (f"the contract check didn't pass for `{ep}`"
                        + (f" ({reason})" if reason else ""))
-        out["plain"] = "we couldn't confirm this link"
+        out["plain"] = "Squad couldn't confirm this link"
         out["todo"] = f"check both sides of `{ep}` by hand"
     return out
 

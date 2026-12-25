@@ -43,7 +43,7 @@ def spec_prompt(lang: str, *, action: str, scope: str, points, feedback: str = "
     if _ar(lang):
         label = "الخطة كاملة" if whole else f"الخطوة {ar_pts}"
         if action == "revise" and not note:
-            return (f"*خلّينا نعدّل {label}.*\n"
+            return (f"*تعديل {label}.*\n"
                     "اكتب شو بدك تغيّر، وبعدين ابعت ✅ لتطبيقه.\n"
                     "_(ما رح يتغيّر شي قبل ما تأكّد. ابعت ❌ للإلغاء.)_")
         if action == "revise" and explicit:
@@ -97,7 +97,7 @@ def stage_prompt(lang: str, *, stage: str, action: str, scope: str, points,
         subject = "التحليلات" if stage == "analyses" else "الخطط"
         label = subject + ("" if whole else f" (الخطوة {ar_pts})")
         if action == "revise" and not note:
-            return (f"*خلّينا نعدّل {label}.*\n"
+            return (f"*تعديل {label}.*\n"
                     "اكتب شو بدك تغيّر، وبعدين ابعت ✅ لتطبيقه.\n"
                     "_(ما رح يتغيّر شي قبل ما تأكّد. ابعت ❌ للإلغاء.)_")
         if action == "revise":

@@ -337,7 +337,7 @@ def decide(analysis: Any, *, pr_url: str = "", project_id: str = "") -> dict:
 # ── PURE: plain-language English sentences (rendered once by the language layer) ──
 _WHAT = {
     "repair_failed": "a step was judged incomplete and the automatic repair did not produce a better version",
-    "jev_false_completion": "our check found a step reported as done without the requested change in the code",
+    "jev_false_completion": "Squad's check found a step reported as done without the requested change in the code",
     "plan_no_structured_plan": "a step ran without a structured plan",
     "redgreen_not_built": "the focused tests 'passed' on code that does not build, so they never tested the change",
     "repro_unproven": "the fix was never proven: reproducing the bug did not show it failing before and passing after",
@@ -347,8 +347,8 @@ _WHAT = {
     AWAITING_CI: "the build/CI check is still running",
     UNVERIFIED: "it could not be verified",
     BUILD_RED: "the build check failed",
-    CHECKS_PENDING: "our checks have not finished yet",
-    BLOCKED: "our checks found problems",
+    CHECKS_PENDING: "Squad's checks have not finished yet",
+    BLOCKED: "Squad's checks found problems",
     "build_oom": "the build could not run: memory — Squad's build sandbox ran out of memory (also after a "
                  "retry with low-memory settings), so the build was never checked",
     "contract_mismatch": "the front end calls back-end routes that will fail",
@@ -388,20 +388,16 @@ _NEXT = {
 }
 # checks that end by themselves: «wait …, it's marked ready by itself» — never the «next» while the owner must act
 _AUTO = (JOURNEY_RUNNING, AWAITING_CI, CHECKS_PENDING)
-# owner chat voice: the card speaks as «we» (one card said «الفريق رح يعلّم», the next «Squad رح يعلّم»)
-_VOICE = (("Squad marks the PR ready by itself", "we mark the PR ready ourselves"),
-          ("Squad marks it ready by itself", "we mark it ready ourselves"), ("ask Squad to", "ask us to"),
-          ("send Squad", "send us"), ("Squad's ", "our "), ("Squad ran", "we ran"),
-          ("a user journey failed when walked on a local copy of the product",
-           "a user journey we tried on a local copy of the product failed"),
-          ("on this pull request", "on the pull request"))
+# owner chat voice: the card names Squad consistently — never «we/our» (squad-core is not a team) and never
+# «the team» (one card said «الفريق رح يعلّم», the next «Squad رح يعلّم»)
+_VOICE = (("on this pull request", "on the pull request"),)
 
 
 def facts_on() -> bool:
     """card-facts-consistent (default on; owner 2026-11-21, superagent#58 · v1API#461): one card never
     says two things that cannot both be true — «waiting for CI» names the PRs that wait, CI is not «build/CI»
-    while the build check is off, «we mark it ready when it passes» only when nothing else holds it, and the
-    owner card speaks as «we» (never «Squad» next to «the team»)."""
+    while the build check is off, «Squad marks it ready when it passes» only when nothing else holds it, and the
+    owner card names Squad (never «we», never «the team»)."""
     return True
 
 
@@ -427,7 +423,7 @@ def _unverified_why(r: dict) -> str:
     if b in ("toggle_off", "skipped", ""):
         return "it could not be verified: the build check is off for this workspace and the repository has no CI"
     if b in ("setup_failure", "tests_unavailable"):
-        return "it could not be verified: our build sandbox could not set the project up and the repository has no CI"
+        return "it could not be verified: Squad's build sandbox could not set the project up and the repository has no CI"
     return f"it could not be verified (build check: {b}; no CI result)"
 
 
@@ -438,7 +434,7 @@ EXHAUSTED = {
           "directly, and neither showed the bug before the change",
     "ar": "تعذّر على Squad إثبات الإصلاح باختبار: حاول إعادة إنتاج الخلل ثم اختبر الشيفرة المعدّلة مباشرة، ولم يُظهر "
           "أيٌّ منهما الخلل قبل التعديل",
-    "lev": "ما قدرنا نثبت الإصلاح باختبار: جرّبنا نعيد المشكلة وبعدين اختبرنا الكود المعدّل مباشرة، وولا واحد بيّن "
+    "lev": "ما قدر Squad يثبت الإصلاح باختبار: جرّب يعيد المشكلة وبعدين اختبر الكود المعدّل مباشرة، وولا واحد بيّن "
            "المشكلة قبل التعديل",
 }
 
@@ -466,7 +462,7 @@ def what_line(r: dict) -> str:
         return "the repository's own static checks (linters / type checker) report new errors in this change"
     if k == CI_RED and r.get("checks"):
         return f"the build/CI check failed ({', '.join(r['checks'][:4])})"
-    base = _WHAT.get(k) or f"our checks found a problem ({k})"
+    base = _WHAT.get(k) or f"Squad's checks found a problem ({k})"
     pv = _verbatim()     # server errors / ids / calls in code spans
     if k in ("journey_failed", "visual_regression") and r.get("detail"):
         # sq-e2e r6: shortened at a sentence / clause end, never mid-word ("…(productId + productT")
@@ -496,7 +492,7 @@ def _verbatim() -> Callable:
 # Arabic inside a code span). Every detail is shown only as its code spans, never as English prose.
 _WHAT_MSA = {
     "repair_failed": "حُكم على خطوة بأنها غير مكتملة ولم ينتج الإصلاح التلقائي نسخة أفضل",
-    "jev_false_completion": "وجد فحصنا خطوة وُصفت بأنها اكتملت دون أن يكون التعديل المطلوب في الشيفرة",
+    "jev_false_completion": "وجد فحص Squad خطوة وُصفت بأنها اكتملت دون أن يكون التعديل المطلوب في الشيفرة",
     "plan_no_structured_plan": "نُفِّذت خطوة دون خطة منظَّمة",
     "redgreen_not_built": "نجحت الاختبارات المركّزة على شيفرة لا تُبنى، فلم تختبر التعديل قط",
     "repro_unproven": "لم يثبت الإصلاح: لم تُظهر إعادة إنتاج الخلل فشله قبل التعديل ونجاحه بعده",
@@ -506,8 +502,8 @@ _WHAT_MSA = {
     AWAITING_CI: "ما زال فحص البناء/التكامل المستمر (CI) قيد التشغيل",
     UNVERIFIED: "تعذّر التحقق منه: لم يُشغَّل فحص البناء ولا توجد فحوصات تلقائية تُثبت نجاحه",
     BUILD_RED: "فشل فحص البناء",
-    CHECKS_PENDING: "لم تنتهِ فحوصاتنا بعد",
-    BLOCKED: "وجدت فحوصاتنا مشكلات",
+    CHECKS_PENDING: "لم تنتهِ فحوصات Squad بعد",
+    BLOCKED: "وجدت فحوصات Squad مشكلات",
     "build_oom": "تعذّر تشغيل البناء: نفدت ذاكرة بيئة البناء لدى Squad حتى بعد إعادة المحاولة، فلم يُفحص البناء",
     "contract_mismatch": "تستدعي الواجهة الأمامية مسارات في الواجهة الخلفية ستفشل",
     JOURNEY_RUNNING: "ما زال فحص مسارات المستخدم (نسخة محلية من المنتج تُجرَّب بصفة المالك والزائر) قيد التشغيل",
@@ -553,7 +549,7 @@ def _what_msa(r: dict) -> str:
     k = str(r.get("kind") or "")
     if _exhausted(r):
         return EXHAUSTED["ar"]
-    base = _WHAT_MSA.get(k) or f"وجدت فحوصاتنا مشكلة (`{k}`)"
+    base = _WHAT_MSA.get(k) or f"وجدت فحوصات Squad مشكلة (`{k}`)"
     if k == AWAITING_CI and facts_on():
         base = "ما زالت فحوصات CI على GitHub قيد التشغيل"
     if k == UNVERIFIED and _nc.on():
@@ -797,7 +793,7 @@ def with_section(body: str, section: str) -> str:
 # English sentence once «بضلّ مسودة … الفريق رح يعلّم» and once «بضل Draft لأنو user journey …»)
 _WHAT_LEV = {
     "repair_failed": "خطوة انحكم عليها إنها ناقصة والإصلاح التلقائي ما طلّع نسخة أحسن",
-    "jev_false_completion": "فحصنا لقى خطوة انعلنت خالصة بدون التعديل المطلوب بالكود",
+    "jev_false_completion": "فحص Squad لقى خطوة انعلنت خالصة بدون التعديل المطلوب بالكود",
     "plan_no_structured_plan": "خطوة اشتغلت بدون خطة مرتّبة",
     "redgreen_not_built": "الاختبارات المركّزة نجحت على كود ما بيبني، فما اختبرت التعديل أصلاً",
     "repro_unproven": "الإصلاح ما انثبت: إعادة المشكلة ما بيّنت إنها كانت فاشلة قبل وصارت ناجحة بعد",
@@ -806,39 +802,39 @@ _WHAT_LEV = {
     CI_RED: "فحص الـ CI فشل",
     AWAITING_CI: "فحوصات الـ CI على GitHub لسّا شغّالة",
     BUILD_RED: "فحص البناء فشل",
-    CHECKS_PENDING: "فحوصاتنا لسّا ما خلصت",
-    BLOCKED: "فحوصاتنا لقت مشاكل",
-    "build_oom": "البناء ما قدر يشتغل: الذاكرة ما كفّت عنا حتى بعد إعادة المحاولة، فما انفحص البناء",
+    CHECKS_PENDING: "فحوصات Squad لسّا ما خلصت",
+    BLOCKED: "فحوصات Squad لقت مشاكل",
+    "build_oom": "البناء ما قدر يشتغل: الذاكرة ما كفّت ببيئة بناء Squad حتى بعد إعادة المحاولة، فما انفحص البناء",
     "contract_mismatch": "الواجهة الأمامية بتنادي على مسارات بالواجهة الخلفية رح تفشل",
     JOURNEY_RUNNING: "تجربة رحلة المستخدم على نسخة محلية لسّا شغّالة",
-    "journey_failed": "رحلة مستخدم جرّبناها على نسخة محلية من المنتج فشلت",
+    "journey_failed": "رحلة مستخدم انجرّبت على نسخة محلية من المنتج فشلت",
     "visual_regression": "لقطات الصفحات يلّي تغيّرت بتبيّن مشكلة شكل كبيرة جابها هالتعديل",
     FIX_RED: "اختبار المشكلة يلّي بلّغت عنها لسّا بيفشل بعد التعديل، يعني الإصلاح ما زبط",
-    JOURNEY_NOT_RUN: "ما قدرنا نجرّب رحلة المستخدم لأنه النسخة المحلية من المنتج ما اشتغلت",
+    JOURNEY_NOT_RUN: "ما قدر Squad يجرّب رحلة المستخدم لأنه النسخة المحلية من المنتج ما اشتغلت",
 }
 _NEXT_LEV = {
-    "repair_failed": "كمّل الجزء الناقص من هالخطوة (أو اطلب منا نعيدها مع يلّي بتشوفه)، وبعدها الفحوصات بتنعاد",
-    "jev_false_completion": "تأكّد إنه الخطوة بتعمل المطلوب فعلاً؛ وإذا لأ اطلب منا نعيدها وقلّنا شو ناقص",
+    "repair_failed": "كمّل الجزء الناقص من هالخطوة (أو اطلب من Squad يعيدها مع يلّي بتشوفه)، وبعدها الفحوصات بتنعاد",
+    "jev_false_completion": "تأكّد إنه الخطوة بتعمل المطلوب فعلاً؛ وإذا لأ اطلب من Squad يعيدها وقلّه شو ناقص",
     "plan_no_structured_plan": "راجع تعديلات الخطوة بإيدك قبل الدمج",
     "redgreen_not_built": "ابني الفرع وشغّل اختباراته قبل الدمج",
-    "repro_unproven": "جرّب الصفحة أو الـ API الحقيقي على بيئة تجريبية، أو ابعتلنا الخطأ متل ما بيطلعلك",
-    FIX_UNPROVEN: "جرّب الصفحة أو الـ API الحقيقي على بيئة تجريبية، أو ابعتلنا الخطأ متل ما بيطلعلك",
+    "repro_unproven": "جرّب الصفحة أو الـ API الحقيقي على بيئة تجريبية، أو ابعت لـ Squad الخطأ متل ما بيطلعلك",
+    FIX_UNPROVEN: "جرّب الصفحة أو الـ API الحقيقي على بيئة تجريبية، أو ابعت لـ Squad الخطأ متل ما بيطلعلك",
     "needs_migration": "ضيف ملف تغيير قاعدة البيانات الناقص قبل الدمج (بطاقة ملف التغيير بتشرح كيف)",
-    CI_RED: "صلّح الفحص الفاشل؛ ومنعلّم طلب الدمج جاهز لحالنا لما ينجح الـ CI",
-    AWAITING_CI: "استنّى الـ CI؛ ومنعلّمه جاهز لحالنا لما ينجح",
+    CI_RED: "صلّح الفحص الفاشل؛ وSquad بيعلّم طلب الدمج جاهز لحاله لما ينجح الـ CI",
+    AWAITING_CI: "استنّى الـ CI؛ وSquad بيعلّمه جاهز لحاله لما ينجح",
     UNVERIFIED: "ابنيه وجرّبه بنفسك قبل الدمج، أو شغّل فحص البناء لهالمساحة",
     BUILD_RED: "صلّح خطأ البناء قبل الدمج",
-    CHECKS_PENDING: "استنّى الفحص الأخير؛ ومنعلّمه جاهز لحالنا لما ينجح",
+    CHECKS_PENDING: "استنّى الفحص الأخير؛ وSquad بيعلّمه جاهز لحاله لما ينجح",
     BLOCKED: "راجع التعديلات منيح قبل الدمج",
-    "build_oom": "ابنيه بنفسك قبل الدمج؛ هاد حدّ بقدرتنا مش خطأ بكودك",
+    "build_oom": "ابنيه بنفسك قبل الدمج؛ هاد حدّ بقدرة Squad مش خطأ بكودك",
     "contract_mismatch": "خلّي كل نداء يطابق مسار موجود فعلاً بالواجهة الخلفية (أو ضيف المسار الناقص بنفس الطلب)، "
                          "وبعدها الفحص بينعاد",
-    JOURNEY_RUNNING: "استنّى جدول الرحلات على طلب الدمج؛ ومنعلّمه جاهز لحالنا لما ينجح",
-    "journey_failed": "شوف صفوف الـ ❌ بجدول الرحلات على طلب الدمج، وبعدين اطلب منا نصلّحها",
-    "visual_regression": "شوف لقطات «قبل/بعد» وملاحظات 🔴 بقسم الفحص البصري على طلب الدمج، وبعدين اطلب منا نصلّحها "
+    JOURNEY_RUNNING: "استنّى جدول الرحلات على طلب الدمج؛ وSquad بيعلّمه جاهز لحاله لما ينجح",
+    "journey_failed": "شوف صفوف الـ ❌ بجدول الرحلات على طلب الدمج، وبعدين اطلب من Squad يصلّحها",
+    "visual_regression": "شوف لقطات «قبل/بعد» وملاحظات 🔴 بقسم الفحص البصري على طلب الدمج، وبعدين اطلب من Squad يصلّحها "
                          "(أو ادمجه بإيدك إذا الشكل عاجبك)",
-    FIX_RED: "لا تدمجه هلّق؛ رح نشتغل عالإصلاح مرّة تانية ونعيد الاختبار",
-    JOURNEY_NOT_RUN: "لا تدمجه هلّق؛ رح نخلّي المنتج يشتغل ونرجع نجرّب الرحلات",
+    FIX_RED: "لا تدمجه هلّق؛ Squad رح يشتغل عالإصلاح مرّة تانية ويعيد الاختبار",
+    JOURNEY_NOT_RUN: "لا تدمجه هلّق؛ Squad رح يخلّي المنتج يشتغل ويرجع يجرّب الرحلات",
 }
 
 
@@ -853,7 +849,7 @@ def owner_line_lev(pr_url: str, rs: list) -> str:
         if k == UNVERIFIED and _nc.on():
             w, n = _nc.unverified_why(r, "lev"), _nc.squad_next(UNVERIFIED, "lev")
         elif k == UNVERIFIED:
-            w = "ما تأكدنا إنه بيبني: " + _cip.build_part_ar(str(r.get("build") or "")) + "، و" + _cip.no_checks_ar(p)
+            w = "ما انتأكّد إنه بيبني: " + _cip.build_part_ar(str(r.get("build") or "")) + "، و" + _cip.no_checks_ar(p)
             n = ((f"خلّي الـ CI بالريبو يشتغل كمان على طلبات الدمج لـ `{p['base']}`، أو شغّل فحص البناء لهالمساحة؛ "
                   "ولحد ما يشتغل واحد منهم ابنيه وجرّبه بإيدك قبل الدمج") if _cip.not_on_base(p) else _NEXT_LEV[UNVERIFIED])
         elif _exhausted(r):
@@ -1232,7 +1228,7 @@ def may_flip_at_open(session_or_spec_id: Any, project_id: str, *, tenant_id: str
 # a standing blocker…) must never get the "✅ CI passed — ready for review" message.
 _WHAT_AR = {
     "repair_failed": "في خطوة ما كملت والإصلاح التلقائي ما طلّع نسخة أحسن",
-    "jev_false_completion": "فحصنا لقى خطوة مكتوب إنها خلصت بس التعديل المطلوب مش بالكود",
+    "jev_false_completion": "فحص Squad لقى خطوة مكتوب إنها خلصت بس التعديل المطلوب مش بالكود",
     "repro_unproven": "الإصلاح ما انثبت: إعادة المشكلة ما بيّنتها قبل وبعد التعديل",
     FIX_UNPROVEN: "الإصلاح ما انثبت: إعادة المشكلة ما بيّنت الخطأ، فما في شي بيأكّد إن التعديل بيحلّه",
     "needs_migration": "التعديل بيغيّر قاعدة البيانات وملف الـ migration ناقص",
@@ -1276,7 +1272,7 @@ def notice_ar(holds: list, ready_urls: Optional[list] = None) -> str:
     for h in holds[:5]:
         rs = h.get("reasons") or []
         why = next((_WHAT_AR[str(r.get("kind"))] for r in rs if str(r.get("kind")) in _WHAT_AR),
-                   "فحوصاتنا لسا ما أكّدت إن التعديل شغّال")
+                   "فحوصات Squad لسا ما أكّدت إن التعديل شغّال")
         lines.append(f"• {pr_ref(h['url'])}: {why}. {h['url']}")
     if ready_urls:
         lines += ["✅ جاهز للمراجعة:"] + [f"• {u}" for u in ready_urls[:5]]

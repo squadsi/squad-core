@@ -347,7 +347,8 @@ def _rewrite_prompt(lang: str, tagged: bool = False) -> str:
         "spec, milestone, pipeline, build, deploy, repository; say 'the change' "
         "or 'the update' instead.\n"
         "5. Keep every URL exactly as written. Keep emoji at the start of lines.\n"
-        "6. Same length or shorter. A warm, calm, professional tone.\n"
+        "6. Same length or shorter. A warm, calm, professional tone. Never speak as 'we / our / us' on behalf of "
+        "Squad — name Squad or keep it impersonal.\n"
         + last
     )
 

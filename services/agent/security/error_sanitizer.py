@@ -68,11 +68,11 @@ def sanitize_for_user(error: str, context: str = "") -> str:
 def safe_error_message(context: str = "task") -> str:
     """Return a generic safe error message for a given context."""
     messages = {
-        "analysis": "The analysis couldn't be completed because of a problem on our side. Nothing was changed.",
+        "analysis": "The analysis couldn't be completed because of a problem inside Squad. Nothing was changed.",
         "execution": "The changes couldn't be applied. Please try again.",
         "planning": "The plan couldn't be generated. Please try again.",
         "classification": "Couldn't understand the request. Please provide more details.",
         "task": "Something went wrong. Please try again.",
-        "reanalysis": "Re-analysis couldn't be completed because of a problem on our side. Nothing was changed.",
+        "reanalysis": "Re-analysis couldn't be completed because of a problem inside Squad. Nothing was changed.",
     }
     return messages.get(context, messages["task"])

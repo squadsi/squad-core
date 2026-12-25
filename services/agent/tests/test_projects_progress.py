@@ -164,7 +164,7 @@ def test_lines_are_plain_and_localized():
           "steps": 6}
     assert progress.line(ev, "en") == \
         "▶️ Started: FunnelsBack project structure (goal 1, step 1/6)"
-    assert "بلّشنا" in progress.line(ev, "ar")
+    assert "بلّشت" in progress.line(ev, "ar")
     m = {**ev, "kind": "merged", "done": 2}
     assert progress.line(m, "en").endswith("Goal 1: 2/6 done")
     pr = {**ev, "kind": "pr_opened", "url": "https://github.com/o/r/pull/1", "repo": "FunnelsBack",
@@ -357,7 +357,7 @@ def test_arabic_project_language(monkeypatch):
               lang="ar")
     _observe(w)
     _flush_now(w)
-    assert "بلّشنا" in w.sent[0]["text"]
+    assert "بلّشت" in w.sent[0]["text"]
 
 
 def test_daily_digest_once_per_day(monkeypatch):

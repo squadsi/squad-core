@@ -349,7 +349,7 @@ def test_held_card_line_once_in_the_owner_dialect_with_the_db_line(monkeypatch):
     kw = dict(send_text=send, get_spec=st.get, update_spec=st.update,
               claim=lambda k, ttl: (k not in claims) and not claims.add(k))
     assert asyncio.run(rs.send_held_line(st.spec["id"], rec, {}, **kw)) is True
-    assert sent == [("⚠️ التعديل جاهز بطلبات الدمج بس لسّا ما تأكّدنا إنه بينبني ويشتغل — رح نكمّل الفحص ونخبرك\n"
+    assert sent == [("⚠️ التعديل جاهز بطلبات الدمج بس لسّا ما انتأكّد إنه بينبني ويشتغل — Squad رح يكمّل الفحص ويخبرك\n"
                      + line, om.FINAL)]
     assert st.spec["analysis"]["result_card_held"]["owner_line_at"]
     assert asyncio.run(rs.send_held_line(st.spec["id"], rec, {}, **kw)) is False and len(sent) == 1

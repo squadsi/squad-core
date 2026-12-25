@@ -297,7 +297,7 @@ async def _resume_parked_milestone(
             channel = sess.get("channel", "web")
             chat_id = sess.get("chat_id", phone) or phone
             if decider and _req_lang(request) == "ar":
-                _txt = f"✅ وافق @{decider} على طلبك — كمّلنا الشغل…"
+                _txt = f"✅ وافق @{decider} على طلبك — كمّل الشغل…"
             elif decider:
                 _txt = f"✅ @{decider} approved your task — resuming now…"
             else:
@@ -381,8 +381,8 @@ async def _fail_todo_after_denial(
                 if request.decision_reason else ""
             )
             if decider and _req_lang(request) == "ar":
-                _txt = (f"⛔ رفض @{decider} التغيير الحساس بهالمهمة — لغيناها "
-                        f"وكمّلنا باقي الطلب.{reason_part}")
+                _txt = (f"⛔ رفض @{decider} التغيير الحساس بهالمهمة — انلغت "
+                        f"وكمّل باقي الطلب.{reason_part}")
             else:
                 _who = f"@{decider}" if decider else "Admin"
                 _txt = (

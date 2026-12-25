@@ -45,9 +45,9 @@ SLOTS: tuple = (
      "شو الموجود هلأ ولازم يضل شغّال؟"),
     ("scope_in", "What must this project include? List the main things.",
      "شو لازم يكون داخل المشروع؟ عدّد الأشياء الرئيسية."),
-    ("scope_out", "What should we deliberately leave OUT for now?",
+    ("scope_out", "What should be deliberately left OUT for now?",
      "شو الأشياء اللي منتركها برّا المشروع حالياً؟"),
-    ("constraints", "Any deadline, provider, budget or rule we must respect?",
+    ("constraints", "Any deadline, provider, budget or rule that must be respected?",
      "في موعد، مزوّد خدمة، ميزانية أو قاعدة لازم نلتزم فيها؟"),
     # Phase 5: NEW builds only — asked once; "you choose" → Squad proposes one
     ("stack", "Any tech stack you need (language, framework, database, hosting)? If you're not "
@@ -91,7 +91,7 @@ _RISK_RULES: tuple = (
      "Payments: refunds, failed webhooks and double charges need careful tests.",
      "الدفع: الاسترجاع وفشل الـwebhooks والدفع المكرر بدهم اختبار دقيق."),
     (re.compile(r"(login|auth|sso|password|otp|تسجيل الدخول|كلمة السر|دخول)", re.I),
-     "Login changes can lock users out — we need a safe way back.",
+     "Login changes can lock users out — a safe way back is needed.",
      "تغييرات الدخول ممكن تقفل الحساب على المستخدمين — لازم طريق رجوع آمن."),
     # moving / changing data only — reading data (e.g. "academy data by
     # academyId") is not a data-loss risk (owner run 2026-10-26)
@@ -101,7 +101,7 @@ _RISK_RULES: tuple = (
      "Moving or changing data can lose records — needs a backup and a check.",
      "نقل أو تغيير البيانات ممكن يضيّع سجلات — بدها نسخة احتياطية وفحص."),
     (re.compile(r"(deadline|asap|urgent|week|موعد|بسرعة|مستعجل|أسبوع|اسبوع)", re.I),
-     "Tight timing: we may need to trim scope to make the date.",
+     "Tight timing: scope may need trimming to make the date.",
      "الوقت ضيق: ممكن نحتاج نقلل الشغل لنلحق الموعد."),
 )
 
@@ -476,9 +476,9 @@ def challenge_rules(state: dict) -> list[str]:
     goal = s.get("goal") or ""
     if goal and not _MEASURE.search(goal) and "goal" not in state.get("_ch_done", []):
         state.setdefault("_ch_done", []).append("goal")
-        txt = t("Challenge: how will we measure success? A number or a visible result helps "
+        txt = t("Challenge: how will success be measured? A number or a visible result helps "
                 "(e.g. 'customers can pay with Tamara at checkout').",
-                "تحدّي: كيف رح نقيس النجاح؟ رقم أو نتيجة واضحة بتساعد "
+                "تحدّي: كيف رح ينقاس النجاح؟ رقم أو نتيجة واضحة بتساعد "
                 "(مثلاً «العميل بقدر يدفع بتمارا بصفحة الدفع»).", lang)
         if _add_unique(state, "challenges", txt):
             new.append(txt)
@@ -495,7 +495,7 @@ def challenge_rules(state: dict) -> list[str]:
     if len(ins) > 5 and "big" not in state.get("_ch_done", []):
         state.setdefault("_ch_done", []).append("big")
         txt = t(f"Alternative: start with {', '.join(ins[:3])} as the first goal, then the rest.",
-                f"بديل: منبلّش بـ {', '.join(ins[:3])} كهدف أول، وبعدين الباقي.", lang)
+                f"بديل: البداية بـ {', '.join(ins[:3])} كهدف أول، وبعدين الباقي.", lang)
         if _add_unique(state, "alternatives", txt):
             new.append(txt)
     for o in scope_overlap(state):
@@ -517,7 +517,7 @@ def ensure_alternative(state: dict) -> Optional[str]:
     txt = t(f"Alternative: deliver '{first}' first as a small win, then the rest."
             if first else "Alternative: start with the smallest useful piece first, then grow.",
             f"بديل: منسلّم «{first}» أول كخطوة صغيرة ناجحة، وبعدين الباقي."
-            if first else "بديل: منبلّش بأصغر جزء مفيد، وبعدين منكبّر.", lang)
+            if first else "بديل: البداية بأصغر جزء مفيد، وبعدين التكبير.", lang)
     state.setdefault("alternatives", []).append(txt)
     return txt
 
@@ -539,7 +539,7 @@ def risk_rules(state: dict) -> list[str]:
     else:
         txt = t("New work may clash with existing pages, tables or settings — a conflict "
                 "check runs first.",
-                "الشغل الجديد ممكن يتعارض مع صفحات أو جداول أو إعدادات موجودة — رح نعمل فحص "
+                "الشغل الجديد ممكن يتعارض مع صفحات أو جداول أو إعدادات موجودة — رح ينعمل فحص "
                 "تعارض أول.", lang)
     if _add_unique(state, "risks", txt):
         new.append(txt)
@@ -573,12 +573,12 @@ def assumptions_from(state: dict) -> list[dict]:
              "scope_out": t("what is left out", "المستثنى", lang),
              "constraints": t("deadlines and rules", "المواعيد والقواعد", lang)}
     for slot in state.get("unsure") or []:
-        out.append({"text": t(f"We assume a best guess for {names.get(slot, slot)} — to confirm.",
-                              f"افترضنا أفضل تخمين لـ{names.get(slot, slot)} — بدها تأكيد.", lang),
+        out.append({"text": t(f"Assumed: a best guess for {names.get(slot, slot)} — to confirm.",
+                              f"افتراض: أفضل تخمين لـ{names.get(slot, slot)} — بدها تأكيد.", lang),
                     "impact": "high" if slot in REQUIRED else "medium"})
     if state.get("kind") == "continuation":
-        out.append({"text": t("We assume the selected repos hold the current, live code.",
-                              "افترضنا إن الريبوهات المختارة فيها الكود الحالي الشغّال.", lang),
+        out.append({"text": t("Assumed: the selected repos hold the current, live code.",
+                              "افتراض: الريبوهات المختارة فيها الكود الحالي الشغّال.", lang),
                     "impact": "high"})
     return out
 

@@ -181,7 +181,7 @@ def verdict_line(verdict: Optional[dict]) -> str:
             cm = None
     conf = f" with confidence {float(p):.2f}" if isinstance(p, (int, float)) else ""
     thr = f" (threshold {float(cm):.2f})" if isinstance(cm, (int, float)) else ""
-    return (f"Checker verdict: the previous attempt at THIS step declared success, but our independent "
+    return (f"Checker verdict: the previous attempt at THIS step declared success, but Squad's independent "
             f"checker judged{conf}{thr} that the requested change was NOT delivered in its diff.")
 
 
@@ -215,7 +215,7 @@ def compose(task_text: str, *, verdict: Optional[dict], result: Optional[dict], 
             criteria: list[dict], files: list[dict], persistent: bool = True) -> str:
     """PURE. The repair brief appended to the step's original task."""
     changed = {_s(f) for f in ((result or {}).get("files_changed") or [])}
-    lines = ["", "", "── REPAIR BRIEF — our checker rejected the previous attempt at this step ──",
+    lines = ["", "", "── REPAIR BRIEF — the checker rejected the previous attempt at this step ──",
              verdict_line(verdict), saw_line(verdict, result)]
     if title:
         lines.append(f"Step goal: {title}")
@@ -379,7 +379,7 @@ WHY_EN = {
     "tool_errors": "the one automatic repair attempt was stopped by errors from its editing tools and changed nothing",
     "stopped": "the one automatic repair attempt stopped without changing anything",
     "run_error": "the one automatic repair attempt failed to run",
-    "changes_rejected": "the one automatic repair attempt made changes, but they did not pass our checks",
+    "changes_rejected": "the one automatic repair attempt made changes, but they did not pass Squad's checks",
 }
 WHY_AR = {
     "nothing_needed": "ومحاولة الإصلاح التلقائية رجعت فحصتها وقالت إنو ما في شي لازم يتغيّر",
@@ -387,7 +387,7 @@ WHY_AR = {
     "tool_errors": "ومحاولة الإصلاح التلقائية وقّفتها أخطاء بأدوات التعديل وما غيّرت شي",
     "stopped": "ومحاولة الإصلاح التلقائية وقفت بدون ما تغيّر شي",
     "run_error": "ومحاولة الإصلاح التلقائية ما قدرت تشتغل",
-    "changes_rejected": "ومحاولة الإصلاح التلقائية عملت تعديلات بس ما نجحت بفحوصاتنا",
+    "changes_rejected": "ومحاولة الإصلاح التلقائية عملت تعديلات بس ما نجحت بفحوصات Squad",
 }
 
 

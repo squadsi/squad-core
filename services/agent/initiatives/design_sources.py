@@ -277,7 +277,7 @@ def card_lines(srcs: list, lang: str) -> list:
         out.append(f" ▸ {s['repo']}:")
         out += [f"   • {ln}" for ln in lines(s, lang)]
         if s.get("skipped"):
-            out.append("   " + ("(ما اعتمدنا: " if ar else "(not used: ")
+            out.append("   " + ("(ما انعتمد: " if ar else "(not used: ")
                        + ", ".join(os.path.basename(x) for x in s["skipped"][:3]) + ")")
     out.append(" " + ("إذا في شي غلط: ✏️ عدّل واكتب «مصادر التصميم: + مسار، - مسار»" if ar else
                       "Something wrong? ✏️ Edit and write «design sources: + path, - path»"))

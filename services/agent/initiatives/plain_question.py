@@ -269,7 +269,7 @@ def has_choices(snap: dict) -> bool:
 SYSTEM = """You rewrite a question that a software-building assistant ("Squad") must ask the \
 owner of a project before it can continue a step. The owner is a busy business person, not \
 an engineer of the plan. Write plain, short, everyday words: Arabic in a friendly Levantine \
-register (like «شو», «منعمل», «بدك») and English in simple words.
+register (like «شو», «بتحب», «بدك») and English in simple words.
 
 Return ONLY JSON:
 {"step": {"ar": "...", "en": "..."},

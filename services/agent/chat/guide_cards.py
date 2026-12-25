@@ -287,7 +287,7 @@ async def restart_from(here, user: dict, old: dict) -> str:
     out = await ui.proceed_new(here, user, slots)
     lead = t(f"♻️ Starting again from “{old.get('name')}” — I kept its goal, repos and kickoff "
              "answers.",
-             f"♻️ عم نبدأ من جديد من «{old.get('name')}» — خلّيت الهدف والريبوهات وأجوبة نقاش "
+             f"♻️ عم يبدأ من جديد من «{old.get('name')}» — خلّيت الهدف والريبوهات وأجوبة نقاش "
              "البداية.", here.lang)
     return "\n".join(x for x in (lead, out) if x)
 
@@ -471,7 +471,7 @@ def finished_lead(text: str, lang: str) -> str:
     info = next((ln for ln in text.split("\n") if ln.startswith("ℹ️")), "")
     return t(f"✅ Checks done — {n} part{'s' if n != 1 else ''} of the existing code are now "
              "the project's code.",
-             f"✅ خلصنا التشييك — {guide.ar_count(n, 'part')} من الكود الموجود صاروا كود المشروع.",
+             f"✅ خلص التشييك — {guide.ar_count(n, 'part')} من الكود الموجود صاروا كود المشروع.",
              lang) + ("\n" + info if info else "")
 
 
@@ -567,7 +567,7 @@ async def show_walk(here, user: dict, ini: dict, msgs: list) -> str:
     state = review.load_state(fresh)
     text = "\n\n".join(m for m in msgs if m)
     await _close_open_decisions(here.tenant_id, here.user_id, ini["id"],
-                                t("↓ Continued below.", "↓ كمّلنا تحت.", here.lang),
+                                t("↓ Continued below.", "↓ كمّلت تحت.", here.lang),
                                 kind="review_step")
     if fresh.get("status") in guide.REVIEW_STATUSES and state.get("stage") == "walk":
         return await _ui().present(here, step_card(here, fresh, text, state))
@@ -812,7 +812,7 @@ async def _interrupted(here, o, user: dict, ini: dict, data: dict, key: str) -> 
              channel=here.channel)
     ui.run_task(o, msg)    # the re-opened project chat is the active session → it owns it
     return t(f"↩️ Back in the project chat for “{_name(ini)}” — passing your answer on.",
-             f"↩️ رجعنا لمحادثة مشروع «{_name(ini)}» — عم مرّر جوابك.", lang)
+             f"↩️ رجعت لمحادثة مشروع «{_name(ini)}» — عم مرّر جوابك.", lang)
 
 
 # ── name collision at creation ───────────────────────────────────────────
@@ -1046,7 +1046,7 @@ async def run_step(here, user: dict, ini: dict, key: str) -> str:
         r = await asyncio.to_thread(gates.retry_plan, here.tenant_id, ini,
                                     user_id=user.get("id") or "")
         lead = t("⏳ On it — preparing the plan again. It comes here as soon as it's ready.",
-                 "⏳ تمام — عم نحضّر الخطة من جديد. بتوصلك هون أول ما تجهز.", here.lang) \
+                 "⏳ تمام — عم حضّر الخطة من جديد. بتوصلك هون أول ما تجهز.", here.lang) \
             if r.get("queued") or r.get("reason") == "already_queued" else ""
         return await present_next(here, user, store.get(here.tenant_id, ini["id"]) or ini,
                                   lead=lead)

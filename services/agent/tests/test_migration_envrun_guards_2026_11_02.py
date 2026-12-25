@@ -243,7 +243,7 @@ def test_card_kind_buttons_and_labels():
     assert cards.decision_kind(q) == "spec_run"
     c = cards.build("spec_run", "x", iid="ini", did=9, lang="ar")
     labels = [b["label"] if isinstance(b, dict) else b.label for b in c.actions]
-    assert labels == ["✅ شغّلناها والنتايج تمام", "⏭️ اعتبرها خلصت بلا merge", "⏭️ تخطّاها",
+    assert labels == ["✅ شغّلتها والنتايج تمام", "⏭️ اعتبرها خلصت بلا merge", "⏭️ تخطّاها",
                       "✏️ تعديل"]
     assert card_layout.H_OPTS[1] in plain(c.text)
     assert actions.command_for("spec_run", "ran", "ini", 9, "all green, 0 broken") == (

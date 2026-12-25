@@ -224,7 +224,7 @@ def test_not_proven_items_arabic_one_line():
     out = di.summary_block({"explain": True, "items": [_item(1, False), _item(2, False)], "level": "technical",
                             "lang": "ar"})
     txt = "\n".join(out)
-    assert len(out) == 1 and "ما قدرنا نفحصها" in txt and "Api/X.cs" not in txt
+    assert len(out) == 1 and "ما قدر Squad يفحصها" in txt and "Api/X.cs" not in txt
 
 
 def test_files_line_is_a_count():

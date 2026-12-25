@@ -244,15 +244,15 @@ def provider_outage_message(language: str) -> str:
     rephrase."""
     if (language or "").lower().startswith("ar"):
         return (
-            "⚠️ صار عنّا خلل تقني مؤقت من جهتنا وإحنا عم نحلّل طلبك — "
-            "المشكلة مش بطلبك، وما في داعي تعيد صياغته. طلبك محفوظ عنّا؛ "
-            "ابعته مرة تانية بعد كم دقيقة ومنكمّل فوراً."
+            "⚠️ صار خلل تقني مؤقت من جهة Squad وهو عم يحلّل طلبك — "
+            "المشكلة مش بطلبك، وما في داعي تعيد صياغته. طلبك محفوظ؛ "
+            "ابعته مرة تانية بعد كم دقيقة وبيكمّل فوراً."
         )
     return (
-        "⚠️ We hit a temporary technical problem on our side while analyzing "
+        "⚠️ Squad hit a temporary technical problem while analyzing "
         "your request — it's not an issue with your request, and there's no "
         "need to rephrase it. Your request is saved; just send it again in a "
-        "few minutes and we'll pick it straight up."
+        "few minutes and it gets picked straight up."
     )
 
 

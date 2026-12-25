@@ -195,7 +195,7 @@ def test_keep_button_records_and_refreshes_in_place(monkeypatch):
     monkeypatch.setattr(done_refresh, "refresh", refresh)
     a = {"id": "a1", "decision_id": 417, "initiative_id": "ini_x", "kind": "milestone_done"}
     res = asyncio.run(dead_review.keep("t", a, {"id": "u1"}, "ar"))
-    assert res.ok and res.state == "kept" and "خلّيناه" in res.reply and "✅ خلص" in res.reply
+    assert res.ok and res.state == "kept" and "بيضلّ" in res.reply and "✅ خلص" in res.reply
     assert rec == [(27, [f"{REPO}:Services/Services/FunnelLoopValidator.cs"],
                     {"user_id": "u1", "decision_id": 417})]
     assert refreshed == [417]

@@ -93,7 +93,7 @@ def _specgen_failure_reply(retrying: bool) -> str:
         )
     return (
         "I hit a problem on my side and couldn't finish this request. "
-        "It's saved on our end and the team has been notified — "
+        "It's saved and the problem has been logged — "
         "you don't need to send it again."
     )
 

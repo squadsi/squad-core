@@ -22,7 +22,7 @@ def test_internal_error_is_our_fault_not_rephrase():
 def test_no_code_evidence_is_access_issue_not_rephrase():
     # no error, but discovery gathered nothing → code-access issue on our side
     en, ar = _discovery_failure_copy(_R(error="", component_inventory=[], findings=[]))
-    assert "accessing your repo" in en and "on us to fix" in en
+    assert "accessing your repo" in en and "Squad-side problem to fix" in en
     assert "rephrase" not in en.lower()
     assert "بالوصول لريبوك" in ar
 

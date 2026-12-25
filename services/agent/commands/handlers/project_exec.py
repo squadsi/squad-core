@@ -165,7 +165,7 @@ async def status_cmd(ctx, user, rest, lang) -> CommandResult:
         + _t(f"Goals done: {goals_done}/{len(ms)}", f"الأهداف المنجزة: {goals_done}/{len(ms)}",
              lang)
         + (("\n" + _t(f"⏭️ {skipped} step(s) of this goal skipped (no PR).",
-                      f"⏭️ {skipped} خطوة من هالهدف تخطّيناها (بلا PR).", lang)) if skipped else "")
+                      f"⏭️ {skipped} خطوة من هالهدف انتخطّت (بلا PR).", lang)) if skipped else "")
         + waiting + cost, lang)
 
 
@@ -181,7 +181,7 @@ async def attach_cmd(ctx, user, rest, lang) -> CommandResult:
     res = attach.attach(tenant_id=ctx.tenant_id, initiative_id=ini["id"], spec_ref=parts[1],
                         user_id=user["id"], milestone_id=milestone_id)
     return CommandResult.ok(_t(f"🔗 Attached {parts[1]} to {ini['name']}.",
-                               f"🔗 ربطنا {parts[1]} بـ{ini['name']}.", lang)
+                               f"🔗 انربط {parts[1]} بـ{ini['name']}.", lang)
                             + (f" (goal {res['milestone_id']})" if res.get("milestone_id") else ""))
 
 

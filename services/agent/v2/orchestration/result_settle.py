@@ -123,19 +123,19 @@ _PROG = {
            "prs": "Pull requests opened as drafts: {prs}.",
            "run": "Running now: {what}.", "journey": "the user-journey check on a local copy",
            "ci": "CI on {prs}", "ci_any": "CI", "and": " and ", "sep": ", ",
-           "wait": "You get ONE final card with the result and our recommendation when they finish "
+           "wait": "You get ONE final card with the result and Squad's recommendation when they finish "
                    "(at most {mins} minutes). Don't merge before it."},
-    "levantine": {"title": "⏳ الشغل خلص — عم نعمل الفحوصات الأخيرة",
+    "levantine": {"title": "⏳ الشغل خلص — عم تنعمل الفحوصات الأخيرة",
                   "prs": "طلبات الدمج انفتحت كمسودة: {prs}.",
                   "run": "شغّالين هلق: {what}.", "journey": "تجربة رحلة المستخدم على نسخة محلية",
                   "ci": "الـ CI على {prs}", "ci_any": "الـ CI", "and": " و", "sep": "، ",
-                  "wait": "رح توصلك بطاقة وحدة فيها النتيجة وتوصيتنا لما يخلصوا (بحدّ أقصى {mins} دقيقة). "
+                  "wait": "رح توصلك بطاقة وحدة فيها النتيجة وتوصية Squad لما يخلصوا (بحدّ أقصى {mins} دقيقة). "
                           "لا تدمج قبلها."},
     "msa": {"title": "⏳ اكتمل العمل — تجري الفحوصات الأخيرة",
             "prs": "فُتحت طلبات الدمج كمسودات: {prs}.",
             "run": "يجري الآن: {what}.", "journey": "تجربة مسار المستخدم على نسخة محلية",
             "ci": "فحوصات CI على {prs}", "ci_any": "فحوصات CI", "and": " و", "sep": "، ",
-            "wait": "ستصلك بطاقة واحدة فيها النتيجة وتوصيتنا عند انتهائها (خلال {mins} دقيقة على الأكثر). "
+            "wait": "ستصلك بطاقة واحدة فيها النتيجة وتوصية Squad عند انتهائها (خلال {mins} دقيقة على الأكثر). "
                     "لا تدمج قبلها."},
 }
 
@@ -349,10 +349,10 @@ async def dispatch(box: Optional[dict], *, spec_id: str, session: Optional[dict]
 
 # ── sq-merge-safety: a held / diverted unverified card still leaves ONE honest owner line ──
 _HELD = {
-    "en": "⚠️ The change is ready in the pull requests, but we have not confirmed yet that it builds and works — we "
-          "keep checking and will tell you",
-    "levantine": "⚠️ التعديل جاهز بطلبات الدمج بس لسّا ما تأكّدنا إنه بينبني ويشتغل — رح نكمّل الفحص ونخبرك",
-    "msa": "⚠️ التعديل جاهز في طلبات الدمج، لكننا لم نتأكد بعد من أنه يُبنى ويعمل — سنواصل الفحص ونبلغك",
+    "en": "⚠️ The change is ready in the pull requests, but it is not confirmed yet that it builds and works — "
+          "Squad keeps checking and will tell you",
+    "levantine": "⚠️ التعديل جاهز بطلبات الدمج بس لسّا ما انتأكّد إنه بينبني ويشتغل — Squad رح يكمّل الفحص ويخبرك",
+    "msa": "⚠️ التعديل جاهز في طلبات الدمج، لكن لم يُتأكَّد بعد من أنه يُبنى ويعمل — سيواصل Squad الفحص ويبلغك",
 }
 
 

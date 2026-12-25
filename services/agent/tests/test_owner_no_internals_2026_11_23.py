@@ -105,7 +105,7 @@ def test_command_reply_keeps_code_answers(monkeypatch):
 
 
 def test_no_change_line_and_pr_detail():
-    assert oi.no_change_line("Auth Server") == "ℹ️ We didn't need to change *Auth Server* — it already does this."
+    assert oi.no_change_line("Auth Server") == "ℹ️ No change was needed in *Auth Server* — it already does this."
     assert oi.strip(oi.no_change_line("Auth Server"), ("Auth Server",))[1] == 0
     d = oi.pr_detail("Auth Server", "Cookie set at line 1271. [evidence: a/B.cs:1268-1271]")
     assert d.startswith("No change was needed in Auth Server:") and "[evidence: a/B.cs:1268-1271]" in d
@@ -137,7 +137,7 @@ def test_execution_callback_sends_plain_line_and_puts_reason_on_pr(monkeypatch):
     asyncio.run(cb({"type": "preflight_status", "data": {
         "msg": oi.no_change_line("Auth Server"),
         "pr_detail": oi.pr_detail("Auth Server", "set at line 1271 [evidence: a/B.cs:1268-1271]")}}))
-    assert sent == ["ℹ️ We didn't need to change *Auth Server* — it already does this."]
+    assert sent == ["ℹ️ No change was needed in *Auth Server* — it already does this."]
     assert pr and "1271" in pr[0]
 
 
@@ -150,7 +150,7 @@ def test_step_failure_lines_no_change_is_one_plain_line():
                         {"ok": False, "project_name": "Web", "error": "boom"}]},
         0, 2, ["hdr", "_desc_", ""])
     joined = "\n".join(out)
-    assert "ℹ️ We didn't need to change *Auth Server* — it already does this." in joined
+    assert "ℹ️ No change was needed in *Auth Server* — it already does this." in joined
     assert "TryIssue" not in joined and "evidence" not in joined
 
 

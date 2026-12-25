@@ -70,7 +70,7 @@ _AR_RX = re.compile(r"(شغّل|شغل|نفّذ|نفذ|جرّب|جرب|تأكد|
 _TOOLING_RX = re.compile(r"(^|/)(docs?|scripts?|tools?|runbooks?|ops|deploy|infra|\.github)/|"
                          r"\.(md|txt|sql|sh|ps1|bat|csv)$|(^|/)README", re.I)
 _RUNBOOK_RX = re.compile(r"runbook|rehears|playbook|checklist|\.md$", re.I)
-_RAN_RX = re.compile(r"^\s*(ran\b|✅|شغّلناها|شغلناها|run ok|done\b|nomerge\b)", re.I)
+_RAN_RX = re.compile(r"^\s*(ran\b|✅|شغّلناها|شغلناها|شغّلتها|شغلتها|run ok|done\b|nomerge\b)", re.I)
 
 
 def enabled(tenant_id: str = "") -> bool:

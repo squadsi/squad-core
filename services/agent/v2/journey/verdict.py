@@ -281,7 +281,7 @@ def section(rec: Optional[dict], lang: str = "en") -> str:
 
 
 EVIDENCE_EN = "verified by the local full-stack check (built from this PR)"
-EVIDENCE_AR = "تأكّدنا إنه بيشتغل بالفحص المحلي الكامل (انبنى من هالـ PR)"
+EVIDENCE_AR = "انتأكّد إنه بيشتغل بالفحص المحلي الكامل (انبنى من هالـ PR)"
 
 
 def _evidence_ar() -> str:
@@ -337,7 +337,7 @@ def card_line(rec: Optional[dict], lang: str = "en") -> str:
     if st == RUNNING:
         if ar and _fixups_on():     # sq-e2e r7: Squad's fixed Arabic lines are MSA (they are copied into the PR too)
             return "🧭 تُجرَّب رحلة المستخدم على نسخة محلية — يُضاف جدول ✅/❌ إلى طلب الدمج."
-        return ("🧭 عم نجرّب رحلة المستخدم على نسخة محلية — جدول ✅/❌ بيوصل على الـ PR."
+        return ("🧭 Squad عم يجرّب رحلة المستخدم على نسخة محلية — جدول ✅/❌ بيوصل على الـ PR."
                 if ar else "🧭 Walking the user journeys on a local copy — the ✅/❌ table follows on the PR.")
     s = summarize(rec.get("rows") or [])
     if not s["failed"]:

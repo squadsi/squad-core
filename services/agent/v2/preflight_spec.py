@@ -82,7 +82,7 @@ class PreflightResult:
             # never "fix the underlying issue" for a hiccup — there is nothing
             # to fix (2026-10-29: Acme steps were told exactly that)
             lines = [f"⏳ I couldn't start this {total_todos}-todo task yet — "
-                     f"a temporary problem on our side:\n"]
+                     f"a temporary problem inside Squad:\n"]
             for f in self.failures:
                 lines.append(f"  • *{f.project_name}*: {f.detail}")
             lines.append("\nNothing ran and no spend was incurred. It's safe to send the "

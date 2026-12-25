@@ -9,7 +9,8 @@ from typing import Any, Optional
 
 GATE_TESTS, GATE_STATIC, GATE_IMPORT, GATE_ITEMS = ("repo tests", "static checks", "clean-environment import",
                                                     "requested items")
-GATE_CHECKS = (GATE_TESTS, GATE_STATIC, GATE_IMPORT, GATE_ITEMS)
+GATE_STEPS = "plan steps"   # every plan step's «Done when» evidence is in the change (v2/step_evidence.py)
+GATE_CHECKS = (GATE_TESTS, GATE_STATIC, GATE_IMPORT, GATE_ITEMS, GATE_STEPS)
 
 
 def gate_problems(rec: Any) -> tuple:
@@ -23,7 +24,8 @@ def gate_problems(rec: Any) -> tuple:
         failed.append(GATE_TESTS)
     elif t in ("unavailable", "not_run"):
         nr.append(GATE_TESTS)
-    for key, name in (("static", GATE_STATIC), ("pkg_import", GATE_IMPORT), ("requirements", GATE_ITEMS)):
+    for key, name in (("static", GATE_STATIC), ("pkg_import", GATE_IMPORT), ("requirements", GATE_ITEMS),
+                      ("steps", GATE_STEPS)):
         v = str(r.get(key) or "")
         if v == "red":
             failed.append(name)
@@ -41,7 +43,9 @@ def record_fields(pf: Any) -> dict:
             "tests_new": [str(x)[:200] for x in list(getattr(pf, "tests_new", []) or [])[:20]],
             "requirements": str(getattr(pf, "requirements", "") or "none")[:12],
             "requirements_missing": [str(x)[:200] for x in list(getattr(pf, "requirements_missing", []) or [])[:12]],
-            "pkg_import": str(getattr(pf, "pkg_import", "") or "none")[:12]}
+            "pkg_import": str(getattr(pf, "pkg_import", "") or "none")[:12],
+            "steps": str(getattr(pf, "steps", "") or "none")[:12],
+            "steps_missing": [str(x)[:300] for x in list(getattr(pf, "steps_missing", []) or [])[:12]]}
 
 
 def row_fields(rec: Any, failed: list, not_run: list) -> dict:
@@ -50,7 +54,8 @@ def row_fields(rec: Any, failed: list, not_run: list) -> dict:
     if not r.get("gates"):
         return {}
     return {"gate_lines": list(r.get("gate_lines") or [])[:6], "gate_failed": failed, "gate_not_run": not_run,
-            "missing_items": list(r.get("requirements_missing") or [])[:12]}
+            "missing_items": list(r.get("requirements_missing") or [])[:12],
+            **({"missing_steps": list(r.get("steps_missing") or [])[:12]} if r.get("steps_missing") else {})}
 
 
 def gate_report(verdict: Optional[dict]) -> str:
@@ -97,6 +102,6 @@ def held_message(verdict: Optional[dict], red: bool, red_status: bool, ar: bool)
     return ""
 
 
-__all__ = ["GATE_TESTS", "GATE_STATIC", "GATE_IMPORT", "GATE_ITEMS", "GATE_CHECKS", "gate_problems", "record_fields",
+__all__ = ["GATE_TESTS", "GATE_STATIC", "GATE_IMPORT", "GATE_ITEMS", "GATE_STEPS", "GATE_CHECKS", "gate_problems", "record_fields",
            "row_fields",
            "gate_report", "only_items_missing", "held_message"]

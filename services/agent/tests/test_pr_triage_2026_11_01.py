@@ -231,7 +231,7 @@ def test_click_close_keep_and_double_click(fake):
     again = asyncio.run(T.click(_Here(), user, a, "c1", data))
     assert "انعمل قبل" in again and len(fake["closed"]) == 1      # never twice
     out = asyncio.run(T.click(_Here(), user, a, "k2", data))
-    assert "خلّيناه" in out and fake["db"].items[items[1]["url"]]["state"] == "snoozed"
+    assert "بيضلّ" in out and fake["db"].items[items[1]["url"]]["state"] == "snoozed"
     assert len(fake["closed"]) == 1
 
 

@@ -679,7 +679,7 @@ def test_skip_moves_on(monkeypatch, mem):
     went = []
     monkeypatch.setattr(F, "continue_deferred", lambda t, i, u: went.append(u) or "inventory")
     msg = _run(F.skip(T, mem.ini, {"id": "u1"}, lang="ar"))
-    assert "تخطّينا الاستكشاف" in msg and went == ["u1"]
+    assert "انتخطّى الاستكشاف" in msg and went == ["u1"]
     assert D.state_of(mem.ini)["stage"] == "skipped"
     assert any("superseded" in q for q in db.sql)
 

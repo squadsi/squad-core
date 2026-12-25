@@ -3,7 +3,7 @@
 Example Panel PR #75: ONE result reached the customer as FOUR messages — an English
 «⚠️ Applied — but not yet verified» summary (to an Arabic user) with an English footer,
 then «⛔ لا تدمج هالـ PR» naming «المراجع الآلي (Jev)» (contradicting the first), then
-«⚠️ تم تطبيق الإصلاح، لكن فحصنا الآلي ما قدر يتأكد…» twice (a bilingual line; one copy
+«⚠️ تم تطبيق الإصلاح، لكن الفحص الآلي ما قدر يتأكد…» twice (a bilingual line; one copy
 came out «ما قدر NOT»).
 
 one-result-card on (default):
@@ -47,10 +47,10 @@ def _ar(lang: Any) -> bool:
 
 
 def scrub(text: str, lang: str = "en") -> str:
-    """PURE. Internal tool / vendor / model names → «فحصنا» / "our check"."""
-    rep = "فحصنا" if _ar(lang) else "our check"
+    """PURE. Internal tool / vendor / model names → «فحص Squad» / "Squad's check"."""
+    rep = "فحص Squad" if _ar(lang) else "Squad's check"
     out = _NAME_RX.sub(lambda m: "" if m.group(0).lstrip().startswith("(") else rep, text or "")
-    return re.sub(r"(فحصنا|our check)(\s+\1)+", r"\1", out)
+    return re.sub(r"(فحص Squad|Squad's check|فحصنا|our check)(\s+\1)+", r"\1", out)
 
 
 # ── the verdict (computed once) ──────────────────────────────────────────
@@ -105,12 +105,12 @@ DRIFT_TITLE = ("⚠️", "Ready — but not safe to merge yet", "جاهز — ب
 _REC = {
     MERGE_SAFE: ("Review the pull request and merge it when you are happy with it.",
                  "راجع الـ PR وادمجه لما تكون مرتاح عليه."),
-    REVIEW_FIRST: ("Build it and try the real page before merging — tell us what you see "
-                   "and we fix from that.",
-                   "ابنيه وجرّب الصفحة الحقيقية قبل الدمج — وخبّرنا شو بتشوف ومنصلّح على هالأساس."),
-    DO_NOT_MERGE: ("Don't merge it; check the real page or tell us what you see and we fix "
+    REVIEW_FIRST: ("Build it and try the real page before merging — reply with what you see "
+                   "and it gets fixed from that.",
+                   "ابنيه وجرّب الصفحة الحقيقية قبل الدمج — وردّ بشو بتشوف وبينصلّح على هالأساس."),
+    DO_NOT_MERGE: ("Don't merge it; check the real page or reply with what you see and it gets fixed "
                    "from that.",
-                   "لا تدمجه؛ جرّب الصفحة الحقيقية أو خبّرنا شو بتشوف ومنصلّح على هالأساس."),
+                   "لا تدمجه؛ جرّب الصفحة الحقيقية أو ردّ بشو بتشوف وبينصلّح على هالأساس."),
 }
 FOOTER = ("Send your next task whenever you're ready.", "ابعتلي المهمة الجاية وقت ما تكون جاهز.")
 
@@ -136,8 +136,8 @@ def unverified_line(lang: str = "en") -> str:
     from v2 import owner_no_chores as _nc  # noqa: PLC0415
     if _nc.on():   # no «flagged for a human to verify» — Squad re-checks it itself
         return _nc.CHECK_LINE["unverified"][1 if _ar(lang) else 0]
-    return ("فحصنا ما قدر يتأكد إن التعديل بيحل المشكلة المذكورة — علّمناه للمراجعة اليدوية."
-            if _ar(lang) else "Our check could not confirm the change fixes the reported issue "
+    return ("فحص Squad ما قدر يتأكد إن التعديل بيحل المشكلة المذكورة — انعلّم للمراجعة اليدوية."
+            if _ar(lang) else "Squad's check could not confirm the change fixes the reported issue "
             "— flagged for a human to verify.")
 
 
@@ -145,8 +145,8 @@ def critic_line(lang: str = "en") -> str:
     from v2 import owner_no_chores as _nc  # noqa: PLC0415
     if _nc.on():
         return _nc.CHECK_LINE["critic"][1 if _ar(lang) else 0]
-    return ("فحصنا ما قدر يثبت إن التعديل حقّق المطلوب فعلاً — علّمناه للمراجعة اليدوية."
-            if _ar(lang) else "Our check could not prove the change meets the request — "
+    return ("فحص Squad ما قدر يثبت إن التعديل حقّق المطلوب فعلاً — انعلّم للمراجعة اليدوية."
+            if _ar(lang) else "Squad's check could not prove the change meets the request — "
             "flagged for a human to review.")
 
 
@@ -168,8 +168,8 @@ def warnings(gate: Optional[dict], unverified: bool = False, critic: bool = Fals
             mins = max(1, sg.ci_wait_s() // 60)
             refs = _waiting_refs(g)   # which PR waits (another one may have no CI at all)
             on_ar, on_en = (f" على {'، '.join(refs)}", f" on {', '.join(refs)}") if refs else ("", "")
-            out.append((f"لسا عم ننتظر نتيجة الـ CI{on_ar} (لحد {mins} دقيقة) — بنرجع نخبرك." if ar else
-                        f"Still waiting for CI{on_en} (up to {mins} min) — we'll update you."))
+            out.append((f"لسا عم يستنّى Squad نتيجة الـ CI{on_ar} (لحد {mins} دقيقة) — والتحديث بيوصلك هون." if ar else
+                        f"Still waiting for CI{on_en} (up to {mins} min) — an update follows here."))
         elif st == sg.BLOCKED:
             from v2.orchestration import card_truth as _ct  # noqa: PLC0415 — names the step
             out += [_ct.blocker_line(b, ar) for b in g.get("blockers") or []]
@@ -182,7 +182,7 @@ def warnings(gate: Optional[dict], unverified: bool = False, critic: bool = Fals
             out.append(_cip.unverified_ar(pres, bld) + "." if ar else
                        f"The build was not verified — {_cip.build_part_en(bld)} and {_cip.no_checks_en(pres)}.")
         else:
-            out.append(("ما تأكدنا إنه بيبني — فحص البناء مطفي وما في CI على الريبو." if ar else
+            out.append(("ما انتأكّد إنه بيبني — فحص البناء مطفي وما في CI على الريبو." if ar else
                         "The build was not verified — the build check is off and the repo has "
                         "no CI."))
     for p in g.get("prs") or []:   # «البناء احتاج ذاكرة أكبر فمشي على سيرفر بناء خارجي»
@@ -249,18 +249,18 @@ def journey_line(rec: Optional[dict], lang: str = "en") -> str:
 
 # the recommendation fits the change (a back-end + agent change has no page to try)
 _REC_FIT = {
-    "page": ("Build it and try the changed page before merging — tell us what you see and we fix from that.",
-             "ابنيه وجرّب الصفحة يلّي تغيّرت قبل الدمج — وخبّرنا شو بتشوف ومنصلّح على هالأساس."),
+    "page": ("Build it and try the changed page before merging — reply with what you see and it gets fixed from that.",
+             "ابنيه وجرّب الصفحة يلّي تغيّرت قبل الدمج — وردّ بشو بتشوف وبينصلّح على هالأساس."),
     "server": ("Build it and try the change on a test environment (call the API that changed, or use the feature "
-               "that depends on it) before merging — tell us what you see and we fix from that.",
+               "that depends on it) before merging — reply with what you see and it gets fixed from that.",
                "ابنيه وجرّب التغيير على بيئة تجريبية (نادِ على الـ API يلّي تغيّر أو استعمل الميزة يلّي بتعتمد "
-               "عليه) قبل الدمج — وخبّرنا شو بتشوف ومنصلّح على هالأساس."),
-    "journey": ("Look at the ❌ row of the journey table on the pull request and tell us whether it is a real "
-                "problem — we fix from that.",
-                "شوف صف الـ ❌ بجدول الرحلات على طلب الدمج وخبّرنا إذا هي مشكلة حقيقية — ومنصلّح على هالأساس."),
-    "dnm_server": ("Don't merge it; try the change on a test environment or tell us what you see and we fix "
+               "عليه) قبل الدمج — وردّ بشو بتشوف وبينصلّح على هالأساس."),
+    "journey": ("Look at the ❌ row of the journey table on the pull request and reply whether it is a real "
+                "problem — it gets fixed from that.",
+                "شوف صف الـ ❌ بجدول الرحلات على طلب الدمج وردّ إذا هي مشكلة حقيقية — وبينصلّح على هالأساس."),
+    "dnm_server": ("Don't merge it; try the change on a test environment or reply with what you see and it gets fixed "
                    "from that.",
-                   "لا تدمجه؛ جرّب التغيير على بيئة تجريبية أو خبّرنا شو بتشوف ومنصلّح على هالأساس."),
+                   "لا تدمجه؛ جرّب التغيير على بيئة تجريبية أو ردّ بشو بتشوف وبينصلّح على هالأساس."),
 }
 
 
@@ -329,7 +329,7 @@ def _body_line(ln: str, kind: str, ar: bool) -> str:
 
 
 _LINK_RX = re.compile(r"^(\s*)🔗 [^:\n]{2,60}: (https?://\S+/pull/\d+)\s*$")
-DRAFT_LINK_EN = "🔗 Draft pull request (kept as a draft until our checks pass): {url}"
+DRAFT_LINK_EN = "🔗 Draft pull request (kept as a draft until Squad's checks pass): {url}"
 
 
 def _draft_link(ln: str, gate: Optional[dict], ar: bool) -> str:
@@ -419,7 +419,7 @@ def build(summary: str, *, gate: Optional[dict] = None, unverified: bool = False
 _AR_CHARS = re.compile(r"[\u0600-\u06ff]")
 # an English formatter header on an Arabic card: a fixed Arabic title + the full sentence as a slot
 _AR_HEADS = ((re.compile(r"^\*?⚠️ Partly done\b"), "⚠️", "انعمل جزء من الطلب"),
-             (re.compile(r"^\*?❌ Couldn't finish\b"), "❌", "ما قدرنا نخلّص الطلب"))
+             (re.compile(r"^\*?❌ Couldn't finish\b"), "❌", "ما قدر Squad يخلّص الطلب"))
 
 
 def _ar_head(head: str) -> Optional[tuple]:

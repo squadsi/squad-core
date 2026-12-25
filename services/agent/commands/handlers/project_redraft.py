@@ -71,9 +71,9 @@ async def redraft_cmd(ctx, user: dict, rest: str, lang: str) -> CommandResult:
             "ورقة المشروع هاي انعتمدت — استعمل /project change لنسخة جديدة.", lang))
     asyncio.create_task(_bg(_run(ctx, user, ini["id"], lang), "redraft"))
     return CommandResult.ok(_t(
-        "🔄 Re-reading our whole conversation — the new version of the project sheet comes in a "
+        "🔄 Re-reading the whole conversation — the new version of the project sheet comes in a "
         "moment. It goes for approval as usual; nothing is approved automatically.",
-        "🔄 عم أرجع أقرأ كل محادثتنا — النسخة الجديدة من ورقة المشروع جاية بعد شوي. بتروح "
+        "🔄 عم أرجع أقرأ كل المحادثة — النسخة الجديدة من ورقة المشروع جاية بعد شوي. بتروح "
         "للاعتماد متل العادة؛ ما في شي بينعتمد لحاله.", lang))
 
 

@@ -159,8 +159,8 @@ def customer_line(score: dict, language: str = "ar", proof=None) -> str:
     if unv:
         ver = max(int(score.get("verified", d - unv) or 0), 0)
         if language == "ar":   # one register (was «تم التحقق من» next to «ما فينا»)
-            done = "اتأكدنا من" if __import__("v2.owner_gate", fromlist=["_"]).register_on() else "تم التحقق من"
-            line = f"📋 معايير القبول: {done} {ver}/{t}، و{unv} ما فينا نتحقق منها إلا بعد التشغيل"
+            done = "انتأكّد من" if __import__("v2.owner_gate", fromlist=["_"]).register_on() else "تم التحقق من"
+            line = f"📋 معايير القبول: {done} {ver}/{t}، و{unv} ما بينفع يتحقّق منها إلا بعد التشغيل"
         else:
             line = f"📋 Acceptance criteria: {ver}/{t} verified; {unv} can only be verified once it runs"
         return _tail(line, language, proven, contra, miss)

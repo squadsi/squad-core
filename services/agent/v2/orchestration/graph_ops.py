@@ -187,7 +187,7 @@ def resume(session_id: str, *, actor: str = "user", actor_id: str = "") -> OpRes
         payload={"state_at_resume": state},
     )
     _log.info("graph_ops.resumed", session_id=session_id[:12], state=state)
-    return OpResult(True, "Resumed. Picking up where we left off.", {"state": state})
+    return OpResult(True, "Resumed. Picking up where it left off.", {"state": state})
 
 
 # ─────────────────────────────────────────────────────────────────────

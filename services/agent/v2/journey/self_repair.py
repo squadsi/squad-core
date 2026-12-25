@@ -384,7 +384,7 @@ def triage(rec: dict, *, pr_repos: set, back_repos: set, added: Optional[dict] =
                      why="the test copy has no secret for this outside service, so the step cannot run here; it "
                          "says nothing about the change")
         elif denied(p):
-            e.update(category=ENV, why="our seeded test user lacked the permission the route checks"
+            e.update(category=ENV, why="the seeded test user lacked the permission the route checks"
                      + (f" ({e['requires']})" if e["requires"] else ""))
         elif not served_changed:
             e.update(category=PRE, why="the back end that serves this call is not changed by this request, so the "
@@ -861,14 +861,14 @@ async def code_repair(spec_id: str, tenant_id: str, prs: list, failures: list, r
 # ── what Squad did, for the PR body (fixed text, en + MSA) ───────────────
 _CAT_EN = {OFF: "removed — it tested a route this change does not touch",
            INVALID: "removed — it tested a route this change does not use",
-           PRE: "not counted — it fails the same way without this change", ENV: "our test setup was fixed",
+           PRE: "not counted — it fails the same way without this change", ENV: "the test setup was fixed",
            STALE: "removed — Squad's step expected the old answer that this change deliberately replaces",
            GUESSED: "walked again on its status — Squad had guessed an answer field that does not exist",
            UNCONF: "not counted — the test copy has no secret for this outside service",
            SETUP: "walked again — Squad's test had not built what the code's rule needs first; it does now"}
 _CAT_AR = {OFF: "حُذفت — كانت تختبر مسارًا لا يمسّه هذا التعديل",
            INVALID: "حُذفت — كانت تختبر مسارًا لا يستخدمه هذا التعديل",
-           PRE: "لم تُحتسب — تفشل بالطريقة نفسها دون هذا التعديل", ENV: "أُصلح إعداد الاختبار لدينا",
+           PRE: "لم تُحتسب — تفشل بالطريقة نفسها دون هذا التعديل", ENV: "أُصلح إعداد الاختبار",
            STALE: "حُذفت — كانت خطوة Squad تتوقع الرد القديم الذي استبدله هذا التعديل عمدًا",
            GUESSED: "أُعيدت تجربتها على رمز الحالة — كان Squad قد خمّن حقلًا غير موجود في الرد",
            UNCONF: "لم تُحتسب — نسخة الاختبار لا تملك مفتاح هذه الخدمة الخارجية",

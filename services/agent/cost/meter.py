@@ -5,7 +5,8 @@ through `charge()`. The function:
   1. Computes cents (from token counts × model pricing, or accepts an
      explicit amount for non-token kinds).
   2. Inserts a row into `costs` (admin-only ledger).
-  3. Increments `v2_sessions.cost_cents_running` for the spec.
+  3. Increments `v2_sessions.cost_cents_running` and the precise
+     `v2_sessions.cost_micros_running` (alembic 116) for the spec.
   4. Returns the amount charged so callers can log it.
 
 `cap_status()` answers "is this spec still under its cap?" without
@@ -433,11 +434,16 @@ def charge(
         return 0
 
     # Hard cap enforcement (opt-in). Only meaningful for a positive
-    # charge — a 0-cent telemetry row cannot push a spec over its cap.
-    if enforce_cap and amount_cents > 0 and spec_id and tenant_id:
+    # charge. Compared in micro-dollars (2026-12-25 judges' finding): a
+    # sub-cent call rounds to 0 cents, so a cents comparison let a cheap
+    # model run past a 1-cent cap forever.
+    _micros_pos = int(amount_micros or 0) > 0
+    if enforce_cap and (amount_cents > 0 or _micros_pos) and spec_id and tenant_id:
         status = cap_status(spec_id=spec_id, tenant_id=tenant_id)
         cap = status.get("cap_cents")
-        if cap is not None and status["used_cents"] + amount_cents > cap:
+        _used_m = int(status.get("used_micros") or int(status.get("used_cents") or 0) * _MICROS_PER_CENT)
+        _add_m = int(amount_micros) if _micros_pos else amount_cents * _MICROS_PER_CENT
+        if cap is not None and _used_m + _add_m > int(cap) * _MICROS_PER_CENT:
             raise CapBlocked(
                 used_cents=status["used_cents"],
                 cap_cents=cap,
@@ -496,13 +502,17 @@ def charge(
         int(latency_ms) if latency_ms is not None else None,
     )
 
+    _run_micros = int(amount_micros) if _micros_pos else max(0, amount_cents) * _MICROS_PER_CENT
+
     def _do_charge_writes() -> None:
         with db.get_cursor() as cur:
             _insert_cost_row(cur, _row, _attr)
-            if spec_id and amount_cents > 0:
-                # 0-cent token rows (sub-cent / failure telemetry) are
-                # persisted above for ledger visibility but add nothing
-                # to the running total — skip the UPDATE round-trip.
+            if spec_id and (amount_cents > 0 or _run_micros > 0):
+                # 0-cost token rows (failure telemetry) are persisted
+                # above for ledger visibility but add nothing to the
+                # running total — skip the UPDATE round-trip. A SUB-cent
+                # call (0 cents, >0 micros) still feeds the precise
+                # micro-dollar running total the cost cap reads.
                 # ── 2026-05-16 incident fix ──
                 # Pre-fix: `WHERE id = %s` bound to `spec_id`. But
                 # v2_sessions.id is a UUID (the session id) and
@@ -529,41 +539,15 @@ def charge(
                 # (each row's running total is now correct for THAT
                 # session, and summing gives the true cumulative
                 # spec spend across revises).
-                cur.execute(
-                    """
-                    UPDATE v2_sessions
-                       SET cost_cents_running = COALESCE(cost_cents_running, 0) + %s
-                     WHERE id = (
-                        SELECT id FROM v2_sessions
-                         WHERE data->>'spec_id' = %s
-                           AND state NOT IN (
-                               'completed', 'failed', 'cancelled', 'expired'
-                           )
-                         ORDER BY updated_at DESC
-                         LIMIT 1
-                     )
-                    """,
-                    (amount_cents, spec_id),
-                )
+                _session_running_update(cur, amount_cents, _run_micros, spec_id, live_only=True)
                 # If no live row matched (all sessions for this spec
                 # are terminal — e.g. a late-arriving cost row after
                 # finalize), attribute to the most recent row of any
                 # state so the cumulative SUM still reflects truth.
                 if cur.rowcount == 0:
-                    cur.execute(
-                        """
-                        UPDATE v2_sessions
-                           SET cost_cents_running = COALESCE(cost_cents_running, 0) + %s
-                         WHERE id = (
-                            SELECT id FROM v2_sessions
-                             WHERE data->>'spec_id' = %s
-                             ORDER BY updated_at DESC
-                             LIMIT 1
-                         )
-                        """,
-                        (amount_cents, spec_id),
-                    )
-                _bump_spec_running(cur, amount_cents, spec_id)  # spec row too (10-29: 18c vs ~$9)
+                    _session_running_update(cur, amount_cents, _run_micros, spec_id, live_only=False)
+                if amount_cents > 0:
+                    _bump_spec_running(cur, amount_cents, spec_id)  # spec row too (10-29: 18c vs ~$9)
 
     # PG deadlock retry (SQLSTATE 40P01): the server aborted the txn; the entire INSERT+UPDATE
     # must replay from scratch — there's nothing to commit on the
@@ -584,6 +568,8 @@ def charge(
             # varies under psycopg2 vs psycopg3); pgcode '40P01' is
             # the stable contract.
             _pgcode = getattr(e, "pgcode", None)
+            if _micros_column_missing(e):
+                continue   # alembic 116 not applied yet: replay with the cents-only running total
             _is_deadlock = (_pgcode == "40P01") or (
                 "deadlock detected" in str(e).lower()
             )
@@ -640,7 +626,8 @@ def cap_status(*, spec_id: str, tenant_id: str) -> dict[str, Any]:
     Returns:
         {
             "within_cap":      bool,
-            "used_cents":      int,
+            "used_cents":      int,          # display only (half-up cents)
+            "used_micros":     int,          # precise spend; the cap compares this
             "cap_cents":       int | None,   # None = no cap configured
             "remaining_cents": int | None,
             "ratio":           float | None, # used / cap, 0..1+
@@ -652,51 +639,64 @@ def cap_status(*, spec_id: str, tenant_id: str) -> dict[str, Any]:
     out: dict[str, Any] = {
         "within_cap": True,
         "used_cents": 0,
+        "used_micros": 0,
         "cap_cents": None,
         "remaining_cents": None,
         "ratio": None,
     }
     try:
-        with db.get_cursor() as cur:
-            # 2026-05-16: same WHERE-clause bug as the running-total
-            # UPDATE in `charge()`. v2_sessions.id is a UUID; spec_id
-            # has the `spec_` prefix. Match via `data->>'spec_id'`.
-            # Pre-fix this returned used_cents=0 for every spec, so
-            # `cap_status` always reported "within_cap=True" and the
-            # cap was never enforced. Sum across rows in case multiple
-            # sessions share the spec (revise path can create a
-            # second session for the same spec_id).
-            # Phase G: G8 — also match the legacy nested-spec_id shape
-            # that pre-2026-05 sessions wrote into
-            # `data.todo_pipeline_v2.spec_id`. Without this OR clause,
-            # legacy-schema sessions' running totals roll up to 0 and
-            # `within_cap` always returns True for them — the cap is
-            # never enforced.
-            cur.execute(
-                "SELECT COALESCE(SUM(cost_cents_running), 0)::bigint AS used "
-                "FROM v2_sessions "
-                "WHERE data->>'spec_id' = %s "
-                "   OR data->'todo_pipeline_v2'->>'spec_id' = %s",
-                (spec_id, spec_id),
-            )
-            row = cur.fetchone()
-            out["used_cents"] = int(row["used"]) if row else 0
-
-            cur.execute(
-                "SELECT cost_cap_cents_per_spec FROM tenants WHERE id = %s",
-                (tenant_id,),
-            )
-            row = cur.fetchone()
-            cap = row["cost_cap_cents_per_spec"] if row else None
+        try:
+            cap = _cap_status_read(out, spec_id, tenant_id)
+        except Exception as e:  # noqa: BLE001
+            if not _micros_column_missing(e):
+                raise
+            cap = _cap_status_read(out, spec_id, tenant_id)   # retry with the cents-only total
 
         if cap is not None:
+            cap_m = int(cap) * _MICROS_PER_CENT
+            used_m = int(out.get("used_micros") or 0)
             out["cap_cents"] = cap
-            out["remaining_cents"] = max(0, cap - out["used_cents"])
-            out["ratio"] = (out["used_cents"] / cap) if cap > 0 else 0.0
-            out["within_cap"] = out["used_cents"] < cap
+            out["cap_micros"] = cap_m
+            out["remaining_cents"] = max(0, (cap_m - used_m) // _MICROS_PER_CENT)
+            out["ratio"] = (used_m / cap_m) if cap_m > 0 else 0.0
+            out["within_cap"] = used_m < cap_m
     except Exception as e:  # noqa: BLE001
         print(f"[cost.meter] cap_status failed for spec={spec_id}: {e}", flush=True)
     return out
+
+
+def _cap_status_read(out: dict, spec_id: str, tenant_id: str):
+    """Fill out[used_micros/used_cents]; return the tenant's per-spec cap in cents (None = no cap)."""
+    with db.get_cursor() as cur:
+        # 2026-05-16: same WHERE-clause bug as the running-total
+        # UPDATE in `charge()`. v2_sessions.id is a UUID; spec_id
+        # has the `spec_` prefix. Match via `data->>'spec_id'`.
+        # Pre-fix this returned used_cents=0 for every spec, so
+        # `cap_status` always reported "within_cap=True" and the
+        # cap was never enforced. Sum across rows in case multiple
+        # sessions share the spec (revise path can create a
+        # second session for the same spec_id).
+        # Phase G: G8 — also match the legacy nested-spec_id shape
+        # that pre-2026-05 sessions wrote into
+        # `data.todo_pipeline_v2.spec_id`. Without this OR clause,
+        # legacy-schema sessions' running totals roll up to 0 and
+        # `within_cap` always returns True for them — the cap is
+        # never enforced.
+        # 2026-12-25 (judges' finding): read the PRECISE micro-dollar
+        # running total. cost_cents_running adds every call rounded to
+        # whole cents, so sub-cent calls (DeepSeek v4-flash: every call
+        # under half a cent) added 0 and a 1-cent cap never fired.
+        # Rows from before alembic 116 (micros NULL) count their cents.
+        used_m = _session_used_micros(cur, spec_id)
+        out["used_micros"] = used_m
+        out["used_cents"] = _cents_of_micros(used_m)
+
+        cur.execute(
+            "SELECT cost_cap_cents_per_spec FROM tenants WHERE id = %s",
+            (tenant_id,),
+        )
+        row = cur.fetchone()
+        return row["cost_cap_cents_per_spec"] if row else None
 
 
 def render_customer_cost_line(*, spec_id: str, tenant_id: str) -> str:
@@ -727,6 +727,80 @@ def render_customer_cost_line(*, spec_id: str, tenant_id: str) -> str:
             f"({int(ratio * 100)}%)"
         )
     return f"💸 ${used / 100:.2f} spent on this spec"
+
+
+_MICROS_PER_CENT = 10_000   # 1 cent = 10,000 micro-dollars (costs.amount_micros unit)
+# alembic 116 adds v2_sessions.cost_micros_running. Until an install has run it, the
+# running-total UPDATE falls back to cents only (flipped off on the first
+# "column does not exist" error, so the cost row and the cents total are never lost).
+_MICROS_COL = {"on": True}
+
+
+def _cents_of_micros(micros: int) -> int:
+    """Whole cents for display (half up). Never used for the cap comparison."""
+    return int((int(micros or 0) + _MICROS_PER_CENT // 2) // _MICROS_PER_CENT)
+
+
+def _micros_column_missing(e: Exception) -> bool:
+    """True once when the error says cost_micros_running does not exist (alembic 116 not
+    applied): the caller replays the write with the cents-only SQL."""
+    if not _MICROS_COL["on"]:
+        return False
+    msg = str(e).lower()
+    if "cost_micros_running" in msg and ("does not exist" in msg or getattr(e, "pgcode", None) == "42703"):
+        _MICROS_COL["on"] = False
+        from observability.logging import get_logger  # noqa: PLC0415
+        get_logger("cost.meter").warning(
+            "v2_sessions.cost_micros_running missing (run alembic upgrade head); running total falls back to cents")
+        return True
+    return False
+
+
+def _session_running_update(cur, amount_cents: int, amount_micros: int, spec_id: str,
+                            *, live_only: bool) -> None:
+    """Add one charge to ONE v2_sessions row of the spec (the latest live one, or with
+    live_only=False the latest of any state). Feeds the cents total (display, legacy) and
+    the precise micro-dollar total (the cost cap). A NULL micro total (row from before
+    alembic 116) is seeded from its cents so nothing already spent is forgotten."""
+    live = ("AND state NOT IN ('completed', 'failed', 'cancelled', 'expired')"
+            if live_only else "")
+    target = (f"(SELECT id FROM v2_sessions WHERE data->>'spec_id' = %s {live} "
+              "ORDER BY updated_at DESC LIMIT 1)")
+    if _MICROS_COL["on"]:
+        cur.execute(
+            "UPDATE v2_sessions "
+            "   SET cost_cents_running = COALESCE(cost_cents_running, 0) + %s, "
+            "       cost_micros_running = COALESCE(cost_micros_running, "
+            "           COALESCE(cost_cents_running, 0)::bigint * 10000) + %s "
+            f" WHERE id = {target}",
+            (max(0, int(amount_cents)), max(0, int(amount_micros)), spec_id),
+        )
+    else:
+        cur.execute(
+            "UPDATE v2_sessions "
+            "   SET cost_cents_running = COALESCE(cost_cents_running, 0) + %s "
+            f" WHERE id = {target}",
+            (max(0, int(amount_cents)), spec_id),
+        )
+
+
+def _session_used_micros(cur, spec_id: str) -> int:
+    """The spec's spend in micro-dollars, summed across its sessions (revise flows open a
+    second session; legacy sessions keep the spec id under todo_pipeline_v2)."""
+    where = ("WHERE data->>'spec_id' = %s "
+             "   OR data->'todo_pipeline_v2'->>'spec_id' = %s")
+    if _MICROS_COL["on"]:
+        sql = ("SELECT COALESCE(SUM(COALESCE(cost_micros_running, "
+               "COALESCE(cost_cents_running, 0)::bigint * 10000)), 0)::bigint AS used FROM v2_sessions ")
+        scale = 1
+    else:
+        sql = "SELECT COALESCE(SUM(cost_cents_running), 0)::bigint AS used FROM v2_sessions "
+        scale = _MICROS_PER_CENT
+    cur.execute(sql + where, (spec_id, spec_id))
+    row = cur.fetchone()
+    if not row:
+        return 0
+    return int((row.get("used") if isinstance(row, dict) else row[0]) or 0) * scale
 
 
 def _bump_spec_running(cur, amount_cents: int, spec_id: str) -> None:

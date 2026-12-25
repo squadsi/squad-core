@@ -74,7 +74,7 @@ def render(findings: list[dict]) -> str:
         return ""
     lines = [f"⚠️ *Security note — {_LENS_LABEL.get(f['lens'], f['lens'])}:* {f['reason'].rstrip('.')}."
              for f in findings[:3]]
-    lines.append("_Advisory from our automated security review — nothing was blocked or changed; "
+    lines.append("_Advisory from Squad's automated security review — nothing was blocked or changed; "
                  "please check it before merging._")
     return "\n".join(lines)
 

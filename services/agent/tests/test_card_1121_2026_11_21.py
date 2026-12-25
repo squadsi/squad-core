@@ -144,7 +144,7 @@ def test_change_surface():
 # ── 3. contradictions ─────────────────────────────────────────────────────
 def test_waiting_for_ci_names_the_pr_that_waits():
     w = [_plain(x) for x in rc.warnings(GATE_1808, lang="ar")]
-    assert any("لسا عم ننتظر نتيجة الـ CI على v1API#461" in x for x in w)
+    assert any("لسا عم يستنّى Squad نتيجة الـ CI على v1API#461" in x for x in w)
     assert not any("superagent#58 (لحد" in x for x in w)
 
 
@@ -161,8 +161,9 @@ def test_next_is_what_the_owner_must_do_and_card_says_we():
     assert "تلقائيًا عند نجاحه" not in hl[-1]
     bullets = prg.card_bullets([{"url": SA, "ready": False, "reasons": [{"kind": prg.JOURNEY_RUNNING}]},
                                 {"url": V1, "ready": False, "reasons": [{"kind": prg.AWAITING_CI}]}], "en")
-    assert bullets and all("Squad" not in b for b in bullets)
-    assert any("we mark" in b for b in bullets)
+    # neutral voice (2026-12-25): the card names Squad, never «we / our»
+    assert bullets and all(" we " not in f" {b} " and "our " not in b for b in bullets)
+    assert any("Squad marks" in b for b in bullets)
 
 
 # ── 1. one register in the owner card ─────────────────────────────────────
@@ -197,7 +198,7 @@ def test_fixed_labels_per_dialect():
     assert fx.render("How to use:", "ar", "levantine") == "كيف بتستعمله:"
     assert fx.render("How to use:", "ar", "msa") == "طريقة الاستخدام:"
     run_en = "🧭 Walking the user journeys on a local copy — the ✅/❌ table follows on the PR."
-    assert "عم نجرّب" in fx.render(run_en, "ar", "levantine")
+    assert "Squad عم يجرّب" in fx.render(run_en, "ar", "levantine")
 
 
 def test_owner_journey_line_is_a_slot_not_pr_msa():
@@ -215,16 +216,16 @@ def test_owner_bullets_carry_why_not_the_raw_journey_detail_and_no_duplicate_unv
                                                       {"kind": prg.UNVERIFIED, "build": "toggle_off", "ci_presence": NOB}]},
              {"url": V1, "ready": False, "reasons": [{"kind": "journey_failed", "detail": "no control on / for: x"}]}]
     b = prg.card_bullets(holds, "en")
-    assert all("no control" not in x for x in b) and all("we tried on a local copy" in x for x in b)
+    assert all("no control" not in x for x in b) and all("walked on a local copy" in x for x in b)
     g = {**GATE_1808, "status": "unverified_no_ci", "draft_holds": holds}
     w = [_plain(x) for x in rc.warnings(g, lang="ar")]
-    assert not any(x.startswith("ما تأكدنا إنه بيبني") for x in w)
+    assert not any(x.startswith("ما انتأكّد إنه بيبني") for x in w)
 
 
 def test_draft_link_line_fixed():
     u = "https://github.com/Example-Academy/v1API/pull/461"
-    src = f"🔗 Draft pull request (kept as a draft until our checks pass): {u}"
-    assert fx.render(src, "ar", "levantine") == f"🔗 مسودة طلب الدمج (بتضل مسودة لحد ما تنجح فحوصاتنا): {u}"
+    src = f"🔗 Draft pull request (kept as a draft until Squad's checks pass): {u}"
+    assert fx.render(src, "ar", "levantine") == f"🔗 مسودة طلب الدمج (بتضل مسودة لحد ما تنجح فحوصات Squad): {u}"
 
 
 @pytest.fixture(autouse=True)

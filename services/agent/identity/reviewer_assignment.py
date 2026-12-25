@@ -259,13 +259,13 @@ def _format_requester_msg(reviewer_names: list[str], reveal_identity: bool, cros
         if reveal_identity:
             names = ", ".join(f"*{n}*" for n in reviewer_names[:3])
             return f"This is a cross-project task. It's been sent to {names} for approval. First to approve proceeds."
-        return "This is a cross-project task. It's been sent for approval and we'll get back to you when done."
+        return "This is a cross-project task. It's been sent for approval and you'll get an update when done."
 
     if reveal_identity and reviewer_names:
         name = reviewer_names[0]
         return f"Your task is now being reviewed by *{name}* (Senior Reviewer). You can follow up with them."
 
-    return "Your task is now being reviewed and we'll get back to you when done."
+    return "Your task is now being reviewed and you'll get an update when done."
 
 
 def get_pr_notification_targets(project_id: str, workspace_id: str, tenant_id: str,

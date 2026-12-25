@@ -439,10 +439,10 @@ def rework_lines(rw: dict, ar: bool) -> list:
     none = "ولا شي" if ar else "nothing"
     sep = "؛ " if ar else "; "
     out = ["\n♻️ " + ("الشغل اللي اندمج من قبل:" if ar else "Work already merged:"),
-           (" رح نشيل: " if ar else " We'll remove: ") + (sep.join(rw.get("remove") or []) or none),
-           (" رح نغيّر: " if ar else " We'll change: ") + (sep.join(rw.get("change") or []) or none)]
+           (" رح ينشال: " if ar else " Will be removed: ") + (sep.join(rw.get("remove") or []) or none),
+           (" رح يتغيّر: " if ar else " Will change: ") + (sep.join(rw.get("change") or []) or none)]
     if rw.get("keep"):
-        out.append((" رح نخلّي: " if ar else " We'll keep: ") + sep.join(rw["keep"]))
+        out.append((" رح يضلّ: " if ar else " Will be kept: ") + sep.join(rw["keep"]))
     return out
 
 

@@ -70,7 +70,7 @@ def recipients_for(targets: Optional[list]) -> list[dict]:
 
 # Sent at PR creation (2026-11-02, v2/orchestration/pr_ready_early.py) — before
 # the finalize checks finish, so the card must not read as verified.
-EARLY_NOTE = "⏳ الفحوصات لسا شغّالة — إذا لقينا مشكلة منبعتلك."
+EARLY_NOTE = "⏳ الفحوصات لسا شغّالة — إذا طلعت مشكلة بتوصلك رسالة."
 # Only a gate result that changes "may I merge?" becomes a follow-up to an early card.
 _FOLLOWUP_HEAD = "⚠️ تحديث على الـ PR:"
 

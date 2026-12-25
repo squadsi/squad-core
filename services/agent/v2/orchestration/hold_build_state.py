@@ -61,18 +61,18 @@ def _hhmm(ts: Any) -> str:
 
 _TIMEOUT = ("Squad's build of this change did not finish within its time limit, so it proves nothing yet",
             "لم يكتمل بناء Squad لهذا التعديل ضمن المهلة المحددة له، فلا يثبت شيئًا بعد",
-            "البناء عنا ما خلص بالوقت المحدد، فلسّا ما بيثبت شي")
+            "بناء Squad ما خلص بالوقت المحدد، فلسّا ما بيثبت شي")
 _NO_TESTS = ("Squad's build of this change passes, but the project's tests could not run in Squad's sandbox, so "
              "nothing proves the behaviour yet",
              "ينجح بناء Squad لهذا التعديل، لكن تعذّر تشغيل اختبارات المشروع في بيئة Squad، فلا شيء يثبت السلوك بعد",
-             "البناء عنا نجح، بس اختبارات المشروع ما قدرت تشتغل عنا، فلسّا ما في شي بيثبت إنه بيشتغل صح")
+             "بناء Squad نجح، بس اختبارات المشروع ما قدرت تشتغل ببيئة Squad، فلسّا ما في شي بيثبت إنه بيشتغل صح")
 _ENDED = {
     "pr_closed": ("the pull request was closed before Squad's build of it finished",
                   "أُغلق طلب الدمج قبل أن يكتمل بناء Squad له",
-                  "طلب الدمج انسكّر قبل ما يخلص البناء عنا"),
+                  "طلب الدمج انسكّر قبل ما يخلص بناء Squad"),
     "no_workspace": ("Squad's build could not check out this branch",
                      "تعذّر على بناء Squad جلب هذا الفرع",
-                     "البناء عنا ما قدر يجيب هالفرع"),
+                     "بناء Squad ما قدر يجيب هالفرع"),
 }
 _IDX = {"en": 0, "ar": 1, "msa": 1, "lev": 2}
 
@@ -96,7 +96,7 @@ def why(row: dict, lang: str = "en") -> str:
                      + "; there is no proof yet that the code builds"),
                     ("يبني Squad هذا التعديل الآن" + (f" (بدأ الساعة {t} بتوقيت UTC)" if t else "")
                      + "، ولا يوجد دليل بعد على أنّ الكود يُبنى"),
-                    ("عم نبنيه هلّق" + (f" (بلّشنا الساعة {t} UTC)" if t else "")
+                    ("Squad عم يبنيه هلّق" + (f" (بلّش الساعة {t} UTC)" if t else "")
                      + "، ولسّا ما في دليل إنه بيبني"))[i]
         if state == "done":
             w = str(r.get("build_why") or "")
@@ -107,7 +107,7 @@ def why(row: dict, lang: str = "en") -> str:
             code = f"\x60{w[:80]}\x60" if w else ""
             return (("Squad's build of this change ended without a result" + (f" ({code})" if code else "")),
                     ("انتهى بناء Squad لهذا التعديل دون نتيجة" + (f" ({code})" if code else "")),
-                    ("البناء عنا خلص بلا نتيجة" + (f" ({code})" if code else "")))[i]
+                    ("بناء Squad خلص بلا نتيجة" + (f" ({code})" if code else "")))[i]
     except Exception as e:  # noqa: BLE001
         _log.debug("hold_build_state.why_failed", error=type(e).__name__)
     return ""

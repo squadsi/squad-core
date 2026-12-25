@@ -75,7 +75,7 @@ def status_reply(latest_state: str = "", ref: str = "") -> str:
         "executing": "Your task is being built right now 🔨",
         "pending_approval": "Your plan is ready and waiting for approval ✋",
         "completed": "Your last task is done ✅",
-        "failed": "Your last task hit a problem on our side — nothing was changed",
+        "failed": "Your last task hit a problem inside Squad — nothing was changed",
     }.get((latest_state or "").strip().lower(),
           "I'm on your request — it's in progress")
     ref_line = f" ({ref})" if ref else ""

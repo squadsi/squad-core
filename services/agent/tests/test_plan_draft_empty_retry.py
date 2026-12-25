@@ -10,7 +10,7 @@ command and a "📊 Project status" button that said "I'm drafting the plan".
 Pinned here (synthetic fixtures only — no customer data):
   * Haiku 5.5 / Opus 5.5 output cap = 128K (model card)
   * llm_json retries with backoff and logs metadata only (never the answer)
-  * an empty draft → ONE Arabic card "ما قدرت حضّر الخطة، عم نعيد المحاولة" +
+  * an empty draft → ONE Arabic card "ما قدرت حضّر الخطة، عم عيد المحاولة" +
     🔄 جرّب مرة تانية; the job retries (durable backoff); the last attempt
     dead-letters → ops Attention
   * the plan card buttons: ✅ اعتمد / ✏️ عدّل / ❓ سؤال
@@ -157,7 +157,7 @@ def test_first_empty_draft_tells_the_owner_once_in_arabic_with_no_command(monkey
     assert len(sent) == 1
     msg = sent[0]
     assert msg["kind"] == "plan_failed" and msg["lang"] == "ar"   # was "en" (the bug)
-    assert "ما قدرت حضّر الخطة، عم نعيد المحاولة" in msg["ar"]
+    assert "ما قدرت حضّر الخطة، عم عيد المحاولة" in msg["ar"]
     assert "/project" not in msg["ar"] + msg["en"] and IID not in msg["ar"] + msg["en"]
     marker = [v for k, v in saved if k == gates.PLAN_STATE_KEY]
     assert marker and marker[0]["failed_at"] and marker[0]["reason"] == "llm_empty"
@@ -232,7 +232,7 @@ def test_dead_plan_job_is_a_danger_attention_item():
 def test_status_after_a_failed_draft_offers_try_again_not_drafting():
     f = guide.Facts(status="planning", kind="continuation", plan_failed=True)
     step = guide.next_step(f, name="X", lang="ar")
-    assert step.key == "replan" and "ما قدرت حضّر الخطة، عم نعيد المحاولة" in step.text
+    assert step.key == "replan" and "ما قدرت حضّر الخطة، عم عيد المحاولة" in step.text
     assert cards.localize_label(step.label, "ar") == "🔄 جرّب مرة تانية"
     ok = guide.next_step(guide.Facts(status="planning", kind="continuation"), name="X", lang="ar")
     assert ok.key == "status"                       # unchanged when nothing failed
@@ -278,7 +278,7 @@ def test_try_again_never_doubles_a_queued_draft_or_replaces_a_ready_plan(monkeyp
 
 
 def test_failed_text_is_plain_in_both_languages():
-    assert gates.failed_text("X", "ar") == "مشروع «X»: ما قدرت حضّر الخطة، عم نعيد المحاولة."
+    assert gates.failed_text("X", "ar") == "مشروع «X»: ما قدرت حضّر الخطة، عم عيد المحاولة."
     assert "retrying" in gates.failed_text("X", "en")
 
 

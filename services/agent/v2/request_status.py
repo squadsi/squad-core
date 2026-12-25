@@ -135,8 +135,8 @@ def _build_catalogue() -> list[tuple[re.Pattern, Optional[str], bool, bool]]:
         (r"\*?(?:✅ Done — |✅ خلص — |ℹ️ Done — no code changes|🎉 \*[^*\n]+\* — PR opened)", DONE, False, False),
         # success gate (2026-10-29) cards — never ✅ without build/CI evidence
         (r"⚠️ (?:Build NOT verified|The build/CI check FAILED|CI turned red|"
-         r"We are NOT marking|لم نتحقق من البناء|فحص البناء/الـ CI فشل|"
-         r"فحص الـ CI صار أحمر|ما منعتبر)", ATTENTION, False, False),
+         r"We are NOT marking|Squad is NOT marking|لم نتحقق من البناء|لم يُتحقَّق من البناء|فحص البناء/الـ CI فشل|"
+         r"فحص الـ CI صار أحمر|ما منعتبر|Squad ما بيعتبر)", ATTENTION, False, False),
         (r"\*?⚠️ (?:Applied — but not yet verified|Partly done|Marked partial|"
          r"Please confirm|Your work is built|The fix was applied, but|"
          r"Your (?:\d+ )?pull requests? (?:is|are) ready — but NOT safe to merge|"
@@ -145,7 +145,7 @@ def _build_catalogue() -> list[tuple[re.Pattern, Optional[str], bool, bool]]:
         # 2026-11-03 ONE result card (v2/orchestration/result_card) titles
         (r"⛔ (?:لا تدمج هالـ PR|Do not merge this pull request)", ATTENTION, False, False),
         (r"⚠️ (?:انطبّق — راجعه قبل الدمج|Applied — review it before merging|انعمل جزء من الطلب)", ATTENTION, False, False),
-        (r"\*?❌ (?:Couldn't finish|ما قدرنا نخلّص الطلب)", FAILED, False, False),   # result_card._AR_HEADS
+        (r"\*?❌ (?:Couldn't finish|ما قدرنا نخلّص الطلب|ما قدر Squad يخلّص الطلب)", FAILED, False, False),   # result_card._AR_HEADS
         (r"I hit a problem on my side and couldn't finish", FAILED, False, False),
         (_alt(_i18n_variants("error_spec_failed", "error_spec_busy",
                              "error_spec_model_config", "error_spec_timeout")),

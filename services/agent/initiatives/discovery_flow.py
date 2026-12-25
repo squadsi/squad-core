@@ -502,7 +502,7 @@ def brief_card(name: str, st: dict, entry: dict, iid: str) -> tuple:
           f"{len(p1.get('acceptance') or [])} شروط قبول",
           *(["⏭️ بعدين: " + later_ar] if later_ar else []),
           *(["🧭 القرارات: " + "؛ ".join(dec)] if dec else []),
-          f"🚫 مش رح نعمل: {'؛ '.join((b.get('non_goals') or [])[:3])[:200]}",
+          f"🚫 مش رح ينعمل: {'؛ '.join((b.get('non_goals') or [])[:3])[:200]}",
           f"🔗 الملخّص الكامل (المقارنة، الموجود والناقص، المراحل، الشاشات): {link}",
           "اعتمده وبعمل المعمارية والخطة للمرحلة 1 بس."]
     return "\n".join(en), "\n".join(ar)
@@ -550,7 +550,7 @@ def render_full(st: dict, lang: str = "en") -> str:
         L += [f"  ✓ [{a['id']}] {a['text']}" + (f" ({a['measure']})" if a.get("measure") else "")
               for a in p.get("acceptance") or []]
     if b.get("non_goals"):
-        L.append("\n🚫 " + ("مش رح نعمل: " if ar else "Non-goals: ") + "; ".join(b["non_goals"]))
+        L.append("\n🚫 " + ("مش رح ينعمل: " if ar else "Non-goals: ") + "; ".join(b["non_goals"]))
     for d in b.get("decisions") or []:
         L.append("🧭 " + d["question"] + " → " + (d.get("chosen") or
                                                   (d["options"][d["recommended"]] if d.get("options") else "")))
@@ -639,7 +639,7 @@ async def approve_brief(tenant_id: str, ini: dict, user: dict, lang: str = "en")
     tail_ar = ("الجاي: بجرد الكود الموجود، وبعدين المعمارية والخطة للمرحلة 1." if nxt == "inventory"
                else "الجاي: المعمارية والخطة للمرحلة 1 بس.")
     return _t(f"✅ Brief v{v} approved — it's the reference for '{name}'. {tail_en}",
-              f"✅ اعتمدنا الملخّص (نسخة {v}) — صار المرجع لـ«{name}». {tail_ar}", lang)
+              f"✅ انعتمد الملخّص (نسخة {v}) — صار المرجع لـ«{name}». {tail_ar}", lang)
 
 
 async def change_brief(tenant_id: str, ini: dict, user: dict, note: str, lang: str = "en") -> str:
@@ -713,7 +713,7 @@ async def skip(tenant_id: str, ini: dict, user: dict, *, reason: str = "button",
         log.debug("discovery_skip_sweep_failed", error=str(e)[:120])
     return _t("⏭️ Discovery skipped — " + ("taking stock of the existing code next."
                                            if nxt == "inventory" else "planning next."),
-              "⏭️ تخطّينا الاستكشاف — " + ("الجاي: جرد الكود الموجود." if nxt == "inventory"
+              "⏭️ انتخطّى الاستكشاف — " + ("الجاي: جرد الكود الموجود." if nxt == "inventory"
                                          else "الجاي: الخطة."), lang)
 
 

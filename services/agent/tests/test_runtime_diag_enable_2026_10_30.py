@@ -102,7 +102,7 @@ def test_partially_fixed_keeps_verified_rounds_and_proceeds_with_them():
            "hypotheses": [{"cls": "template_scope_missing", "status": "confirmed", "evidence": ["e"]}],
            "root_cause": "rc1", "diff": "--- a\n+++ b\n", "fix_edits": [{"file": "m.ts", "find": "a", "text": "b"}],
            "chain": [{"name": "C", "file": "c.ts", "line": 1}]}
-    assert "رح نكمل على هالسبب" in report.customer_card(rep, "ar")
+    assert "رح يكمّل على هالسبب" in report.customer_card(rep, "ar")
     assert "ما رح خمّن" not in report.customer_card(rep, "ar")
     assert report.root_cause(rep)["source"] == "reproduced"
     blk = report.prompt_block(rep)

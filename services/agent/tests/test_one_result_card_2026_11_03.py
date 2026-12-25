@@ -91,7 +91,7 @@ def test_clean_success_arabic_card():
 def test_scrub_internal_names():
     assert rc.scrub("المراجع الآلي (Jev) شكّ", "ar") == "المراجع الآلي شكّ"
     assert rc.scrub("Jev flagged it; Claude 3.5 and Bedrock said so", "en") == \
-        "our check flagged it; our check and our check said so"
+        "Squad's check flagged it; Squad's check and Squad's check said so"
 
 
 def test_ratchet_no_internal_names_in_customer_strings():
@@ -126,7 +126,7 @@ def test_followups_are_folded_and_single_language():
         sent.append(m)
     asyncio.run(rc.follow_up(send, rc.critic_line("ar")))
     assert sent == []
-    assert "NOT" not in rc.unverified_line("ar") and "Our check" not in rc.unverified_line("ar")
+    assert "NOT" not in rc.unverified_line("ar") and "Squad's check" not in rc.unverified_line("ar")
     assert not re.search("[\u0600-\u06ff]", rc.unverified_line("en"))
 
 

@@ -164,7 +164,7 @@ async def handle(*, tenant_id: str, user: dict, ini: dict, text: str, lang: str,
     if rs.is_word(text, rs.STOP_WORDS):
         save()
         return [_t(lang, f"Paused — continue any time with /project review {iid}.",
-                   f"وقفنا — كمّل أي وقت بـ /project review {iid}.")]
+                   f"وقفت — كمّل أي وقت بـ /project review {iid}.")]
     focus_msg = _focus_turn(tenant_id, iid, state, text, lang, technical, user["id"]) \
         if is_a else None
     if focus_msg is not None:
@@ -332,12 +332,12 @@ def finish_text(*, tenant_id: str, user: dict, ini: dict, lang: str) -> str:
         from initiatives import inventory_focus as ifc  # noqa: PLC0415
         return ifc.unreviewed_line(res["unreviewed"], lang) + "\n" + _t(
             lang, f"Review closed (decision #{res['decision_id']}). Next: planning.",
-            f"سكّرنا المراجعة (قرار #{res['decision_id']}). الخطوة الجاية: التخطيط.") + tail
+            f"تسكّرت المراجعة (قرار #{res['decision_id']}). الخطوة الجاية: التخطيط.") + tail
     return _t(lang, f"✅ Review closed (decision #{res['decision_id']}). "
                     f"{links.get('confirmed', 0)} part(s) are now the project's code, "
                     f"{links.get('rejected', 0)} removed. Next: planning. "
                     f"See the code list: /project code {ini['id']}",
-              f"✅ سكّرنا المراجعة (قرار #{res['decision_id']}). "
+              f"✅ تسكّرت المراجعة (قرار #{res['decision_id']}). "
               f"{links.get('confirmed', 0)} جزء صاروا كود المشروع، و{links.get('rejected', 0)} "
               f"انشالوا. الخطوة الجاية: التخطيط. قائمة الكود: /project code {ini['id']}") + tail
 

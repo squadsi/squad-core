@@ -37,8 +37,8 @@ def test_scrub_gives_honest_planner_message_not_generic():
     msg = scrub_error_for_customer(_EMPTY_PLAN)
     # NOT the generic "didn't land — send the task again" fallback
     assert "didn't land on our end" not in msg
-    # honest: on our side, not blaming the customer's request
-    assert "on our side" in msg.lower()
+    # honest: a Squad-side problem, not blaming the customer's request
+    assert "squad-side problem" in msg.lower()
 
 
 def test_generic_still_used_for_truly_unknown():

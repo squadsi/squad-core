@@ -607,8 +607,8 @@ _KIND_AR = {"approval": "موافقة", "question": "سؤال مفتوح", "stal
 
 # Squad-written blocker texts (the rest are decision / spec titles, kept as-is).
 _FIXED_AR = {"review": "راجع الجرد مع Squad", "kickoff": "جاوب أسئلة نقاش البداية",
-             "budget": "وصلنا لسقف الصرف", "inventory": "عم نجرد الكود الموجود",
-             "planning": "عم نجهّز الخطة"}
+             "budget": "وصل لسقف الصرف", "inventory": "عم ينجرد الكود الموجود",
+             "planning": "عم تتجهّز الخطة"}
 
 
 def blocker_line(b: dict, lang: str, technical: bool) -> str:

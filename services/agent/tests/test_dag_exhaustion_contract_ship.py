@@ -70,9 +70,9 @@ def test_zero_file_change_gets_honest_blurb_not_generic():
     from v2.orchestration.failure_copy import CLEAR_REASON, NEXT_PLAIN  # verifyfix 2026-11-12: never «by hand»
     assert msg == f"{CLEAR_REASON['executor_no_writes']}. {NEXT_PLAIN}"
     assert "resend" not in msg.lower() and "send it again" not in msg.lower()
-    # the blurb owns the failure ("on our side") and never leaks jargon
+    # the blurb owns the failure ("a Squad-side problem") and never leaks jargon
     low = msg.lower()
-    assert "our side" in low
+    assert "squad-side problem" in low
     for jargon in ("write_file", "0 file", "tool call", "round", "executor"):
         assert jargon not in low
 

@@ -58,7 +58,7 @@ def held_violations(es: dict, events: list, exceptions: set, *, now=None,
         out.append({"check": "repo", "pr": "", "repo": repo,
                     "en": f"wanted to open a PR in {repo} — held (not opened): this step may "
                           f"only change {', '.join(allowed)}",
-                    "ar": f"كانت بدها تفتح PR بـ{repo} — وقّفناه (ما انفتح): هالخطوة "
+                    "ar": f"كانت بدها تفتح PR بـ{repo} — وقّفه Squad (ما انفتح): هالخطوة "
                           f"مسموحلها {'، '.join(allowed)} بس"})
     return out
 

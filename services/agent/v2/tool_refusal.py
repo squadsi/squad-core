@@ -44,13 +44,13 @@ KINDS = ("docs_new_md", "readme_overwrite", "test_file", "infra_file", "path_out
 
 # Plain-English cause per kind for the CUSTOMER (no tool names, no internals).
 CAUSE_EN: dict[str, str] = {
-    "docs_new_md": "a safety rule on our side blocks creating new documentation files that are not in the plan",
-    "readme_overwrite": "a safety rule on our side blocks replacing a README that is not in the plan",
-    "test_file": "a rule on our side blocks writing test files unless you ask for tests",
-    "infra_file": ("a safety rule on our side blocks changing infrastructure files (Docker, CI/CD, deploy "
+    "docs_new_md": "a Squad safety rule blocks creating new documentation files that are not in the plan",
+    "readme_overwrite": "a Squad safety rule blocks replacing a README that is not in the plan",
+    "test_file": "a Squad rule blocks writing test files unless you ask for tests",
+    "infra_file": ("a Squad safety rule blocks changing infrastructure files (Docker, CI/CD, deploy "
                    "configuration) unless you name them in your request"),
-    "path_outside": "the file path pointed outside the repository, so our side refused it",
-    "other": "a safety rule on our side refused the change",
+    "path_outside": "the file path pointed outside the repository, so Squad refused it",
+    "other": "a Squad safety rule refused the change",
 }
 
 # One line for the MODEL / planner (what was refused and why, never retry it).
@@ -199,8 +199,8 @@ def customer_reason_en(refs: list[dict], attempts: int) -> str:
     path = r.get("path") or ""
     what = f"write `{path}`" if path and path != "?" else "write the change"
     cause = CAUSE_EN.get(r.get("kind") or "other", CAUSE_EN["other"])
-    return (f"the {attempts} automatic tries wrote no file because our system refused to {what}: {cause} "
-            "— this is on our side, not your request")
+    return (f"the {attempts} automatic tries wrote no file because Squad refused to {what}: {cause} "
+            "— this is a Squad-side problem, not your request")
 
 
 def repeat_stop(history: list) -> bool:

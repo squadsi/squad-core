@@ -470,7 +470,7 @@ async def handle_pull_request(payload: dict):
                 _merged_msg = (
                     "✅ Great news! The issue you reported has been resolved. "
                     "Everything should be back to normal. "
-                    "Feel free to let us know if anything else comes up!"
+                    "Feel free to send a message if anything else comes up!"
                 )
             else:
                 try:

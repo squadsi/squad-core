@@ -422,9 +422,9 @@ def next_step(f: Facts, *, name: str, lang: str, user_id: str = "",
                                         lang), "resume", "▶️ Resume", you)
     stage = current_stage(f)
     if stage == "kickoff":
-        return Step(stage, t("We're still agreeing on what the project is — I have a few "
+        return Step(stage, t("The project is still being defined — I have a few "
                              "questions for you.",
-                             "لسّا عم نتفق شو هو المشروع — عندي كم سؤال إلك.", lang),
+                             "لسّا المشروع عم يتحدّد — عندي كم سؤال إلك.", lang),
                     "continue", "💬 Continue", True)
     if stage == "sheet":
         if not you:
@@ -506,7 +506,7 @@ def next_step(f: Facts, *, name: str, lang: str, user_id: str = "",
             what = {"plan_approval": t("The plan is ready for your OK.",
                                        "الخطة جاهزة لموافقتك.", lang),
                     "milestone_checkin": t("The next goal is ready to start — a quick check-in "
-                                           "first.", "الهدف الجاي جاهز — بس خلّينا نتشاور "
+                                           "first.", "الهدف الجاي جاهز — بس بدي شاورك "
                                            "شوي أول.", lang),
                     "milestone_done": t("A goal looks done — please confirm.",
                                         "في هدف شكله خلص — أكّدلي.", lang)}.get(
@@ -516,7 +516,7 @@ def next_step(f: Facts, *, name: str, lang: str, user_id: str = "",
         if stage == "plan" and f.plan_failed:
             # 2026-10-27 owner: a failed draft is said plainly + ONE way forward
             return Step(stage, t("I couldn't prepare the plan — retrying now.",
-                                 "ما قدرت حضّر الخطة، عم نعيد المحاولة.", lang),
+                                 "ما قدرت حضّر الخطة، عم عيد المحاولة.", lang),
                         "replan", "🔄 Try again", True)
         if stage == "plan":
             return Step(stage, t("I'm drafting the plan and will send it for your OK — nothing "
@@ -598,8 +598,8 @@ def inventory_summary(report: dict, lang: str, *, max_apps: int = 6) -> str:
     total = sum(g["count"] for g in groups)
     if not groups:
         return t("📦 I looked through the code and found nothing that already does this — "
-                 "we'll build it fresh.",
-                 "📦 مرقت عالكود وما لقيت شي بيعمل هالشي — رح نبنيه من جديد.", lang)
+                 "Squad builds it fresh.",
+                 "📦 مرقت عالكود وما لقيت شي بيعمل هالشي — Squad رح يبنيه من جديد.", lang)
     lines = [t(f"📦 Here's what already exists{' for ' + cap if cap else ''}:",
                f"📦 هاد الموجود حالياً{' عن ' + cap if cap else ''}:", lang)]
     for g in groups[:max_apps]:
@@ -623,8 +623,8 @@ def inventory_summary(report: dict, lang: str, *, max_apps: int = 6) -> str:
         health.append(t(f"{unsure} I'm not sure about", f"{unsure} مش متأكد منهم", lang))
     lines.append(("، " if ar else ", ").join(health) + ".")
     if unused or unsure:
-        lines.append(t("We'll check those together — nothing gets deleted.",
-                       "رح نشيّكهم سوا — ما في شي بينحذف.", lang))
+        lines.append(t("Those get checked with you — nothing gets deleted.",
+                       "رح يتشيّكوا معك — ما في شي بينحذف.", lang))
     return "\n".join(lines)
 
 
@@ -634,7 +634,7 @@ _WHY = {
     "multiple_versions": (
         "Squad builds on the one in use and leaves the old one alone — picking wrong means "
         "changing code nobody runs.",
-        "Squad بيبني عاللي مستعمل وبيترك القديم — إذا اخترنا غلط منكون عم نعدّل كود ما حدا "
+        "Squad بيبني عاللي مستعمل وبيترك القديم — إذا انختار غلط بيكون عم يعدّل كود ما حدا "
         "بيشغّله."),
     "multiple_webhook_receivers": (
         "If both are live, the same payment could be handled twice.",

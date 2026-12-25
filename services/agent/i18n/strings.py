@@ -78,7 +78,7 @@ STRINGS = {
     },
     "progress_almost_ready": {
         "en": "🧩 Almost there — finishing the plan...",
-        "ar": "🧩 اقتربنا — أُنهي الخطة...",
+        "ar": "🧩 قرّبت — عم خلّص الخطة...",
         "tr": "🧩 Az kaldı — planı bitiriyorum...",
         "es": "🧩 Casi listo — terminando el plan...",
         "fr": "🧩 Presque fini — je termine le plan...",
@@ -117,7 +117,7 @@ STRINGS = {
     },
     "progress_still_working_3": {
         "en": "⏳ Nearly there — thanks for your patience...",
-        "ar": "⏳ اقتربنا — شكرًا على صبرك...",
+        "ar": "⏳ قرّبت — شكرًا على صبرك...",
         "tr": "⏳ Az kaldı — sabrın için teşekkürler...",
         "es": "⏳ Ya casi — gracias por tu paciencia...",
         "fr": "⏳ Bientôt fini — merci de votre patience...",
@@ -220,15 +220,15 @@ STRINGS = {
     # shorter version", blaming input that was never too long. Input-length
     # advice lives only in the keys whose failure IS length-related.
     "error_spec_failed": {
-        "en": "⚠️ Something went wrong on our side while preparing the plan — this is a temporary problem, not your request. Please try again in a few minutes.",
-        "ar": "⚠️ صار عندنا خلل مؤقت أثناء تجهيز الخطة — المشكلة من جهتنا مو من طلبك. جرّب مرة ثانية بعد دقائق.",
-        "tr": "⚠️ Plan hazırlanırken bizim tarafımızda bir sorun oluştu — bu geçici bir sorun, isteğinizle ilgili değil. Lütfen birkaç dakika sonra tekrar deneyin.",
-        "es": "⚠️ Algo falló de nuestro lado al preparar el plan — es un problema temporal, no de tu solicitud. Vuelve a intentarlo en unos minutos.",
-        "fr": "⚠️ Un problème est survenu de notre côté pendant la préparation du plan — c'est temporaire, pas lié à votre demande. Réessayez dans quelques minutes.",
-        "pt": "⚠️ Algo deu errado do nosso lado ao preparar o plano — é um problema temporário, não do seu pedido. Tente novamente em alguns minutos.",
-        "de": "⚠️ Bei uns ist beim Erstellen des Plans etwas schiefgelaufen — ein vorübergehendes Problem, nicht Ihre Anfrage. Bitte in ein paar Minuten erneut versuchen.",
-        "fa": "⚠️ هنگام آماده‌سازی برنامه مشکلی از سمت ما پیش آمد — این مشکل موقتی است و به درخواست شما مربوط نیست. لطفاً چند دقیقه دیگر دوباره امتحان کنید.",
-        "zh": "⚠️ 我们这边在准备方案时出了点问题 — 这是临时问题，与您的请求无关。请几分钟后重试。",
+        "en": "⚠️ Something went wrong inside Squad while preparing the plan — this is a temporary problem, not your request. Please try again in a few minutes.",
+        "ar": "⚠️ صار خلل مؤقت بـ Squad أثناء تجهيز الخطة — المشكلة من جهة Squad مو من طلبك. جرّب مرة ثانية بعد دقائق.",
+        "tr": "⚠️ Plan hazırlanırken Squad tarafında bir sorun oluştu — bu geçici bir sorun, isteğinizle ilgili değil. Lütfen birkaç dakika sonra tekrar deneyin.",
+        "es": "⚠️ Algo falló en Squad al preparar el plan — es un problema temporal, no de tu solicitud. Vuelve a intentarlo en unos minutos.",
+        "fr": "⚠️ Un problème est survenu côté Squad pendant la préparation du plan — c'est temporaire, pas lié à votre demande. Réessayez dans quelques minutes.",
+        "pt": "⚠️ Algo deu errado no Squad ao preparar o plano — é um problema temporário, não do seu pedido. Tente novamente em alguns minutos.",
+        "de": "⚠️ Bei Squad ist beim Erstellen des Plans etwas schiefgelaufen — ein vorübergehendes Problem, nicht Ihre Anfrage. Bitte in ein paar Minuten erneut versuchen.",
+        "fa": "⚠️ هنگام آماده‌سازی برنامه مشکلی در سمت Squad پیش آمد — این مشکل موقتی است و به درخواست شما مربوط نیست. لطفاً چند دقیقه دیگر دوباره امتحان کنید.",
+        "zh": "⚠️ Squad 在准备方案时出了点问题 — 这是临时问题，与您的请求无关。请几分钟后重试。",
     },
     # Clarification could not be sent (phantom/unsafe question) — honest ask.
     "error_spec_needs_detail": {
@@ -253,7 +253,7 @@ STRINGS = {
     # confirm loudly (silence here read as "Cancel did nothing").
     "clarify_cancelled": {
         "en": "👍 Cancelled — nothing was started. Send a new request whenever you're ready.",
-        "ar": "👍 تم الإلغاء — ما بلّشنا بشي. ابعت طلب جديد وقت ما تكون جاهز.",
+        "ar": "👍 تم الإلغاء — ما بلّش أي شي. ابعت طلب جديد وقت ما تكون جاهز.",
         "tr": "👍 İptal edildi — hiçbir şey başlatılmadı. Hazır olduğunuzda yeni bir istek gönderin.",
         "es": "👍 Cancelado — no se inició nada. Envía una nueva solicitud cuando quieras.",
     },
@@ -262,8 +262,8 @@ STRINGS = {
     # actionable hint: usually splitting helps because each split spec
     # gen call has more output budget.
     "error_spec_unparseable": {
-        "en": "⚠️ The model returned an unexpected format and we couldn't read its plan. Try splitting your request into a few smaller, more specific changes.",
-        "ar": "⚠️ النموذج رجّع تنسيق غير متوقع وما قدرنا نقرأ خطته. جرّب تقسيم طلبك إلى تغييرات أصغر وأوضح.",
+        "en": "⚠️ The model returned an unexpected format and Squad couldn't read its plan. Try splitting your request into a few smaller, more specific changes.",
+        "ar": "⚠️ النموذج رجّع تنسيق غير متوقع وما قدر Squad يقرأ خطته. جرّب تقسيم طلبك إلى تغييرات أصغر وأوضح.",
         "tr": "⚠️ Model beklenmeyen bir biçim döndürdü ve planı okuyamadık. İsteğinizi daha küçük, daha belirli birkaç parçaya bölmeyi deneyin.",
         "es": "⚠️ El modelo devolvió un formato inesperado y no pudimos leer su plan. Divide tu solicitud en cambios más pequeños y específicos.",
         "fr": "⚠️ Le modèle a retourné un format inattendu et nous n'avons pas pu lire son plan. Divisez votre demande en changements plus petits et plus précis.",
@@ -320,8 +320,8 @@ STRINGS = {
         "zh": "⚠️ 模型配置问题阻止了此请求。团队已收到通知 — 暂不需要重试。",
     },
     "error_spec_timeout": {
-        "en": "⏱️ This request is taking longer than usual. We're still trying — but if you don't see a result in a minute, please send a shorter version of your task.",
-        "ar": "⏱️ الطلب آخذ وقت أطول من المعتاد. ما زلنا نحاول — وإذا ما وصلتك النتيجة بعد دقيقة، أرسل النص أقصر.",
+        "en": "⏱️ This request is taking longer than usual. Squad is still trying — but if you don't see a result in a minute, please send a shorter version of your task.",
+        "ar": "⏱️ الطلب آخذ وقت أطول من المعتاد. Squad لسّا عم يحاول — وإذا ما وصلتك النتيجة بعد دقيقة، أرسل النص أقصر.",
         "tr": "⏱️ Bu istek normalden uzun sürüyor. Hâlâ deniyoruz — bir dakika içinde sonuç gelmezse daha kısa bir istek gönderin.",
         "es": "⏱️ Esta solicitud está tardando más de lo habitual. Seguimos intentando — si no ves un resultado en un minuto, envía una versión más corta.",
         "fr": "⏱️ Cette demande prend plus de temps que d'habitude. Nous essayons toujours — si rien dans une minute, envoyez une version plus courte.",
@@ -452,15 +452,15 @@ STRINGS = {
         "zh": "🔍 正在研究 — 稍后把我的发现发给你…",
     },
     "analyze_failed": {
-        "en": "⚠️ I couldn't finish the analysis because of a problem on our side — nothing was changed, and it's logged for our team.",
-        "ar": "⚠️ ما قدرت أكمّل التحليل بسبب مشكلة من جهتنا — ما تغيّر شي، وانسجّلت المشكلة عند فريقنا.",
-        "tr": "⚠️ Bizim tarafımızdaki bir sorun yüzünden analizi tamamlayamadım — hiçbir şey değiştirilmedi ve ekibimiz için kaydedildi.",
-        "es": "⚠️ No pude terminar el análisis por un problema de nuestro lado — no se cambió nada y quedó registrado para nuestro equipo.",
-        "fr": "⚠️ Je n'ai pas pu terminer l'analyse à cause d'un problème de notre côté — rien n'a été modifié, et c'est signalé à notre équipe.",
-        "pt": "⚠️ Não consegui concluir a análise por um problema do nosso lado — nada foi alterado e ficou registrado para a nossa equipe.",
-        "de": "⚠️ Ich konnte die Analyse wegen eines Problems auf unserer Seite nicht abschließen — nichts wurde geändert, und es ist für unser Team protokolliert.",
-        "fa": "⚠️ به‌دلیل مشکلی از سمت ما نتوانستم تحلیل را کامل کنم — چیزی تغییر نکرد و برای تیم ما ثبت شد.",
-        "zh": "⚠️ 由于我们这边的问题，未能完成分析 — 没有做任何更改，问题已记录给我们的团队。",
+        "en": "⚠️ I couldn't finish the analysis because of a problem inside Squad — nothing was changed, and it's logged for review.",
+        "ar": "⚠️ ما قدرت أكمّل التحليل بسبب مشكلة من جهة Squad — ما تغيّر شي، وانسجّلت المشكلة للمراجعة.",
+        "tr": "⚠️ Squad tarafındaki bir sorun yüzünden analizi tamamlayamadım — hiçbir şey değiştirilmedi ve inceleme için kaydedildi.",
+        "es": "⚠️ No pude terminar el análisis por un problema en Squad — no se cambió nada y quedó registrado para revisión.",
+        "fr": "⚠️ Je n'ai pas pu terminer l'analyse à cause d'un problème côté Squad — rien n'a été modifié, et c'est consigné pour examen.",
+        "pt": "⚠️ Não consegui concluir a análise por um problema no Squad — nada foi alterado e ficou registrado para revisão.",
+        "de": "⚠️ Ich konnte die Analyse wegen eines Problems bei Squad nicht abschließen — nichts wurde geändert, und es ist zur Prüfung protokolliert.",
+        "fa": "⚠️ به‌دلیل مشکلی در سمت Squad نتوانستم تحلیل را کامل کنم — چیزی تغییر نکرد و برای بررسی ثبت شد.",
+        "zh": "⚠️ 由于 Squad 这边的问题，未能完成分析 — 没有做任何更改，问题已记录以供排查。",
     },
     "analyze_saved_footer": {
         "en": "_Saved as `{ref}`. Reply `/build {ref}` to turn it into a PR._",
@@ -1137,7 +1137,7 @@ STRINGS = {
     "privacy": {
         "ar": (
             "🔒 *Squad — الأمان والخصوصية*\n\n"
-            "✅ كودك لا يُخزَّن على servers تبعتنا\n"
+            "✅ كودك لا يُخزَّن على servers تبع Squad\n"
             "✅ كل طلبات الكود تذهب مباشرة لـ GitHub API\n"
             "✅ الـ index محفوظ على server تبعتك أنت فقط\n"
             "✅ المحادثات محلية فقط (SQLite)\n"
@@ -1147,7 +1147,7 @@ STRINGS = {
         ),
         "en": (
             "🔒 *Squad — Security & Privacy*\n\n"
-            "✅ Your code is never stored on our servers\n"
+            "✅ Your code is never stored on Squad's servers\n"
             "✅ All code requests go directly to GitHub API\n"
             "✅ Index stored only on your server\n"
             "✅ Conversations are local only (SQLite)\n"
@@ -1406,8 +1406,8 @@ STRINGS = {
         "zh": "感谢反馈 🙏",
     },
     "rating_thanks_bad": {
-        "ar": "آسفين على التجربة — رح نتحسن 💪",
-        "en": "Sorry about that — we'll do better 💪",
+        "ar": "آسف على التجربة — رح أتحسّن 💪",
+        "en": "Sorry about that — I'll do better 💪",
         "tr": "Üzgünüz — daha iyi yapacağız 💪",
         "fr": "Désolé pour ça — on s'améliorera 💪",
         "es": "Lo sentimos — mejoraremos 💪",
@@ -1443,7 +1443,7 @@ Your AI-powered code assistant. Describe bugs, request features, or ask question
 /help — all commands
 /status — project status
 
-Just type what you need and we'll handle the rest."""
+Just type what you need and Squad handles the rest."""
 
 
 def t(key: str, lang: str, **kwargs) -> str:

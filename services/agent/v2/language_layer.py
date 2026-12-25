@@ -467,6 +467,8 @@ def _guarded_system_prompt(lang_name: str) -> str:
         "translated sentence.\n"
         "- Keep markdown (headings, **bold**, lists, links), line breaks and emoji.\n"
         "- The product names Squad and squad-core are names: keep them exactly as written.\n"
+        "- Keep the source's voice: never add «we / our / us» (Arabic «نحن / عنا / فريقنا») on behalf of Squad — "
+        "where the source names Squad or is impersonal, the translation does too.\n"
         f"- A line that is already in {lang_name} is copied as-is.\n"
         "- Translate literally and precisely.\n\n"
         "Example (Arabic):\n"
