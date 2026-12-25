@@ -1,0 +1,143 @@
+---
+title: Data deletion
+description: Delete one request, one project or all work data from a squad-core install, see what goes before it goes, and know what stays.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+squad-core is self-hosted: everything it stores lives in your Postgres database and in the
+`workspaces` volume. `tools.data` removes that data at three scopes (one request, one project, or all
+work data) and shows exactly what it will remove before anything is removed.
+
+## Usage
+
+```bash
+# dry run (the default): what would be deleted, with row and file counts
+docker compose exec agent python -m tools.data delete --project <project-id>
+
+# delete it
+docker compose exec agent python -m tools.data delete --project <project-id> --yes
+
+# one request: its spec id, session id or reference code
+docker compose exec agent python -m tools.data delete --request <request-id> --yes
+
+# every project and request (the install itself stays)
+docker compose exec agent python -m tools.data delete --all --yes
+```
+
+| Flag | Meaning |
+|---|---|
+| `--project ID` | one project and all its requests |
+| `--request ID` | one request: spec id (`spec_…`), session id or reference code |
+| `--all` | every project and every request; accounts and configuration stay |
+| `--yes` | really delete. Without it the command is a dry run and changes nothing |
+| `--json` | machine-readable output: rows per table, paths with file counts and bytes |
+
+Exit codes: `0` done (or dry run printed), `1` refused because a run is active, `2` nothing stored for
+that id (or bad arguments), `3` the database part is done but some files could not be removed (they are
+listed).
+
+## What is deleted
+
+### One request
+
+`--request` removes:
+
+- the request and its session: the request text, the conversation messages, the analysis, the plan
+  (spec), its steps (todos) and milestones, approvals and decisions;
+- its pull request records (links, numbers, verdicts, evidence), cost and token rows, pipeline events,
+  model decisions, errors and the other log rows kept in the database for it;
+- its scratch copies on disk: `spec_pool/<spec>` in the workspaces volume (the checkout the request
+  worked in), its test and review scratch folders and its red/green worktree.
+
+The project, its code index and the other requests stay.
+
+### One project
+
+`--project` removes every request of the project (as above), plus:
+
+- the project row, its memberships, integrations and settings;
+- the project's code index, embeddings, Atlas and knowledge rows (`code_index`, `code_embeddings`,
+  `project_atlas`, `lifecycle_nodes`, lessons, patterns, hotspots and more), its cost rows, index jobs and
+  the audit rows that name the project;
+- its clones and indexes on disk: the checkouts (`WORKSPACES_PATH/<project>`), the execution
+  workspaces, the code graph, the design and route caches of its repositories, and the project files.
+
+A request belongs to the project when its session belongs to the project or one of its plan steps is on
+the project. A request that also touches another project is deleted whole; the dry run says how many.
+
+### All work data
+
+`--all` removes every project and every request as above, plus all remaining work data: indexes, Atlas
+topics, initiatives and epics, PR triage, inbound message queues, caches, the log rows kept in the
+database, and the whole content of the `workspaces` volume (`WORKSPACES_ROOT`).
+
+It keeps what the install needs to keep working: tenants, users and operators, admin tokens, model
+providers and stage models, flags, chat bindings and billing records. To remove those as well, remove
+the stack: `docker compose down -v` deletes every volume.
+
+## How it deletes
+
+- **Dry run first.** Without `--yes` nothing changes. The output lists every table with its row count
+  and every path with its file count and size.
+- **One transaction.** All database rows go in one transaction. Before it commits, every statement is
+  run again as a count and must match zero rows: either everything in scope is gone, or nothing is.
+- **Files after the database.** Paths are removed only after the transaction has committed. Every path
+  must stay inside its storage root; a symlink is removed, never followed.
+- **Refuses during a run.** When a request in scope is generating, approved, revising or executing, a
+  session is analyzing, planning or executing, or a job of the project is queued, the command stops with
+  exit code `1` and changes nothing. Cancel the run or wait until it finishes, then run it again.
+- **New tables are covered.** Tables are found in the live schema by their id columns (project, spec,
+  session, step, milestone, request), so a table added by a later migration is included without a code
+  change.
+- **Audit line.** Every real deletion writes one row to `audit_log` (action `data.delete`) with the
+  scope, the id, the time, row counts per table and the number of paths, files and bytes. No content,
+  no names, no paths. The same summary goes to the log as `data.deleted`.
+
+<Aside type="caution">
+Deletion is permanent. Take a backup first if the data may be needed again
+([Self-hosting & operations](/guides/self-hosting/)); that backup then holds the data until it is
+deleted too.
+</Aside>
+
+## What is not touched
+
+| Where | Why, and what to do |
+|---|---|
+| Pull requests and branches on GitHub or another git host | they belong to the repository; close or delete them on the host |
+| Repositories of the local git host (`SQ_LOCAL_GIT_ROOT`) | they are the repositories, not a copy; never removed, not even by `--all` |
+| Clones inside the worker container | see the next section |
+| Container logs | built to carry ids and metadata, never message text; recreating the containers drops them |
+| The `builder-cache` volume | package caches of the build sandbox; remove the volume to clear it |
+| Backups and dumps made earlier | delete them where they are kept |
+| Hosted model providers | text already sent to a provider follows that provider's retention policy |
+
+The project delete endpoint of the API (`DELETE /api/projects/{id}`) removes only the project, its
+memberships, its code index and its project folder. Requests, costs and the other rows stay; use
+`tools.data` to remove everything.
+
+## After deleting a project
+
+The agent and the worker container each keep their own clones under `WORKSPACES_PATH` (default
+`/app/data/workspaces`, inside the container). The command removes the copy in the container it runs
+in, so run it once more in the worker. The database rows are already gone; this run removes the
+leftover files (exit code `2` means nothing was left):
+
+```bash
+docker compose exec worker python -m tools.data delete --project <project-id> --yes
+```
+
+To drop the container logs as well, recreate the containers (this interrupts runs in progress, so
+pick a quiet moment):
+
+```bash
+docker compose up -d --force-recreate agent worker
+```
+
+To clear the build sandbox caches:
+
+```bash
+docker compose rm -sf builder
+docker volume rm $(docker volume ls -q --filter name=builder-cache)
+docker compose --profile builder up -d builder
+```

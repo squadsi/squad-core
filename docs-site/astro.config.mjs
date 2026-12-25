@@ -163,6 +163,7 @@ export default defineConfig({
 						{ slug: 'guides/builder-security' },
 						{ slug: 'guides/telemetry' },
 						{ slug: 'guides/self-hosting' },
+						{ slug: 'guides/data-deletion' },
 						{ slug: 'guides/benchmark' },
 					],
 				},
