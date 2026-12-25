@@ -482,7 +482,7 @@ def _report(out, scope, ident, ids, counts, targets, sizes, errors, details, yes
         print(f"note: {ids.shared_specs} of these requests also touch other projects; they are deleted whole",
               file=out)
     print("database rows:", file=out)
-    width = max([len(k) for k in counts] + [10])
+    width = max([len(k) for k, n in counts.items() if n] + [10])
     for k, n in sorted(counts.items()):
         if n:
             print(f"  {k:<{width}}  {n:>9,}", file=out)
