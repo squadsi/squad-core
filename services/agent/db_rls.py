@@ -59,6 +59,7 @@ _SET_TENANT_RE = re.compile(r"set_config\(\s*'squadcode\.tenant_id'", re.IGNOREC
 OPS_ALLOWED_MODULES = frozenset({
     "api.admin",          # super-admin atlas overview / glossary endpoints
     "job_queue.worker",   # cross-tenant crons (tenant enumeration only)
+    "tools.data",         # operator data deletion CLI (python -m tools.data delete)
 })
 
 _TRUTHY = {"1", "true", "yes", "on"}
