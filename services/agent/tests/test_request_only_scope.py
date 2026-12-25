@@ -396,6 +396,7 @@ def test_decide_approved_fires_the_plan_and_denied_cancels(monkeypatch):
     out = asyncio.run(ph.decide(o, session=dict(store), decision="approved", user_id="usr_o", tenant_id="t1"))
     assert "Approved" in out and o.fired == ["s1"] and opened and opened[0]["action"] == "approve"
     assert store["data"]["plan_handoff"]["status"] == "approved"
+    assert {"approved_by": "usr_o"} in spec_updates
     assert o.sent and o.sent[0][0] == "web:usr_x"
 
     store["data"]["plan_handoff"]["status"] = "pending"

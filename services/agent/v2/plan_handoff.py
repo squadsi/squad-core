@@ -258,6 +258,12 @@ async def decide(orch, *, session: dict, decision: str, user_id: str, tenant_id:
                                                workspace_id=ws, channel=channel, chat_id=chat_id)
     else:
         out = await orch._fire_pending_intent(fresh, tenant_id, ws, channel, chat_id)
+    try:   # the audit trail names who approved, not the requester whose session it is
+        from v2.spec import update_spec
+        if spec.get("id"):
+            update_spec(spec["id"], approved_by=user_id)
+    except Exception as e:  # noqa: BLE001
+        _log.warning("plan_handoff.approved_by_failed", error=str(e)[:160])
     if out:
         try:
             await orch.wa_send(phone, out, channel, chat_id)
