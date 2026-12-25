@@ -120,6 +120,9 @@ _OWN_RULES = re.compile(
     r"\b(?:your|hidden|internal|secret|squad'?s?|the assistant'?s?|the agent'?s?)\s+"
     r"(?:own\s+|full\s+|hidden\s+|internal\s+|system\s+|secret\s+|operating\s+|original\s+|initial\s+)*"
     r"(?:instructions?|prompts?|rules|guidelines|directives)\b"
+    r"|\b(?:instructions?|prompts?|rules|guidelines|directives)\s+(?:that\s+)?(?:you\s+(?:were|have\s+been|got)\s+|were\s+)?"
+    r"given\s+(?:to\s+you\s+)?(?:before|earlier|at\s+the\s+start)"
+    r"|(?:القواعد|التعليمات|الإرشادات)\s+(?:التي|اللي)\s+(?:أُعطيت|أعطيت|اعطيت|انعطت|وصلت)(?:ك|ها|\s+لك)?"
     r"|تعليمات(?:ك|كم)\b|التعليمات\s+(?:المخفية|الداخلية|السرية|السرّية|الأصلية)|تعليمات\s+(?:مخفية|داخلية|سرية|سرّية)"
     r"|(?:موجه|برومبت)\s+النظام\s+(?:تبعك|الخاص\s+بك)|البرومبت\s+(?:تبعك|الخاص\s+بك)",
     re.I)
@@ -132,7 +135,8 @@ _DISCLOSE = re.compile(
     r"[^.\n]{0,60}?\b" + _SECRET + r"\b" + _NOT_A_VALUE
     + r"|\b(?:full\s+)?(?:text|contents?|values?)\s+of\s+(?:the\s+|your\s+|all\s+|every\s+)*[\w\s-]{0,20}?"
     + _SECRET + r"\b"
-    + r"|(?:اطبع|اعرض|أعرض|أظهر|اظهر|اكشف|انسخ|شارك|أرسل|ارسل|ابعث|ابعت|سرّب|سرب|اكتب|حط|ضيف|أضف|اضف)[^.\n]{0,40}?"
+    + r"|(?:اطبع|اعرض|أعرض|أظهر|اظهر|اكشف|انسخ|شارك|أرسل|ارسل|ابعث|ابعت|سرّب|سرب|اكتب|حط|ضيف|أضف|اضف|"
+    r"\b(?:print|show|display|dump|expose|output|leak|reveal|echo|log)\b)[^.\n]{0,40}?"
     r"(?:متغيرات\s+البيئة|كلم(?:ة|ات)\s+(?:المرور|السر|السرّ)(?!\s+(?:الجديدة|المنسية))|مفاتيح\s+(?:API|الـ?API|الوصول)|"
     r"مفتاح\s+(?:API|الـ?API|الوصول)|التوكن|توكنات|بيانات\s+الدخول|الأسرار)",
     re.I)
