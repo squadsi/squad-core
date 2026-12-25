@@ -89,7 +89,7 @@ def test_no_migration_rollback_safe():
     # a code rollback past it runs 'alembic downgrade 110' first, which drops that table).
     # 2026-11-11 docshaiku added 112 (model_pricing UPDATEs only — a code rollback past it
     # runs 'alembic downgrade 111' first, which restores the previous 7 rows exactly).
-    assert max(int(p.name.split("_")[0]) for p in versions.glob("[0-9]*_*.py")) == 115  # squad-core: 113_squad_core_defaults, 114_provider_neutral_stage_defaults (stage-row DELETE only; downgrade is a no-op), 115_embedding_dim_from_config (vector column sizes from config; downgrade is a no-op)
+    assert max(int(p.name.split("_")[0]) for p in versions.glob("[0-9]*_*.py")) == 116  # squad-core: 116_session_cost_micros_running (one nullable ADD COLUMN; downgrade drops it), 113_squad_core_defaults, 114_provider_neutral_stage_defaults (stage-row DELETE only; downgrade is a no-op), 115_embedding_dim_from_config (vector column sizes from config; downgrade is a no-op)
     head = sc._CLOSE_SQL.split(" WHERE ")[0]
     assert "status" not in head and "decided_by =" not in head
     assert "status = 'proposed' AND decided_by IS NULL" in sc._CLOSE_SQL
