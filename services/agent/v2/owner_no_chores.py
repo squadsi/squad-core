@@ -122,10 +122,24 @@ _LABEL = re.compile(r"^\s*(?:[•*\-]\s+|\d+[.)]\s+)?(?:[\U0001F300-\U0001FAFF\u
 _LABEL_ONLY = re.compile(r"^\s*(?:[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]+\s*)?[*_]{0,2}[\w\u0600-\u06FF' ]{2,40}:"
                          r"[*_]{0,2}\s*$")
 _SEG_SPLIT = re.compile(r"(\s+[—–]\s+|(?<=[!?؟;؛])\s+|(?<=[^\d.][.])\s+)")
-_TRIVIAL = re.compile(r"^\W*(?:details (?:are )?on the (?:pr|pull request)|التفاصيل\s*(?:بال|في|على)\s*\S+"
+# Matched with fullmatch() on the text trimmed of leading/trailing non-word characters (_trim_nonword): a
+# «^\W*…\W*$» pattern backtracks polynomially on long runs of punctuation (CodeQL py/polynomial-redos).
+_TRIVIAL = re.compile(r"(?:details (?:are )?on the (?:pr|pull request)|التفاصيل\s*(?:بال|في|على)\s*\S+"
                       r"|see the (?:pr|pull request)|and we fix from that|ومنصلّح على هالأساس|ومنصلح على هالأساس"
-                      r"|(?:and )?it gets fixed from that|وبينصلّح على هالأساس|وبينصلح على هالأساس)\W*$",
+                      r"|(?:and )?it gets fixed from that|وبينصلّح على هالأساس|وبينصلح على هالأساس)",
                       re.I)
+
+
+def _trim_nonword(s: str) -> str:
+    """s without leading / trailing non-word characters (what \\W matches), in linear time."""
+    def word(c: str) -> bool:
+        return c.isalnum() or c == "_"
+    i, j = 0, len(s)
+    while i < j and not word(s[i]):
+        i += 1
+    while j > i and not word(s[j - 1]):
+        j -= 1
+    return s[i:j]
 
 
 def _norm(s: str) -> str:
@@ -198,7 +212,7 @@ def _scrub_line(line: str) -> tuple:
     rest = out.rstrip()
     lm = _LABEL.match(rest)
     body = rest[lm.end():] if lm else rest
-    if not body.strip() or _TRIVIAL.match(body) or len(re.findall(rf"[\w{_A}]+", body)) < 3:
+    if not body.strip() or _TRIVIAL.fullmatch(_trim_nonword(body)) or len(re.findall(rf"[\w{_A}]+", body)) < 3:
         return None, n
     if rest[-1] not in ".!?؟…:)»*_":
         rest += "."
