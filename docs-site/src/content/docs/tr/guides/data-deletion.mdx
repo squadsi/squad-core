@@ -1,0 +1,147 @@
+---
+title: Veri silme
+description: Bir squad-core kurulumundan tek bir isteği, tek bir projeyi veya tüm iş verisini silin, silinmeden önce neyin gideceğini görün ve neyin kaldığını bilin.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+squad-core kendi sunucunuzda çalışır: sakladığı her şey Postgres veritabanınızda ve `workspaces`
+biriminde durur. `tools.data` bu veriyi üç kapsamda siler (tek istek, tek proje veya tüm iş verisi) ve
+hiçbir şey silinmeden önce tam olarak neyi sileceğini gösterir.
+
+## Kullanım
+
+```bash
+# dry run (the default): what would be deleted, with row and file counts
+docker compose exec agent python -m tools.data delete --project <project-id>
+
+# delete it
+docker compose exec agent python -m tools.data delete --project <project-id> --yes
+
+# one request: its spec id, session id or reference code
+docker compose exec agent python -m tools.data delete --request <request-id> --yes
+
+# every project and request (the install itself stays)
+docker compose exec agent python -m tools.data delete --all --yes
+```
+
+| Seçenek | Anlamı |
+|---|---|
+| `--project ID` | tek bir proje ve tüm istekleri |
+| `--request ID` | tek bir istek: spec kimliği (`spec_…`), oturum kimliği veya referans kodu |
+| `--all` | tüm projeler ve tüm istekler; hesaplar ve yapılandırma kalır |
+| `--yes` | gerçekten siler. Bu seçenek olmadan komut bir deneme çalıştırmasıdır ve hiçbir şeyi değiştirmez |
+| `--json` | makine tarafından okunabilir çıktı: tablo başına satır sayısı, dosya sayısı ve bayt ile yollar |
+
+Çıkış kodları: `0` tamamlandı (veya deneme çıktısı yazıldı), `1` etkin bir çalıştırma olduğu için
+reddedildi, `2` bu kimlik için saklanmış veri yok (veya hatalı argümanlar), `3` veritabanı kısmı bitti
+ama bazı dosyalar silinemedi (listelenir).
+
+## Neler silinir
+
+### Tek istek
+
+`--request` şunları siler:
+
+- isteği ve oturumunu: istek metni, konuşma mesajları, analiz, plan (spec), adımları (todos) ve kilometre
+  taşları, onaylar ve kararlar;
+- pull request kayıtlarını (bağlantılar, numaralar, kararlar, kanıtlar), maliyet ve token satırlarını,
+  işlem hattı olaylarını, model kararlarını, hataları ve veritabanında onun için tutulan diğer günlük
+  satırlarını;
+- diskteki geçici kopyalarını: workspaces birimindeki `spec_pool/<spec>` (isteğin çalıştığı checkout),
+  test ve inceleme için geçici klasörleri ve red/green çalışma ağacını.
+
+Proje, kod dizini ve diğer istekler kalır.
+
+### Tek proje
+
+`--project` projenin tüm isteklerini (yukarıdaki gibi) siler; ayrıca:
+
+- proje satırını, üyeliklerini, entegrasyonlarını ve ayarlarını;
+- projenin kod dizinini, gömme vektörlerini (embeddings), Atlas ve bilgi satırlarını (`code_index`,
+  `code_embeddings`, `project_atlas`, `lifecycle_nodes`, dersler, desenler, sıcak noktalar ve
+  fazlası), maliyet satırlarını, dizinleme işlerini ve projeyi anan denetim satırlarını;
+- diskteki klonları ve dizinleri: checkout'lar (`WORKSPACES_PATH/<project>`), yürütme çalışma alanları,
+  kod grafiği, depolarının tasarım ve rota önbellekleri ve proje dosyaları.
+
+Bir istek, oturumu projeye aitse veya plan adımlarından biri projedeyse projeye aittir. Başka bir
+projeye de dokunan bir istek bütünüyle silinir; deneme çalıştırması bunların sayısını söyler.
+
+### Tüm iş verisi
+
+`--all` yukarıdaki gibi tüm projeleri ve tüm istekleri siler; ayrıca kalan tüm iş verisini: dizinler,
+Atlas konuları, girişimler ve epic'ler, PR ayıklama, gelen mesaj kuyrukları, önbellekler, veritabanında
+tutulan günlük satırları ve `workspaces` biriminin tüm içeriği (`WORKSPACES_ROOT`).
+
+Kurulumun çalışmaya devam etmesi için gerekenleri korur: kiracılar, kullanıcılar ve operatörler, yönetici
+token'ları, model sağlayıcıları ve aşama modelleri, bayraklar, sohbet bağlantıları ve faturalama
+kayıtları. Bunları da kaldırmak için yığının tamamını kaldırın: `docker compose down -v` tüm birimleri
+siler.
+
+## Nasıl siler
+
+- **Önce deneme.** `--yes` olmadan hiçbir şey değişmez. Çıktı her tabloyu satır sayısıyla ve her yolu
+  dosya sayısı ve boyutuyla listeler.
+- **Tek işlem (transaction).** Tüm veritabanı satırları tek bir işlemde silinir. İşlem onaylanmadan önce
+  her ifade bir sayım olarak yeniden çalıştırılır ve sıfır satır eşleşmelidir: ya kapsamdaki her şey
+  gider ya da hiçbir şey.
+- **Dosyalar veritabanından sonra.** Yollar yalnızca işlem onaylandıktan sonra silinir. Her yol kendi
+  depolama kökünün içinde kalmalıdır; sembolik bağlantı silinir, asla izlenmez.
+- **Çalışma sırasında reddeder.** Kapsamdaki bir istek üretiliyor, onaylanmış, revize ediliyor veya
+  yürütülüyor durumdaysa, bir oturum analiz, planlama veya yürütme aşamasındaysa ya da projenin bir işi
+  kuyruktaysa komut `1` çıkış koduyla durur ve hiçbir şeyi değiştirmez. Çalıştırmayı iptal edin veya
+  bitmesini bekleyin, sonra komutu yeniden çalıştırın.
+- **Yeni tablolar kapsanır.** Tablolar canlı şemada kimlik sütunlarından (proje, spec, oturum, adım,
+  kilometre taşı, istek) bulunur; sonraki bir migration'ın eklediği tablo kod değişikliği olmadan dahil
+  edilir.
+- **Denetim satırı.** Her gerçek silme `audit_log` tablosuna tek bir satır yazar (eylem `data.delete`):
+  kapsam, kimlik, zaman, tablo başına satır sayıları ve yol, dosya ve bayt sayıları. İçerik, isim veya yol
+  yok. Aynı özet günlüğe `data.deleted` olarak gider.
+
+<Aside type="caution">
+Silme kalıcıdır. Veriye yeniden ihtiyaç duyulabilecekse önce yedek alın
+([Kendi sunucunda barındırma ve işletim](/tr/guides/self-hosting/)); o yedek de silinene kadar veriyi
+taşır.
+</Aside>
+
+## Dokunulmayanlar
+
+| Nerede | Neden ve ne yapmalı |
+|---|---|
+| GitHub'daki veya başka bir git sunucusundaki pull request'ler ve dallar | depoya aittirler; sunucuda kapatın veya silin |
+| Yerel git sunucusunun depoları (`SQ_LOCAL_GIT_ROOT`) | kopya değil, depoların kendisidir; asla silinmez, `--all` ile bile |
+| Worker konteynerindeki klonlar | bir sonraki bölüme bakın |
+| Konteyner günlükleri | kimlik ve meta veri taşıyacak şekilde tasarlanmıştır, mesaj metni asla; konteynerleri yeniden oluşturmak onları kaldırır |
+| `builder-cache` birimi | derleme korumalı alanının paket önbellekleri; temizlemek için birimi kaldırın |
+| Daha önce alınmış yedekler ve dökümler | saklandıkları yerde silin |
+| Barındırılan model sağlayıcıları | bir sağlayıcıya önceden gönderilmiş metin o sağlayıcının saklama politikasına tabidir |
+
+API'nin proje silme uç noktası (`DELETE /api/projects/{id}`) yalnızca projeyi, üyeliklerini, kod dizinini
+ve proje klasörünü siler. İstekler, maliyetler ve diğer satırlar kalır; her şeyi silmek için `tools.data`
+kullanın.
+
+## Bir projeyi sildikten sonra
+
+Agent ve worker konteynerlerinin her biri kendi klonlarını `WORKSPACES_PATH` altında tutar (varsayılan
+`/app/data/workspaces`, konteynerin içinde). Komut, çalıştığı konteynerdeki kopyayı siler; bu yüzden
+worker'da bir kez daha çalıştırın. Veritabanı satırları zaten silinmiştir; bu çalıştırma kalan dosyaları
+siler (`2` çıkış kodu hiçbir şey kalmadığı anlamına gelir):
+
+```bash
+docker compose exec worker python -m tools.data delete --project <project-id> --yes
+```
+
+Konteyner günlüklerini de kaldırmak için konteynerleri yeniden oluşturun (bu, süren çalıştırmaları keser;
+sakin bir anı seçin):
+
+```bash
+docker compose up -d --force-recreate agent worker
+```
+
+Derleme korumalı alanının önbelleklerini temizlemek için:
+
+```bash
+docker compose rm -sf builder
+docker volume rm $(docker volume ls -q --filter name=builder-cache)
+docker compose --profile builder up -d builder
+```

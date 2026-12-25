@@ -1,0 +1,118 @@
+---
+title: 数据删除
+description: 从 squad-core 安装中删除单个请求、单个项目或全部工作数据，在删除前看到将被删除的内容，并了解哪些内容会保留。
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+squad-core 是自托管的：它存储的一切都在你的 Postgres 数据库和 `workspaces` 卷中。`tools.data` 按三种范围
+删除这些数据（单个请求、单个项目或全部工作数据），并在删除任何内容之前准确列出将要删除的内容。
+
+## 用法
+
+```bash
+# dry run (the default): what would be deleted, with row and file counts
+docker compose exec agent python -m tools.data delete --project <project-id>
+
+# delete it
+docker compose exec agent python -m tools.data delete --project <project-id> --yes
+
+# one request: its spec id, session id or reference code
+docker compose exec agent python -m tools.data delete --request <request-id> --yes
+
+# every project and request (the install itself stays)
+docker compose exec agent python -m tools.data delete --all --yes
+```
+
+| 选项 | 含义 |
+|---|---|
+| `--project ID` | 一个项目及其全部请求 |
+| `--request ID` | 一个请求：spec id（`spec_…`）、会话 id 或引用编号 |
+| `--all` | 所有项目和所有请求；账户和配置保留 |
+| `--yes` | 真正执行删除。不加此选项时命令只是试运行，不做任何更改 |
+| `--json` | 机器可读输出：每张表的行数、各路径的文件数和字节数 |
+
+退出码：`0` 完成（或已输出试运行结果），`1` 因有运行中的任务而拒绝，`2` 该 id 没有任何存储数据（或参数错误），
+`3` 数据库部分已完成，但部分文件无法删除（会列出）。
+
+## 删除哪些内容
+
+### 单个请求
+
+`--request` 删除：
+
+- 请求及其会话：请求文本、对话消息、分析、计划（spec）、其步骤（todos）和里程碑、审批与决策；
+- 它的拉取请求记录（链接、编号、结论、证据）、成本和 token 记录、流水线事件、模型决策、错误，以及数据库中为它保存的其他日志行；
+- 它在磁盘上的临时副本：workspaces 卷中的 `spec_pool/<spec>`（该请求工作的检出目录）、测试和审查用的临时目录，以及它的 red/green 工作树。
+
+项目本身、项目的代码索引和其他请求保留。
+
+### 单个项目
+
+`--project` 删除该项目的所有请求（同上），另外还删除：
+
+- 项目行、成员关系、集成和设置；
+- 项目的代码索引、向量嵌入（embeddings）、Atlas 和知识数据（`code_index`、`code_embeddings`、`project_atlas`、
+  `lifecycle_nodes`、经验、模式、热点等）、成本记录、索引任务，以及提到该项目的审计记录；
+- 磁盘上的克隆和索引：检出目录（`WORKSPACES_PATH/<project>`）、执行工作区、代码图、其仓库的设计和路由缓存，以及项目文件。
+
+当请求的会话属于该项目，或其计划中有步骤落在该项目上时，该请求属于该项目。同时涉及其他项目的请求会被整体删除；试运行会给出数量。
+
+### 全部工作数据
+
+`--all` 按上述方式删除所有项目和所有请求，另外删除其余全部工作数据：索引、Atlas 主题、计划（initiatives）和史诗（epics）、
+PR 分拣、入站消息队列、缓存、数据库中保存的日志行，以及 `workspaces` 卷的全部内容（`WORKSPACES_ROOT`）。
+
+它保留安装继续运行所需的内容：租户、用户和操作员、管理员令牌、模型提供方和阶段模型、功能开关、聊天绑定以及计费记录。
+如需一并删除这些内容，请移除整个栈：`docker compose down -v` 会删除所有卷。
+
+## 删除方式
+
+- **先试运行。** 不加 `--yes` 时不做任何更改。输出会列出每张表及其行数，以及每个路径及其文件数和大小。
+- **单一事务。** 所有数据库行在一个事务中删除。提交前，每条语句都会以计数方式重新执行，结果必须为零行：要么范围内的内容全部删除，要么什么都不删。
+- **先数据库后文件。** 只有在事务提交之后才删除路径。每个路径都必须位于其存储根目录之内；符号链接只删除链接本身，绝不跟随。
+- **运行中拒绝。** 当范围内有请求处于生成、已批准、修订或执行状态，有会话处于分析、规划或执行状态，或项目有排队中的任务时，命令以退出码 `1` 停止，不做任何更改。请取消该运行或等待其结束，然后重新执行命令。
+- **新表自动覆盖。** 通过 id 列（项目、spec、会话、步骤、里程碑、请求）在实时数据库结构中查找表，因此后续迁移新增的表无需改代码即被纳入。
+- **审计记录。** 每次真实删除都会在 `audit_log` 中写入一行（动作 `data.delete`）：范围、id、时间、每张表的行数，以及路径、文件和字节数量。
+  不含内容、名称或路径。同样的摘要以 `data.deleted` 写入日志。
+
+<Aside type="caution">
+删除不可恢复。如果之后可能还需要这些数据，请先备份（[自托管与运维](/zh-cn/guides/self-hosting/)）；在该备份被删除之前，数据仍保存在备份中。
+</Aside>
+
+## 不会触及的内容
+
+| 位置 | 原因及处理方式 |
+|---|---|
+| GitHub 或其他 git 托管上的拉取请求和分支 | 它们属于仓库；请在托管平台上关闭或删除 |
+| 本地 git 托管的仓库（`SQ_LOCAL_GIT_ROOT`） | 它们就是仓库本身而非副本；永不删除，即使使用 `--all` 也不会 |
+| worker 容器内的克隆 | 见下一节 |
+| 容器日志 | 设计上只包含 id 和元数据，绝不包含消息文本；重建容器即可清除 |
+| `builder-cache` 卷 | 构建沙箱的软件包缓存；删除该卷即可清空 |
+| 之前做的备份和转储 | 在其存放位置删除 |
+| 托管的模型提供方 | 已发送给提供方的文本受该提供方的数据保留政策约束 |
+
+API 的项目删除端点（`DELETE /api/projects/{id}`）只删除项目、其成员关系、代码索引和项目文件夹。请求、成本和其他数据行会保留；要删除全部内容，请使用 `tools.data`。
+
+## 删除项目之后
+
+agent 容器和 worker 容器各自在 `WORKSPACES_PATH` 下保存自己的克隆（默认 `/app/data/workspaces`，位于容器内部）。
+命令只删除其所在容器中的副本，因此请在 worker 中再运行一次。数据库行已经删除；这次运行只删除剩余文件（退出码 `2` 表示没有剩余内容）：
+
+```bash
+docker compose exec worker python -m tools.data delete --project <project-id> --yes
+```
+
+如需同时清除容器日志，请重建容器（这会中断正在进行的运行，请选择空闲时段）：
+
+```bash
+docker compose up -d --force-recreate agent worker
+```
+
+清空构建沙箱缓存：
+
+```bash
+docker compose rm -sf builder
+docker volume rm $(docker volume ls -q --filter name=builder-cache)
+docker compose --profile builder up -d builder
+```

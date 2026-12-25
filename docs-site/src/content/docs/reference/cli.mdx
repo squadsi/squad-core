@@ -74,6 +74,7 @@ These run **inside** the agent container: `docker compose exec agent python -m <
 | `tools.embeddings status` | configured vector size, column sizes, the model's real size, rows embedded |
 | `tools.embeddings reindex [--dim N] [--project P] [--limit N] [--dry-run]` | resize vector columns and re-embed ([Atlas](/guides/atlas/)) |
 | `tools.telemetry status\|preview\|enable\|disable\|send-now` | [telemetry](/guides/telemetry/) controls and the exact payload |
+| `tools.data delete --project P\|--request R\|--all [--yes] [--json]` | delete one request, one project or all work data; a dry run unless `--yes` ([data deletion](/guides/data-deletion/)) |
 
 <Aside type="tip">
 `docs-site/scripts/docs-check.mjs` verifies in CI that every command and flag on this page exists in

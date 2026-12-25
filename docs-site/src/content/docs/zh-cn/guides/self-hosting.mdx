@@ -86,6 +86,8 @@ docker compose start agent worker
 
 如果你修改过`POSTGRES_USER`/`POSTGRES_DB`，请使用你自己的值。恢复到一个**空**数据库中。对于异地备份，`scripts/backup.sh`会校验转储文件（gzip 完整性、结尾标记、最小大小）并附带校验和上传；`scripts/restore.sh`在操作目标之前先验证转储文件，并在单个事务中完成恢复。
 
+如需删除数据（单个请求、单个项目或全部工作数据），请参阅[数据删除](/zh-cn/guides/data-deletion/)。
+
 ## 升级
 
 <Steps>

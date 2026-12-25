@@ -42,3 +42,5 @@ host or a malicious operator. squad-core is pre-1.0: only the latest `main` / re
 - **Builder sandbox** — demoted uid, no supplementary groups, allow-listed env, cwd clamp, timeouts,
   no Docker socket by default ([Builder & security](/guides/builder-security/)).
 - **No hidden model fallback**, **telemetry off by default** ([Telemetry](/guides/telemetry/)).
+- **Data deletion** — `tools.data delete` removes one request, one project or all work data: a dry run first,
+  one transaction, refuses during a run, one audit line without content ([Data deletion](/guides/data-deletion/)).
