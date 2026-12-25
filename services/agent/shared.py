@@ -101,6 +101,12 @@ async def wa_send(phone: str, message: str, channel: str = "web", chat_id: str =
     message = await _owner_min.gate(phone, message, channel or "web", chat_id)
     if message is None:
         return None
+    # Request-only readers (role without view_code, identity/permissions.py) never get a pull-request /
+    # commit / branch / file link in chat (judges' finding 25 Dec 2026, security/code_visibility.py).
+    from security import code_visibility as _code_vis
+    message = _code_vis.redact_for_recipient(phone, message)
+    if not (message or "").strip():
+        return None
 
     # Customer policy (2026-10-20): reply under the customer's ORIGINAL
     # message, status-only bubbles become a reaction swap on it, and the text
@@ -213,6 +219,10 @@ async def _wa_send_raw(phone: str, message: str, channel: str = "web", chat_id: 
     from v2 import owner_internals as _owner_internals
     message = await _owner_internals.sanitize_for(message, session, recipient=phone, channel=channel,
                                                   chat_id=chat_id)
+    # Same for code-host links to a request-only reader (security/code_visibility.py): also for the
+    # senders that bypass wa_send.
+    from security import code_visibility as _code_vis
+    message = _code_vis.redact_for_recipient(phone, message)
     # owner-no-chores + owner-dialect-guard (owner 2026-11-24): no build / test chore for the owner, no
     # English word left in Arabic prose, no broken italics — for every sender, also those that bypass wa_send.
     from v2 import owner_dialect_guard as _owner_dialect

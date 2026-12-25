@@ -10,6 +10,7 @@ Permission              owner  super_admin  senior_reviewer  reviewer  feature_e
 request_task              ✅       ✅             ✅            ✅           ✅              ✅
 view_code                 ✅       ✅             ✅            ✅           ✅              ─
 search_code               ✅       ✅             ✅            ✅           ✅              ─
+approve_plan              ✅       ✅             ✅            ✅           ✅              ─
 approve_final             ─        ✅             ✅            ─            ─               ─
 approve_project           ─        ─              ─             ✅           ─               ─
 approve_own               ─        ─              ─             ─            ✅              ─
@@ -25,6 +26,12 @@ SCOPE:  owner, super_admin = global
         senior_reviewer, feature_enabler, tech_support = workspace-scoped
         reviewer = project-scoped (assigned per-project via memberships table)
 
+PLAN APPROVAL: approve_plan = may start the work on a plan Squad drafted (the ✅ on the plan card).
+        tech_support (request-only) asks for work but never starts it: its ✅ hands the plan to an
+        approver (owner / super_admin, v2/plan_handoff.py). view_code also gates what the request
+        API and the chat show: without it, no diff, file names, branch, commit or PR link
+        (security/code_visibility.py).
+
 LANGUAGE:  owner, tech_support = business (plain language)
            super_admin, senior_reviewer, reviewer, feature_enabler = technical (code-level)
 """
@@ -34,24 +41,24 @@ from .resolver import get_user_projects, load_json
 
 ROLE_PERMISSIONS: dict[str, list[str]] = {
     "owner": [
-        "request_task", "view_code", "search_code",
+        "request_task", "view_code", "search_code", "approve_plan",
         "manage_users", "assign_roles", "manage_workspace", "manage_billing",
     ],
     "super_admin": [
-        "request_task", "view_code", "search_code",
+        "request_task", "view_code", "search_code", "approve_plan",
         "approve_final", "push_code",
         "manage_users", "assign_roles", "manage_workspace", "manage_system",
     ],
     "senior_reviewer": [
-        "request_task", "view_code", "search_code",
+        "request_task", "view_code", "search_code", "approve_plan",
         "approve_final",
     ],
     "reviewer": [
-        "request_task", "view_code", "search_code",
+        "request_task", "view_code", "search_code", "approve_plan",
         "approve_project", "push_code",
     ],
     "feature_enabler": [
-        "request_task", "view_code", "search_code",
+        "request_task", "view_code", "search_code", "approve_plan",
         "approve_own", "push_code",
     ],
     "tech_support": [
@@ -328,6 +335,7 @@ def format_role_card(phone: str, project_id: str) -> str:
 
     perm_labels = {
         "request_task": "Can request tasks",
+        "approve_plan": "Can approve plans (start the work)",
         "approve_final": "Can approve (final stage)",
         "approve_own": "Can approve own tasks",
         "push_code": "Can create PRs",
@@ -367,3 +375,18 @@ _ROLE_MIGRATION = {
 def migrate_role(old_role: str) -> str:
     """Convert old role name to new. Returns as-is if already new."""
     return _ROLE_MIGRATION.get(old_role, old_role)
+
+
+def normalize_role(role: str | None) -> str:
+    """users.role as stored (any case, legacy names, "tech-support") → a VALID_ROLES name, or ""."""
+    r = (role or "").strip().lower().replace("-", "_").replace(" ", "_")
+    if r in ("technical_support", "techsupport"):
+        r = "tech_support"
+    r = migrate_role(r)
+    return r if r in ROLE_PERMISSIONS else ""
+
+
+def role_has(role: str | None, permission: str) -> bool:
+    """True when the role (legacy names accepted) holds the permission in ROLE_PERMISSIONS.
+    No role / unknown role → False (callers decide their own fallback explicitly)."""
+    return permission in ROLE_PERMISSIONS.get(normalize_role(role), ())

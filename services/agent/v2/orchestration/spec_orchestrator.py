@@ -52,6 +52,7 @@ from observability.log_privacy import text_meta, text_tag
 from observability.logging import get_logger as _get_logger
 from security import superadmin_deploy as _sa_deploy
 from v2 import memory_wiring as _mw  # Phase 8 memory hooks
+from v2 import plan_handoff as _plan_handoff  # request-only ✅ → an approver starts the plan
 from v2 import request_anchor as _request_anchor
 from v2 import request_contradiction as _rcx  # fix #5c: «extend» + «brand new» -> ONE question first
 from v2 import request_scope as _rscope
@@ -1016,7 +1017,7 @@ class SpecOrchestrator:
             _approval_reply = await try_handle_approval_reply(
                 phone=phone, text=text, channel=channel,
                 chat_id=chat_id, tenant_id=tenant_id,
-                wa_send_func=self.wa_send,
+                wa_send_func=self.wa_send, orch=self,
             )
             if _approval_reply is not None:
                 # Reply handled (or rejected) — short-circuit. The
@@ -6606,6 +6607,13 @@ class SpecOrchestrator:
         todos = list_todos_for_spec(spec_id)
         n_points = len(todos)
 
+        if pi.action == "approve" and not _plan_handoff.may_approve(phone, tenant_id, session):
+            # request-only role (tech_support): its ✅ never starts the work — the plan waits for an
+            # approver (v2/plan_handoff.py; role matrix: approve_plan in identity/permissions.py).
+            close_window(sid)
+            session_manager.update(sid, state="spec_pending_approval")
+            return await _plan_handoff.hand_off(session, tenant_id=tenant_id, phone=phone)
+
         if pi.action == "approve":
             # Option B: hold this build's PRs (size from the approved scope) BEFORE it starts.
             _scoped = [t for i, t in enumerate(todos, 1) if (i in set(pi.points or []) if pi.scope != "all" else (t.get("state") or "pending") not in ("cancelled", "skipped"))]
@@ -6948,6 +6956,12 @@ class SpecOrchestrator:
         pi = mark_firing(sid)
         if not pi:
             return "Already processing — please wait a moment."
+
+        if pi.action == "approve" and not _plan_handoff.may_approve(session.get("phone") or "", tenant_id,
+                                                                    session):
+            close_window(sid)   # request-only role: the plan waits for an approver (v2/plan_handoff.py)
+            session_manager.update(sid, state=self._STAGE_APPROVAL_STATES[stage])
+            return await _plan_handoff.hand_off(session, tenant_id=tenant_id, phone=session.get("phone") or "")
 
         if pi.action == "approve":
             _ad.start_ack(self, session, channel, chat_id)  # the one ack, when it really starts

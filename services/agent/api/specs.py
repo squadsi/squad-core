@@ -18,6 +18,12 @@ SQL filters and the dataclass-level checks both enforce it. A user
 who guesses someone else's ref_code gets the same 404 as a missing
 ref.
 
+Code visibility (judges' finding 25 Dec 2026)
+---------------------------------------------
+A person whose role lacks view_code (tech_support, the request-only role; unknown / missing role
+fails closed) sees only their OWN requests, and the detail view is allow-listed: no diff, file
+names, branch, commit, PR URL, code snippets or event payloads. See security/code_visibility.py.
+
 Why this exists
 ---------------
 Slice 6 of the entity-keyed control plane. The customer dashboard
@@ -34,6 +40,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 import db
 from api.auth import require_auth
+from security import code_visibility as _cv
 from v2 import spec as _v2_spec
 from v2.orchestration import transitions as _tr
 
@@ -54,17 +61,35 @@ async def list_specs(
     if not tenant_id:
         # Authenticated but tenantless = nothing to show.
         return []
-    rows = db.fetch_all(
-        """
-        SELECT id, ref_code, state, scope_hint, user_message,
-               created_at, updated_at
-          FROM specs
-         WHERE tenant_id = %s
-         ORDER BY created_at DESC
-         LIMIT %s
-        """,
-        (tenant_id, limit),
-    )
+    if _cv.session_can_view_code(user):
+        rows = db.fetch_all(
+            """
+            SELECT id, ref_code, state, scope_hint, user_message,
+                   created_at, updated_at
+              FROM specs
+             WHERE tenant_id = %s
+             ORDER BY created_at DESC
+             LIMIT %s
+            """,
+            (tenant_id, limit),
+        )
+    else:
+        # Request-only: own requests only.
+        keys = _cv.identity_keys(user)
+        if not keys:
+            return []
+        rows = db.fetch_all(
+            """
+            SELECT id, ref_code, state, scope_hint, user_message,
+                   created_at, updated_at
+              FROM specs
+             WHERE tenant_id = %s
+               AND LOWER(phone) = ANY(%s)
+             ORDER BY created_at DESC
+             LIMIT %s
+            """,
+            (tenant_id, keys, limit),
+        )
     out: list[dict] = []
     for r in rows:
         # Per-spec counts. One extra round-trip per row at N≤100 is
@@ -123,6 +148,11 @@ async def get_spec_full(
         # future change that loosens the resolver.
         raise HTTPException(status_code=404, detail="Spec not found")
 
+    can_view_code = _cv.session_can_view_code(user)
+    if not can_view_code and (spec_row.get("phone") or "").strip().lower() not in set(_cv.identity_keys(user)):
+        # Someone else's request: same 404 as a missing one (no existence oracle).
+        raise HTTPException(status_code=404, detail="Spec not found")
+
     todos = _v2_spec.list_todos_for_spec(spec_id) or []
     milestones = _v2_spec.list_milestones_for_spec(spec_id) or []
 
@@ -155,7 +185,7 @@ async def get_spec_full(
             (sid,),
         ) or []
 
-    return {
+    full = {
         "spec": _spec_dict(spec_row),
         "todos": [
             _todo_dict(t, ms_by_todo.get(t.get("id") or "", []))
@@ -163,6 +193,7 @@ async def get_spec_full(
         ],
         "events": [_event_dict(e) for e in events],
     }
+    return full if can_view_code else _cv.restricted_spec_view(full)
 
 
 # ─────────────────────────────────────────────────────────────────────
