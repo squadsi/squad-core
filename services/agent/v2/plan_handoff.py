@@ -90,7 +90,8 @@ def _lang(session: Optional[dict], phone: str) -> str:
 
 
 def requester_text(lang: str, names: list[str], ref: str, *, already: bool = False) -> str:
-    who = ", ".join(n for n in names if n)
+    shown = [n for n in names if n]
+    who = ", ".join(shown[:3]) + (f" (+{len(shown) - 3})" if len(shown) > 3 else "")
     if lang == "ar":
         if not who:
             return ("📋 الخطة جاهزة، لكن صلاحيتك تسمح بطلب العمل فقط وليس بالموافقة على بدئه، "

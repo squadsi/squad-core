@@ -222,6 +222,13 @@ def test_platform_super_admin_views_code(monkeypatch):
 # ── plan approval ────────────────────────────────────────────────────────
 
 
+def test_requester_text_names_at_most_three_approvers():
+    from v2 import plan_handoff as ph
+    out = ph.requester_text("en", ["A", "B", "C", "D", "E"], "S-ABC123")
+    assert "A, B, C (+2)" in out and "D" not in out
+    assert "S-ABC123" in ph.requester_text("ar", ["A"], "S-ABC123")
+
+
 def test_may_approve_follows_the_matrix(monkeypatch):
     from v2 import plan_handoff as ph
     _users(monkeypatch, {"web:usr_ts": {"role": "tech_support"}, "web:usr_own": {"role": "owner"},
