@@ -30,11 +30,17 @@ _log = get_logger("security.code_visibility")
 # Code-host links: pull / merge requests, commits, branches, files, compares — any scheme
 # (https://github.com/..., local://sample/x/pull/1, gitlab /-/merge_requests/3, bitbucket /pull-requests/2).
 CODE_LINK_RE = re.compile(
-    r"<?\b[a-z][a-z0-9+.-]*://[^\s<>()\[\]]*?/(?:pulls?|merge_requests|pull-requests|commits?|tree|blob|compare|"
+    r"<?\b[a-z][a-z0-9+.-]{0,20}://[^\s<>()\[\]]*?/(?:pulls?|merge_requests|pull-requests|commits?|tree|blob|compare|"
     r"branches|diffs?)(?:/[^\s<>()\[\]]*)?>?",
     re.I,
 )
-_EMPTY_ITEM_RE = re.compile(r"^\s*(?:[•*-]|\d+\.)?\s*[:—-]?\s*$")
+_BULLET_RE = re.compile(r"^(?:[•*-]|\d+\.)")
+
+
+def _is_empty_item(line: str) -> bool:
+    """A list line with nothing left but its bullet / number / separator (linear, no backtracking)."""
+    t = _BULLET_RE.sub("", line.strip(), count=1)
+    return not t.strip().strip(":—-").strip()
 
 
 def strip_code_links(text: str) -> str:
@@ -47,9 +53,9 @@ def strip_code_links(text: str) -> str:
             out.append(line)
             continue
         new = CODE_LINK_RE.sub("", line).rstrip()
-        new = re.sub(r"[ \t]{2,}", " ", new)
-        new = re.sub(r"\(\s*\)|\[\s*\]", "", new).rstrip(" :—-")
-        if new.strip() and not _EMPTY_ITEM_RE.fullmatch(new):
+        new = re.sub(r" {2,}", " ", new)
+        new = new.replace("()", "").replace("[]", "").rstrip(" :—-")
+        if new.strip() and not _is_empty_item(new):
             out.append(new)
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip("\n")
 
