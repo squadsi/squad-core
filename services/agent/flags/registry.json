@@ -2698,6 +2698,13 @@
   "description": "How many model rounds the static-check repair may spend on the new errors the repository's own checks report (default 3, 0 = none, max 8). The repo's own auto-fixers run first; a round that does not lower the error count is reverted, and the loop stops early when clean or when a round leaves the same errors.",
   "type": "str"
  },
+ "SQ_STEP_EVIDENCE": {
+  "area": "build",
+  "category": "internal",
+  "default": null,
+  "description": "Whether every plan step's Done-when is checked against the final change before the verdict (default on): a step that asks for a new test needs a test file in the diff, files it names must be in the diff, commands it names must have run and passed; any unproven step keeps the pull request a draft marked not ready with the reason.",
+  "type": "str"
+ },
  "SQ_STEP_POST_HOLD_MAX_S": {
   "area": "chat",
   "category": "internal",

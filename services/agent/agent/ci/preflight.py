@@ -467,6 +467,10 @@ class PreflightResult:
     requirements_missing: list = field(default_factory=list)
     pkg_import: str = "none"
     pkg_import_summary: str = ""
+    # judges' page 25 Dec 2026: every plan step's «Done when» evidence in the change (v2/step_evidence.py)
+    steps: str = "none"
+    steps_summary: str = ""
+    steps_missing: list = field(default_factory=list)
     gate_lines: list = field(default_factory=list)   # one «✅ / ❌ / ⚠️ check: what» line per check, for the verdict
 
 
@@ -996,8 +1000,8 @@ async def _ready_gates(cwd: str, *, base_branch: str, project_id: str, spec_id: 
     from v2 import requirements_coverage as rc  # noqa: PLC0415
     _gate_log = get_logger("squadcode.preflight")
     out: dict = {"static": {"static": "none", "tools": ""}, "tests": {"tests": "none"}, "requirements":
-                 {"requirements": "none"}, "import": {"import": "none"}, "iterations": 0, "files_changed": [],
-                 "lines": []}
+                 {"requirements": "none"}, "import": {"import": "none"}, "steps": {"steps": "none"},
+                 "iterations": 0, "files_changed": [], "lines": []}
 
     def _within_cap() -> bool:
         if not spec_id:
@@ -1053,6 +1057,13 @@ async def _ready_gates(cwd: str, *, base_branch: str, project_id: str, spec_id: 
     out["iterations"] += len(out["import"].get("rounds") or [])
     if out["import"].get("files_changed"):
         out["static"] = {**await sc.run(cwd, base_branch=base_branch), "rounds": out["static"].get("rounds") or []}
+    # 5. every plan step's «Done when» evidence is in the final change: a requested test file, the files it names,
+    #    the commands it names ran and passed; a step that ended «not done» is not delivered (v2/step_evidence.py)
+    from v2 import step_evidence as se  # noqa: PLC0415
+    out["steps"] = await asyncio.to_thread(
+        se.run, cwd, spec_id=spec_id, base_sha=base_sha,
+        gates={"tests": out["tests"].get("tests"), "static": out["static"].get("static"),
+               "test_command": out["tests"].get("command")})
     st = out["static"]
     out["lines"] = [x for x in (
         gate_line("static checks", str(st.get("static") or ""), sc.summary(st)),
@@ -1060,7 +1071,8 @@ async def _ready_gates(cwd: str, *, base_branch: str, project_id: str, spec_id: 
         gate_line("requested items", str(out["requirements"].get("requirements") or ""),
                   str(out["requirements"].get("summary") or "")),
         gate_line("clean-environment import", str(out["import"].get("import") or ""),
-                  str(out["import"].get("summary") or ""))) if x]
+                  str(out["import"].get("summary") or "")),
+        gate_line("plan steps", str(out["steps"].get("steps") or ""), str(out["steps"].get("summary") or ""))) if x]
     if on_status:
         for ln in out["lines"]:
             try:
@@ -1127,6 +1139,7 @@ async def run_preflight(
             iters += int(g.get("iterations") or 0)
             from agent.ci import static_checks as _sc  # noqa: PLC0415
             _s, _rt, _rq, _im = g["static"], g["tests"], g["requirements"], g["import"]
+            _st = g.get("steps") or {}
             tv = str(_rt.get("tests") or "none")
             return PreflightResult(
                 green=True, iterations=iters, files_changed=touched,
@@ -1141,6 +1154,9 @@ async def run_preflight(
                 requirements_summary=str(_rq.get("summary") or ""),
                 requirements_missing=[str(m.get("text") or "")[:200] for m in _rq.get("missing") or []][:20],
                 pkg_import=str(_im.get("import") or "none"), pkg_import_summary=str(_im.get("summary") or ""),
+                steps=str(_st.get("steps") or "none"), steps_summary=str(_st.get("summary") or ""),
+                steps_missing=[f"step {m.get('step')} «{str(m.get('title') or '')[:80]}»: {m.get('why')}"[:300]
+                               for m in _st.get("missing") or []][:12],
                 gate_lines=list(g.get("lines") or []),
             )
         return PreflightResult(green=True, iterations=iters, files_changed=touched)
