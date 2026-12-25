@@ -226,6 +226,7 @@ def test_requester_text_names_at_most_three_approvers():
     from v2 import plan_handoff as ph
     out = ph.requester_text("en", ["A", "B", "C", "D", "E"], "S-ABC123")
     assert "A, B, C (+2)" in out and "D" not in out
+    assert "sent to A, B for approval" in ph.requester_text("en", ["A", "A", "B"], "S-1")
     assert "S-ABC123" in ph.requester_text("ar", ["A"], "S-ABC123")
 
 

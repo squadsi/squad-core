@@ -90,7 +90,7 @@ def _lang(session: Optional[dict], phone: str) -> str:
 
 
 def requester_text(lang: str, names: list[str], ref: str, *, already: bool = False) -> str:
-    shown = [n for n in names if n]
+    shown = list(dict.fromkeys(n for n in names if n))   # one line per person, even with duplicate names
     who = ", ".join(shown[:3]) + (f" (+{len(shown) - 3})" if len(shown) > 3 else "")
     if lang == "ar":
         if not who:
