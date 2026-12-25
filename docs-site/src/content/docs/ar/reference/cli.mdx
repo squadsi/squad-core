@@ -74,6 +74,7 @@ squad admin create --email you@example.com [--name "You"]
 | `tools.embeddings status` | حجم المتجه المضبوط، وأحجام الأعمدة، والحجم الفعلي للنموذج، والصفوف المُضمَّنة |
 | `tools.embeddings reindex [--dim N] [--project P] [--limit N] [--dry-run]` | تغيير حجم أعمدة المتجهات وإعادة التضمين ([Atlas](/ar/guides/atlas/)) |
 | `tools.telemetry status\|preview\|enable\|disable\|send-now` | ضوابط [القياس عن بُعد](/ar/guides/telemetry/) والحمولة الدقيقة |
+| `tools.data delete --project P\|--request R\|--all [--yes] [--json]` | حذف طلب واحد أو مشروع واحد أو كل بيانات العمل؛ تشغيل تجريبي ما لم يُضف `--yes` ([حذف البيانات](/ar/guides/data-deletion/)) |
 
 <Aside type="tip">
 يتحقق `docs-site/scripts/docs-check.mjs` في CI من أن كل أمر وخيار في هذه الصفحة موجود في

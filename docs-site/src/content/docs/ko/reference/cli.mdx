@@ -73,6 +73,7 @@ squad admin create --email you@example.com [--name "You"]
 | `tools.embeddings status` | 구성된 벡터 크기, 컬럼 크기, 모델의 실제 크기, 임베딩된 행 수 |
 | `tools.embeddings reindex [--dim N] [--project P] [--limit N] [--dry-run]` | 벡터 컬럼 크기를 조정하고 다시 임베딩([Atlas](/ko/guides/atlas/)) |
 | `tools.telemetry status\|preview\|enable\|disable\|send-now` | [텔레메트리](/ko/guides/telemetry/) 제어와 정확한 페이로드 확인 |
+| `tools.data delete --project P\|--request R\|--all [--yes] [--json]` | 요청 하나, 프로젝트 하나 또는 모든 작업 데이터를 삭제합니다. `--yes`가 없으면 시험 실행입니다([데이터 삭제](/ko/guides/data-deletion/)) |
 
 <Aside type="tip">
 `docs-site/scripts/docs-check.mjs`는 이 페이지의 모든 명령과 플래그가 코드에 실제로 존재하는지 CI에서

@@ -58,6 +58,9 @@ denial of service by volume, findings that need a compromised host or a maliciou
 - **No hidden model fallback**: a stage without a usable model fails with a clear error.
 - **Telemetry**: off by default; when enabled, counts only ([docs/telemetry.md](docs/telemetry.md)).
 - **Customer data**: CI blocks known customer names / domains / account ids (`scripts/ci/check_denylist.sh`).
+- **Data deletion**: `python -m tools.data delete --project ID | --request ID | --all` removes a project's,
+  one request's or all stored work data (database rows, clones, indexes, caches); a dry run unless `--yes`,
+  one audit line without content ([guide](https://squadsi.github.io/squad-core/guides/data-deletion/)).
 
 ## Hardening checklist for operators
 

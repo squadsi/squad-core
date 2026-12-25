@@ -33,3 +33,4 @@ description: 如何报告漏洞、哪些内容在范围内，以及 squad-core �
 - **密钥**——模型密钥保存在环境变量中；Squad 只存储它们的名称。每次推送都运行 gitleaks。
 - **Builder 沙箱**——降权 uid、无附加组、环境变量白名单、cwd 限定、超时、默认不挂载 Docker socket（[Builder 与安全](/zh-cn/guides/builder-security/)）。
 - **没有隐藏的模型回退**，**遥测默认关闭**（[遥测](/zh-cn/guides/telemetry/)）。
+- **数据删除** — `tools.data delete` 删除单个请求、单个项目或全部工作数据：先试运行，单一事务，运行中拒绝，只写一条不含内容的审计记录（[数据删除](/zh-cn/guides/data-deletion/)）。
