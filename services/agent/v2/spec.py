@@ -503,7 +503,10 @@ def create_todos_bulk(spec_id: str, todos: list[dict]) -> list[dict]:
     — a spec with no valid todos returns [].
     """
     out: list[dict] = []
+    from v2.neutral_voice import neutral_todo  # noqa: PLC0415 — pure, never raises
     for i, t in enumerate(todos or []):
+        if isinstance(t, dict):
+            t = neutral_todo(t)   # «منضيف X» → «إضافة X» (judges' live copy, 25 Dec 2026)
         desc = (t.get("description") or "").strip()
         if not desc:
             continue
