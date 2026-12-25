@@ -157,7 +157,7 @@ def honest_customer_message(unbuilt: list[str], *, items: Optional[list] = None)
         "incomplete. Marked partial; the PRs are held by the contract check.\n"
         "⚠️ بعض الـendpoints الموعودة ما انبنت بالباك-إند "
         f"({names}) — فالواجهة بتنادي مسارات لسا مش موجودة، فالميزة غير مكتملة. "
-        "علّمناها إنجاز جزئي، والـPRات محجوزة للمراجعة.")
+        "انعلّمت إنجاز جزئي، والـPRات محجوزة للمراجعة.")
 
 
 def unserved_route_customer_message(routes: list[str]) -> str:
@@ -177,7 +177,7 @@ def unserved_route_customer_message(routes: list[str]) -> str:
         "Marked partial; the PRs are held by the contract check.\n"
         "⚠️ الواجهة بتنادي مسارات API ما فيه أي خدمة بتخدمها على هذا المسار حالياً "
         f"({names}) — هذي النداءات بترجع 404 لين الباك-إند يوفّرها. "
-        "علّمناها إنجاز جزئي، والـPRات محجوزة للمراجعة.")
+        "انعلّمت إنجاز جزئي، والـPRات محجوزة للمراجعة.")
 
 
 __all__ = ["unbuilt_items", "unbuilt_contracts",

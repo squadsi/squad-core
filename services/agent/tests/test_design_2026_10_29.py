@@ -159,7 +159,7 @@ def test_owner_card_arabic_with_shots_and_not_run_line():
     en, ar = dc.card("صفحة القمعات", v, ["https://squad.example.com/api/goal-run/shot/x/01.png?t=1"],
                      ran=False, lang="ar")
     assert ar.startswith("🎨 الخطوة «صفحة القمعات» ما خلصت") and "📸 الصور:" in ar
-    assert "ما قدرنا نشغّل الواجهة" in ar and "🔧 صلّحها" in ar
+    assert "ما قدر Squad يشغّل الواجهة" in ar and "🔧 صلّحها" in ar
     assert "NOT done" in en
 
 

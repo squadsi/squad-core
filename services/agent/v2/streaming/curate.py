@@ -45,7 +45,7 @@ _PHASE_TEMPLATE = {
     "finalizing": "Wrapping up and opening the pull request",
     "done": "Done — your pull request is ready",
     "hiccup": "Still working on it",            # NEVER narrate the retry/failure
-    "stopped": "That didn't go through on our side — nothing was changed",
+    "stopped": "That didn't go through inside Squad — nothing was changed",
 }
 
 # Level per phase (UI styling + chat verbosity).

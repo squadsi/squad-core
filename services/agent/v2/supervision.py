@@ -108,10 +108,10 @@ def opener_message(kind: str, *, assignee_name: str = "") -> str:
     delivery. `assigned` interpolates the technician's display name."""
     k = (kind or "").strip().lower()
     if k == "ack":
-        return "✅ تلقينا رسالتك وعم نجهزها"
+        return "✅ وصلت رسالتك وعم تتجهّز"
     if k == "assigned":
         who = (assignee_name or "").strip() or "الفريق التقني"
-        return f"🔄 حوّلنا طلبك لـ{who} وبلّش الشغل"
+        return f"🔄 انحوّل طلبك لـ{who} وبلّش الشغل"
     if k == "done":
         return "🏁 تم إنجاز المهمة"
     return ""

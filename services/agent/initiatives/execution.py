@@ -374,7 +374,7 @@ async def prepare(tenant_id: str, ini: dict, milestone: dict, es: dict, *,
                           "Go ahead as planned, or change it?"),
                 question_ar=(f"قبل ما بلّش «{es.get('title')}»: ممكن يتعارض مع "
                              f"{'قرار من قراراتك' if n == 1 else f'{n} من قراراتك'}. "
-                             "منكمّل متل ما هو مخطط، ولا بدك تغيّره؟"),
+                             "بيكمّل متل ما هو مخطط، ولا بدك تغيّره؟"),
                 subject_kind="epic_spec", subject_key=str(es.get("id")))
             out["held"] = True
     except Exception as e:

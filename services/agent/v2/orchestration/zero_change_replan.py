@@ -330,24 +330,24 @@ def customer_reason(error_text: str, lang: str = "") -> str:
         if sc:
             facts.append(f"أداة توليد تعديل قاعدة البيانات اشتغلت حوالي {_mins(sc)} دقيقة وما طلّعت الملف")
         if to:
-            facts.append(f"بناء الكود وقف بعد {_mins(to)} دقايق على سيرفرنا (خلص الوقت)")
+            facts.append(f"بناء الكود وقف بعد {_mins(to)} دقايق على سيرفر Squad (خلص الوقت)")
         if waits:
             facts.append("والتشغيل ضل يستنى أداة بطيئة بدل ما يكتب التعديل")
         if not facts:
             facts.append("التشغيل خلص بدون ما يكتب أي تعديل")
         return (f"المحاولات التلقائية ({n}) ما كتبت ولا ملف: " + "، ".join(facts)
-                + " — المشكلة من عنا مش من طلبك")
+                + " — المشكلة من جهة Squad مش من طلبك")
     if sc:
         facts.append(f"the tool that generates the database change ran about {_mins(sc)} min "
-                     "on our server without producing the file")
+                     "on Squad's server without producing the file")
     if to:
-        facts.append(f"the code build timed out after {_mins(to)} min on our server")
+        facts.append(f"the code build timed out after {_mins(to)} min on Squad's server")
     if waits:
         facts.append("the run kept waiting for a slow tool instead of writing the change")
     if not facts:
         facts.append("the run ended without writing any change")
     return (f"the {n} automatic tries wrote no file: " + "; ".join(facts)
-            + " — this is on our side, not your request")
+            + " — this is a Squad-side problem, not your request")
 
 
 def stamp_exhausted(todo_result: dict, err: str, lang: str = "") -> None:

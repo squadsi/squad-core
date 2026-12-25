@@ -177,7 +177,7 @@ def _named_gate() -> dict:
 
 def test_repair_bullet_english_names_step_and_what_was_kept():
     w = rc.warnings(_named_gate(), lang="en")
-    assert w == [("Step 5 (Student Portal): our check judged the first version of this step incomplete, and the "
+    assert w == [("Step 5 (Student Portal): Squad's check judged the first version of this step incomplete, and the "
                   "one automatic repair attempt did not produce a better version, so the first version was kept — "
                   "that first version is what is in pull request #245. Please check that this step does what was "
                   "asked before merging.")]

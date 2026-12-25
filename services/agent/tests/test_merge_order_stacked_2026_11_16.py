@@ -392,7 +392,7 @@ def test_mapped_held_pr_gets_honest_notice_not_ready():
 def test_mapped_without_gate_record_is_held_until_checks_pass():
     sp = lambda u: {"id": "spec_x", "tenant_id": "t", "project_id": "p", "analysis": {}}  # noqa: E731
     out = asyncio.run(lr.gate_notice(V1, MSG, find=sp, draft=lambda u: False))
-    assert "ready to merge" not in out and "our checks have not finished yet" in out
+    assert "ready to merge" not in out and "Squad's checks have not finished yet" in out
     green = lambda u: {"id": "spec_x", "project_id": "p", "analysis": {"sg_build:p": {"verdict": "green"}}}  # noqa: E731
     from v2.orchestration import success_gate as sg
     if sg.builds_of({"sg_build:p": {"verdict": "green"}}).get("p"):

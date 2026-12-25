@@ -114,7 +114,7 @@ def test_render_topic_plain_audience_has_no_paths():
     conf_txt = rs.render_topic(st, o, technical=True)
     assert "Stripe" in conf_txt and "1. acmev1/ACA.API/FunnelPaymentsController.cs" in conf_txt
     st["lang"], st["idx"] = "ar", 0
-    assert "رح نمرق على" in rs.render_topic(st, o, technical=False)
+    assert "رح يتراجع معك" in rs.render_topic(st, o, technical=False)
     st["idx"] = 99
     assert "خلصنا" in rs.render_topic(st, o, technical=False)
 

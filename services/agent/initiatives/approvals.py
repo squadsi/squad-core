@@ -307,10 +307,10 @@ async def send_question(*, tenant_id: str, initiative: dict, decision_id: int,
         # 2026-10-27: an answer we received but failed to record — said plainly,
         # the owner answers again (his text was never stored, nothing is guessed)
         at = str(snap["lost_at"])[:5]
-        lead_en = (f"⚠️ The answer you sent at {at} UTC didn't reach this question — our "
+        lead_en = (f"⚠️ The answer you sent at {at} UTC didn't reach this question — a Squad "
                    "mistake, not yours, and it's fixed. Please answer it again here.")
-        lead_ar = (f"⚠️ الجواب اللي بعتته الساعة {at} UTC ما وصل لهالسؤال — الغلط منّا مش "
-                   "منك، وصلّحناه. جاوبه مرة تانية هون لو سمحت.")
+        lead_ar = (f"⚠️ الجواب اللي بعتته الساعة {at} UTC ما وصل لهالسؤال — الغلط من Squad مش "
+                   "منك، وانصلّح. جاوبه مرة تانية هون لو سمحت.")
     c_en = question_queue.counter_for(tenant_id, iid, row, "en")
     c_ar = question_queue.counter_for(tenant_id, iid, row, "ar")
     # 2026-11-02 (owner): the card is the shared layout (chat/card_layout.py) — title,
@@ -374,7 +374,7 @@ async def inform_after(*, tenant_id: str, initiative: dict, decision_id: int, de
         u = store.get_user(uid, tenant_id)
         if approved:
             en = f"Project '{name}': the project sheet was approved. Next step has started."
-            ar = f"مشروع «{name}»: اعتمدنا ورقة المشروع. بلّشت الخطوة الجاية."
+            ar = f"مشروع «{name}»: انعتمدت ورقة المشروع. بلّشت الخطوة الجاية."
         else:
             en = f"Project '{name}': the project sheet was sent back for changes."
             ar = f"مشروع «{name}»: ورقة المشروع رجعت للتعديل."

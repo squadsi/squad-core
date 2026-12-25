@@ -199,7 +199,7 @@ def _line(n: int, it: dict, lang: str, done: str = "") -> str:
 
 _DONE_LABEL = {"closed": ("🗑️ closed (branch kept)", "🗑️ تسكّر (الفرع باقي)"),
                "closing": ("🗑️ closing…", "🗑️ عم يتسكّر…"),
-               "snoozed": ("📌 kept — I won't ask for 30 days", "📌 خلّيناه — ما رح إسألك 30 يوم"),
+               "snoozed": ("📌 kept — I won't ask for 30 days", "📌 بيضلّ — ما رح إسألك 30 يوم"),
                "converted": ("🔁 new request started", "🔁 بلّش طلب جديد")}
 
 
@@ -225,7 +225,7 @@ def card_text(items: list, lang: str, *, done: Optional[dict] = None, scope_name
             lines.append(_line(i + 1, items[i], lang, (lab[1] if ar else lab[0]) if lab else ""))
     lines.append("")
     if not left:
-        lines.append(_t("✅ All handled — thanks.", "✅ خلصنا منهن كلهن — يسلمو.", lang))
+        lines.append(_t("✅ All handled — thanks.", "✅ خلصوا كلهن — يسلمو.", lang))
     elif confirm_all:
         lines.append(_t(f"⚠️ Close all {len(left)} remaining PR(s)? Each gets a comment from "
                         "Squad; the branches stay.",
@@ -783,7 +783,7 @@ async def _refresh(tenant_id: str, a: dict, data: dict, lang: str, *, confirm_al
             await actions.update_copies(tenant_id, [fresh], status="")
             return
         await actions.update_copies(tenant_id, [fresh], outcome=lambda _x: _t(
-            "✅ Done", "✅ خلصنا", lang))
+            "✅ Done", "✅ خلص", lang))
         repo.claim(a["id"], user_id=user_id, option="done", channel=channel or "web")
     except Exception as e:  # noqa: BLE001 — the choice is applied; only the card lags
         log.warning("pr_triage_card_refresh_failed", action_id=a.get("id"), error=str(e)[:200])
@@ -800,7 +800,7 @@ async def _apply(here, user: dict, items: list, op: str, idx: list, action_id: s
         if op == "keep":
             ok = _mark(here.tenant_id, it, "snoozed", user["id"], action_id)
             out.append(_t(f"📌 {ref} kept — I won't ask for 30 days.",
-                          f"📌 {ref} خلّيناه — ما رح إسألك عنه 30 يوم.", lang) if ok else
+                          f"📌 {ref} بيضلّ — ما رح إسألك عنه 30 يوم.", lang) if ok else
                        _t(f"{ref}: already handled.", f"{ref}: انعمل قبل.", lang))
             continue
         if not _mark(here.tenant_id, it, "closing" if op == "close" else "converted", user["id"],

@@ -22,9 +22,9 @@ import re
 from typing import Optional
 
 HONEST_EN = (
-    "⚠️ Something went wrong on our side while planning your request: our planner "
+    "⚠️ Something went wrong inside Squad while planning your request: its planner "
     "produced an inconsistent plan, so nothing was changed. There was nothing wrong with "
-    "your request — please send it again as a new message and we'll plan it from scratch.")
+    "your request — please send it again as a new message and it gets planned from scratch.")
 
 _INTERNAL_KEYS = ("error_spec_schema_invalid", "error_spec_unparseable")
 _PROJECT_REASONS = ("edit_project_without_todo", "unknown_project", "multi_project_requires_contracts")

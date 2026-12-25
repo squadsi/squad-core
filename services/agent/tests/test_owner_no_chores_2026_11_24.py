@@ -37,6 +37,8 @@ def test_live_card_lines_become_one_honest_line():
 
 @pytest.mark.parametrize("txt,lang", [
     ("Build it and try the real page before merging — tell us what you see and we fix from that.", "en"),
+    ("Build it and try the real page before merging — reply with what you see and it gets fixed from that.", "en"),
+    ("ابنيه وجرّب الصفحة الحقيقية قبل الدمج — وردّ بشو بتشوف وبينصلّح على هالأساس.", "lev"),
     ("The PR is open for review but must be built and tested by hand before merging.", "en"),
     ("What you need to do: build and test it before merging — details on the PR", "en"),
     ("Please turn on the build check for this workspace.", "en"),

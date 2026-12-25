@@ -274,7 +274,7 @@ async def flag_stale(tenant_id: str, keys: Iterable[str], *, reason: str,
             q = (f"The decision '{title}' is about code that {_reason_en(reason)}. "
                  "Does it still hold — keep it or retire it?")
             q_ar = (f"القرار «{title}» عن كود {_reason_ar(reason)}. "
-                    "لسّا صالح — منخلّيه ولا منشيله؟")
+                    "لسّا صالح — بيضلّ ولا بينشال؟")
             qid = await approvals.ask_open_question(
                 tenant_id=tenant_id, initiative=ini, question=q, lang=lang, question_ar=q_ar,
                 subject_kind="decision_stale", subject_key=str(d["id"]))

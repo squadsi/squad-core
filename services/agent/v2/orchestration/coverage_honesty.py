@@ -266,7 +266,7 @@ def render_customer_lines(report: list[dict]) -> str:
             reason = item["detail"] or "not delivered"
             lines.append(f"{n}. ⚠️ {crit} — {reason}")
     if any(i["verdict"] != DELIVERED for i in report):
-        lines.append("_Anything marked ⚠️: reply and we'll pick it up._")
+        lines.append("_Anything marked ⚠️: reply and it gets picked up._")
     return "\n".join(lines)
 
 

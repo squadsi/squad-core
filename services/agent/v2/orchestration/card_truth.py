@@ -37,9 +37,12 @@ _log = get_logger("squadcode.card_truth")
 
 _OFF = ("0", "off", "false", "no")
 
-NEXT_COMMITTED = ("Some of its work was committed on the branch but did not pass our checks — "
-                  "please review it by hand; it's logged for our team.")
+NEXT_COMMITTED = ("Some of its work was committed on the branch but did not pass Squad's checks — "
+                  "please review it by hand; it's logged for review.")
+# the first and last pairs' "…logged for our team." keys are LEGACY wording still stored in old rows
 _NEXT_SWAP = (
+    ("Nothing was changed for it — you can make this change by hand, and it's logged for review.",
+     NEXT_COMMITTED),
     ("Nothing was changed for it — you can make this change by hand, and it's logged for our team.",
      NEXT_COMMITTED),
     ("Nothing was changed — tell me that detail in a new message whenever you'd like it done.",
@@ -47,6 +50,7 @@ _NEXT_SWAP = (
     ("Nothing was changed — please check the repository name and access in Squad.",
      "Please check the repository name and access in Squad."),
     ("Nothing was changed. There's nothing you need to do", "There's nothing you need to do"),
+    ("Nothing was changed for this step, and it's logged for review.", NEXT_COMMITTED),
     ("Nothing was changed for this step, and it's logged for our team.", NEXT_COMMITTED),
 )
 
@@ -272,7 +276,7 @@ def repair_sentence(b: dict) -> str:
     pr = _s(b.get("pr_url"))
     kept = f" — that first version is what is in pull request {pr_ref(pr)}" if pr else ""
     why = _repair_why(b, False) or "the one automatic repair attempt did not produce a better version"
-    return (f"Step {b['step_no']} ({b.get('project_name') or '?'}): our check judged the first version "
+    return (f"Step {b['step_no']} ({b.get('project_name') or '?'}): Squad's check judged the first version "
             f"of this step incomplete, and {why}, so the first version was kept{kept}. Please check that "
             f"this step does what was asked before merging.")
 
@@ -281,7 +285,7 @@ def repair_sentence_ar(b: dict) -> str:
     pr = _s(b.get("pr_url"))
     kept = f" — وهي يلي موجودة بالـ PR {pr_ref(pr)}" if pr else ""
     why = _repair_why(b, True) or "ومحاولة الإصلاح التلقائية ما طلّعت نسخة أحسن"
-    return (f"الخطوة {b['step_no']} ({b.get('project_name') or '?'}): فحصنا اعتبر أول نسخة منها ناقصة، "
+    return (f"الخطوة {b['step_no']} ({b.get('project_name') or '?'}): فحص Squad اعتبر أول نسخة منها ناقصة، "
             f"{why}، فانحفظت أول نسخة{kept}. "
             f"تأكد إنها بتعمل المطلوب قبل الدمج.")
 

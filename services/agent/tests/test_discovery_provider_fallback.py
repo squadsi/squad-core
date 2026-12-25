@@ -377,7 +377,7 @@ def test_fallback_clarification_still_fires_for_real_localisation_miss():
 def test_outage_message_is_honest_and_localized():
     en = provider_outage_message("en")
     ar = provider_outage_message("ar")
-    assert "temporary" in en and "on our side" in en and "rephrase" in en
+    assert "temporary" in en and "Squad hit" in en and "rephrase" in en
     assert "pinpoint" not in en and "point me" not in en
     assert "مؤقت" in ar and "محفوظ" in ar
     assert "temporary" not in ar

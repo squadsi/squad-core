@@ -38,12 +38,12 @@ RULE_TEXT = {
         "مختلفة، ولا ممكن الدفعة تنعالج مرتين؟"),
     "duplicate_implementation": (
         "{p} is built separately in {n} backends — {apps}. Keep them separate, or use one?",
-        "{p} مبني بشكل منفصل بـ{n} أنظمة خلفية — {apps}. منخلّيهم منفصلين ولا منوحّد؟"),
+        "{p} مبني بشكل منفصل بـ{n} أنظمة خلفية — {apps}. بيضلّوا منفصلين ولا بيتوحّدوا؟"),
     "cloned_code": (
         "The same code ({f} files) is copied in {n} apps — {apps}. Changes must be made "
         "twice; should it be shared?",
         "نفس الكود ({f} ملف) منسوخ بـ{n} تطبيقات — {apps}. أي تعديل لازم ينعمل مرتين؛ "
-        "منخلّيه مشترك؟"),
+        "بيصير مشترك؟"),
     "settings_two_backends": (
         "Payment settings are managed in {n} backends — {apps}. Which one is the source "
         "of truth?",
@@ -205,8 +205,8 @@ def render_plain(report: dict, lang: str = "en", *, max_components: int = 25) ->
         lines.append("")
         lines.append(_t(lang, f"{dead} part(s) look unused and {unsure} I'm not sure about — "
                               "I'll go through them with you; nothing gets deleted automatically.",
-                        f"{dead} جزء شكله مش مستعمل و{unsure} مش متأكد منهم — رح نمرق عليهم "
-                        "سوا؛ ما في شي بينحذف تلقائياً."))
+                        f"{dead} جزء شكله مش مستعمل و{unsure} مش متأكد منهم — رح يتراجعوا معك "
+                        "واحد واحد؛ ما في شي بينحذف تلقائياً."))
     stale = s.get("stale_repos") or []
     if stale:
         lines.append(_t(lang, f"Note: my copy of {', '.join(labels.get(r, r) for r in stale)} "
@@ -220,7 +220,7 @@ def render_plain(report: dict, lang: str = "en", *, max_components: int = 25) ->
                         f"من آخر مرة: {d.get('added', 0)} جديد، {d.get('removed', 0)} راح، "
                         f"{d.get('health_changed', 0)} تغيّر."))
     lines.append("")
-    lines.append(_t(lang, "Next: we review this together and you correct anything I got wrong.",
+    lines.append(_t(lang, "Next: this gets reviewed with you, and you correct anything I got wrong.",
                     "الخطوة الجاية: منراجع هالجرد سوا وبتصحّحلي أي شي غلط."))
     return "\n".join(lines)
 

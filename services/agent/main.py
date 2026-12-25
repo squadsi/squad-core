@@ -3648,7 +3648,7 @@ async def handle_message(msg: IncomingMessage, request: Request):
                             _res_msg = (
                                 "✅ Great news! The issue you reported has been resolved. "
                                 "Everything should be back to normal. "
-                                "Feel free to let us know if anything else comes up!"
+                                "Feel free to send a message if anything else comes up!"
                             )
                         else:
                             _res_msg = f"✅ Task `{_target_tid}` has been marked as resolved."
@@ -5182,7 +5182,7 @@ async def handle_message(msg: IncomingMessage, request: Request):
                             _errs = "\n".join(det_result.get("errors", ["unknown error"]))
                             await wa_send(
                                 phone,
-                                f"❌ Execution failed:\n{_errs}\n\nNothing was pushed — it's logged for our team.",
+                                f"❌ Execution failed:\n{_errs}\n\nNothing was pushed — it's logged for review.",
                                 channel=channel,
                                 chat_id=chat_id or phone,
                             )
@@ -5976,10 +5976,10 @@ async def handle_message(msg: IncomingMessage, request: Request):
                 _IBR.UNSUPPORTED_REQUEST:  (
                     "🙅 This type of request is currently outside Squad's scope.\n\n"
                     "Squad supports: bug fixes, code modifications, adding features, refactoring.\n\n"
-                    "Send a description of the technical issue and we'll take a look."
+                    "Send a description of the technical issue and Squad will take a look."
                 ),
                 _IBR.AMBIGUOUS_REQUEST:    "🤔 The request is unclear. Can you give me more details?",
-                _IBR.RATE_LIMITED:         "⏳ We've reached the request limit. Please try again shortly.",
+                _IBR.RATE_LIMITED:         "⏳ The request limit has been reached. Please try again shortly.",
                 _IBR.NO_WORKSPACE_ACCESS:  "🔒 You don't have access to any workspace. Contact the admin.",
                 _IBR.WORKSPACE_SUSPENDED:  "🚫 This workspace is suspended. Contact the admin.",
             }

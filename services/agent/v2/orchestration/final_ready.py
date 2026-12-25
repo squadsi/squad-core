@@ -37,7 +37,7 @@ _T = {
            "line": "Squad is building and checking it and fixes whatever fails by itself; ✅ comes here when the PR is "
                    "ready.",
            "ready": "✅ Done — {refs} ready to merge"},
-    "levantine": {"title": "⏳ لسّا عم نكمّل عليه",
+    "levantine": {"title": "⏳ لسّا Squad عم يكمّل عليه",
                   "line": "Squad عم يبنيه ويفحصه وبيصلّح لحاله أي شي بيفشل؛ بس يصير الـPR جاهز بتوصلك ✅ هون.",
                   "ready": "✅ خلص — {refs} جاهز للدمج"},
     "msa": {"title": "⏳ ما زال العمل جاريًا",

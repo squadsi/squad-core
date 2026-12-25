@@ -85,7 +85,7 @@ def customer_card(rep: dict, lang: str = "ar") -> str:
                 lines.append("• جهّزت إصلاحاً صغيراً مع اختبار بيفشل على الكود الحالي وبينجح مع الإصلاح، "
                              "وبعد الإصلاح الصفحة عرضت البيانات. رح يوصلك PR فيه الدليل قبل/بعد.")
             else:
-                lines.append("• رح نكمل على هالسبب بالذات، والإصلاح ما بينعلَم «تم» إلا بعد ما يثبت الاختبار.")
+                lines.append("• Squad رح يكمّل على هالسبب بالذات، والإصلاح ما بينعلَم «تم» إلا بعد ما يثبت الاختبار.")
             return "\n".join(lines)
         lines = [f"🔬 Before changing any code I ran the front end in a sandbox and opened {url} — "
                  "the problem reproduced exactly as described.",
@@ -95,7 +95,7 @@ def customer_card(rep: dict, lang: str = "ar") -> str:
             lines.append("• A minimal fix is ready with a test that fails on the current code and passes with "
                          "the fix; with the fix the page renders the data. The PR carries the before/after evidence.")
         else:
-            lines.append("• We continue on exactly this cause; the fix is not marked done until a test proves it.")
+            lines.append("• Squad continues on exactly this cause; the fix is not marked done until a test proves it.")
         return "\n".join(lines)
     if o == "data_empty":
         ex = (t.get("bytes") or 0)

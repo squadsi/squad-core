@@ -229,9 +229,9 @@ def _no_internal(text):
 
 def test_customer_reason_english_no_internal_names():
     reason, nxt = fc.customer_failure(ERR, lang="ar")
-    assert "our system refused to write `docs/STRIPE.md`" in reason
-    assert "a safety rule on our side blocks creating new documentation files" in reason
-    assert "this is on our side, not your request" in reason
+    assert "Squad refused to write `docs/STRIPE.md`" in reason
+    assert "a Squad safety rule blocks creating new documentation files" in reason
+    assert "this is a Squad-side problem, not your request" in reason
     assert nxt == fc.NEXT_PLAIN   # verifyfix 2026-11-12: never a generic «by hand»
     _no_internal(reason)
 
@@ -240,7 +240,7 @@ def test_step_message_is_english_for_the_outbound_language_layer():
     out = fc.step_failure_lines({"title": "x"}, {"ok": False, "reader_lang": "de", "milestones": [
         {"ok": False, "project_name": "Auth Server", "error": ERR}]}, 1, 2, ["hdr", "_x_", ""])
     body = "\n".join(out)
-    assert "Step 2 of 2 — not done" in body and "our system refused to write" in body
+    assert "Step 2 of 2 — not done" in body and "Squad refused to write" in body
     _no_internal(body)
 
 
@@ -264,7 +264,7 @@ def test_card_reason_rendered_in_the_request_language(lang):
     assert cs.SLOT_START in raw
     out = asyncio.run(cs.localize(raw, lang, translate=fake))
     assert calls and calls[0][0] == lang
-    assert "our system refused" in calls[0][1]               # English source went to the layer
+    assert "Squad refused" in calls[0][1]               # English source went to the layer
     # cardfix 2026-11-09: the whole line is ONE
     # sentence naming the step + project, rendered once in the reader's language
     assert "*Step 2 (Auth Server)* — " in calls[0][1]
@@ -278,4 +278,4 @@ def test_card_english_reader_plain_english():
     r = {"step_no": 2, "error": ERR, "reader_lang": "en", "ok": False}
     lines: list = []
     fc.render_step_failure(st, r, [r], lines)
-    assert cs.SLOT_START not in lines[0] and "our system refused to write" in lines[0]
+    assert cs.SLOT_START not in lines[0] and "Squad refused to write" in lines[0]

@@ -159,22 +159,22 @@ def _en(f: dict) -> tuple:
     det = str(f.get("det") or "")
     if k == "dynamic":
         n = f.get("me") or ""
-        return (f"*{n}* builds the route dynamically, so we couldn't confirm it is exactly `{ep}`",
-                "we couldn't confirm the two parts of the system use the same address",
+        return (f"*{n}* builds the route dynamically, so Squad couldn't confirm it is exactly `{ep}`",
+                "Squad couldn't confirm the two parts of the system use the same address",
                 f"check by hand that *{n}* uses exactly `{ep}`")
     if k == "unv_cons":
         hint = (f" — the path appears in {where}, but only through a variable/helper, "
-                f"so we couldn't trace an actual request to *{pn}*") if where else (
-            " — the request may be missing, or built in a way we can't trace")
-        return (f"*{cn}*'s change has no call we can match to `{ep}` on *{pn}*{hint}",
-                f"we couldn't confirm that {cn} actually connects to {pn} for this",
+                f"so Squad couldn't trace an actual request to *{pn}*") if where else (
+            " — the request may be missing, or built in a way Squad can't trace")
+        return (f"*{cn}*'s change has no call Squad can match to `{ep}` on *{pn}*{hint}",
+                f"Squad couldn't confirm that {cn} actually connects to {pn} for this",
                 f"in *{cn}*" + (f" ({where})" if where else "")
                 + f", make sure it sends `{ep}` to *{pn}* and reads the agreed response")
     if k == "unv_prod":
-        hint = (f" — the path appears in {where}, but not as a route registration we "
+        hint = (f" — the path appears in {where}, but not as a route registration Squad "
                 f"could read") if where else ""
-        return (f"*{pn}*'s change has no route we can match to `{ep}`{hint}",
-                f"we couldn't confirm that {pn} actually offers this",
+        return (f"*{pn}*'s change has no route Squad can match to `{ep}`{hint}",
+                f"Squad couldn't confirm that {pn} actually offers this",
                 f"make sure *{pn}* serves exactly `{ep}`")
     if k in ("wrong_ep_cons", "wrong_ep_prod"):
         got = f.get("got") or "a different endpoint"
@@ -228,17 +228,17 @@ def _en(f: dict) -> tuple:
                 f"update the contract to `{got}` (the code is consistent)")
     if k == "checker_error":
         return (f"the automatic check for `{ep}` hit an internal error",
-                "we couldn't run the automatic check for this link", f"check both sides of `{ep}` by hand")
+                "Squad couldn't run the automatic check for this link", f"check both sides of `{ep}` by hand")
     if k == "finalize_divergence":
         d = det.strip()
         return (f"the two sides use different endpoints for `{ep}`" + (f" ({d[:160]})" if d else ""),
                 "the two parts of the system use different addresses", f"make both sides use exactly `{ep}`")
     if k == "producer_unverifiable":
-        return (f"we couldn't look up which routes *{pn}* serves, so `{ep}` is unconfirmed",
-                "we couldn't confirm this link", f"check that *{pn}* serves `{ep}`")
+        return (f"Squad couldn't look up which routes *{pn}* serves, so `{ep}` is unconfirmed",
+                "Squad couldn't confirm this link", f"check that *{pn}* serves `{ep}`")
     reason = f.get("reason") or ""
     return (f"the contract check didn't pass for `{ep}`" + (f" ({reason})" if reason else ""),
-            "we couldn't confirm this link", f"check both sides of `{ep}` by hand")
+            "Squad couldn't confirm this link", f"check both sides of `{ep}` by hand")
 
 
 # ── Arabic ─────────────────────────────────────────────────────────────────
@@ -333,20 +333,20 @@ def _ar(f: dict) -> tuple:
     det = str(f.get("det") or "")
     if k == "dynamic":
         n = f.get("me") or ""
-        return (f"*{n}* بيبني مسار الطلب بشكل ديناميكي، فما قدرنا نتأكد إنه بالضبط {ep}",
-                "ما قدرنا نتأكد إن جزأين النظام بيستخدموا نفس العنوان",
+        return (f"*{n}* بيبني مسار الطلب بشكل ديناميكي، فما قدر Squad يتأكد إنه بالضبط {ep}",
+                "ما قدر Squad يتأكد إن جزأين النظام بيستخدموا نفس العنوان",
                 f"تأكّد يدوياً إن *{n}* بيستخدم {ep} بالضبط")
     if k == "unv_cons":
-        hint = (f" — المسار مذكور بـ {where}، بس عن طريق متغيّر أو دالة مساعدة، فما قدرنا نتتبّع "
-                f"طلب فعلي لـ *{pn}*") if where else " — يمكن الطلب ناقص، أو مبني بطريقة ما منقدر نتتبّعها"
-        return (f"تعديل *{cn}* ما فيه ولا استدعاء منقدر نطابقه مع {ep} على *{pn}*{hint}",
-                "ما قدرنا نتأكد إن هالجزء من النظام فعلاً بيتصل بالجزء التاني لهالشغلة",
+        hint = (f" — المسار مذكور بـ {where}، بس عن طريق متغيّر أو دالة مساعدة، فما قدر Squad يتتبّع "
+                f"طلب فعلي لـ *{pn}*") if where else " — يمكن الطلب ناقص، أو مبني بطريقة ما بيقدر Squad يتتبّعها"
+        return (f"تعديل *{cn}* ما فيه ولا استدعاء بيقدر Squad يطابقه مع {ep} على *{pn}*{hint}",
+                "ما قدر Squad يتأكد إن هالجزء من النظام فعلاً بيتصل بالجزء التاني لهالشغلة",
                 f"بـ *{cn}*" + (f" ({where})" if where else "")
                 + f"، تأكّد إنه بيبعت {ep} لـ *{pn}* وبيقرأ الرد المتفق عليه")
     if k == "unv_prod":
-        hint = f" — المسار مذكور بـ {where}، بس مش كتسجيل مسار منقدر نقرأه" if where else ""
-        return (f"تعديل *{pn}* ما فيه ولا مسار منقدر نطابقه مع {ep}{hint}",
-                "ما قدرنا نتأكد إن هالجزء من النظام فعلاً بيقدّم هالشي",
+        hint = f" — المسار مذكور بـ {where}، بس مش كتسجيل مسار بيقدر Squad يقرأه" if where else ""
+        return (f"تعديل *{pn}* ما فيه ولا مسار بيقدر Squad يطابقه مع {ep}{hint}",
+                "ما قدر Squad يتأكد إن هالجزء من النظام فعلاً بيقدّم هالشي",
                 f"تأكّد إن *{pn}* بيخدم {ep} بالضبط")
     if k in ("wrong_ep_cons", "wrong_ep_prod"):
         got = _code(f["got"]) if f.get("got") else "عنوان مختلف"
@@ -396,18 +396,18 @@ def _ar(f: dict) -> tuple:
         return (f"*{pn}* و *{cn}* متفقين مع بعض على {got}، بس العقد لسا بيقول {ep} — العقد قديم", plain,
                 f"حدّث العقد لـ {got} (الكود متّسق)")
     if k == "checker_error":
-        return (f"الفحص التلقائي لـ {ep} واجه خطأ داخلي", "ما قدرنا نشغّل الفحص التلقائي لهالرابط",
+        return (f"الفحص التلقائي لـ {ep} واجه خطأ داخلي", "ما قدر Squad يشغّل الفحص التلقائي لهالرابط",
                 f"افحص الطرفين تبع {ep} يدوياً")
     if k == "finalize_divergence":
         d = det.strip()
         return (f"الطرفين بيستخدموا عناوين مختلفة لـ {ep}" + (f" ({_code(d[:160])})" if d else ""),
                 "جزأين النظام بيستخدموا عناوين مختلفة", f"خلّي الطرفين يستخدموا {ep} بالضبط")
     if k == "producer_unverifiable":
-        return (f"ما قدرنا نعرف شو المسارات يلي بيخدمها *{pn}*، فـ {ep} مش مؤكَّد",
-                "ما قدرنا نتأكد من هالرابط", f"تأكّد إن *{pn}* بيخدم {ep}")
+        return (f"ما قدر Squad يعرف شو المسارات يلي بيخدمها *{pn}*، فـ {ep} مش مؤكَّد",
+                "ما قدر Squad يتأكد من هالرابط", f"تأكّد إن *{pn}* بيخدم {ep}")
     reason = f.get("reason") or ""
     return (f"فحص العقد ما نجح لـ {ep}" + (f" ({_code(reason)})" if reason else ""),
-            "ما قدرنا نتأكد من هالرابط", f"افحص الطرفين تبع {ep} يدوياً")
+            "ما قدر Squad يتأكد من هالرابط", f"افحص الطرفين تبع {ep} يدوياً")
 
 
 def issue_text(f: dict, lang: str) -> dict:
@@ -493,12 +493,12 @@ FR: dict[str, dict[str, str]] = {
         "t_neutral": "• مش مشكلة مثبتة — بتستاهل فحص يدوي: {todo}.",
         "t_impact": "• إذا اندمج هيك: {impact}.",
         "t_todo": "• شو لازم تعمل: {todo}.{dont}", "t_dont": " لا تدمج {prs} لحتى يخلص هالشي.",
-        "h_neutral": "*ℹ️ {title}: {n} من الروابط بين الخدمات ما قدرنا نفحصها تلقائياً — "
+        "h_neutral": "*ℹ️ {title}: {n} من الروابط بين الخدمات ما قدر Squad يفحصها تلقائياً — "
                      "مش مشكلة مثبتة*",
         "h_plain": "*⚠️ قبل النشر: في {n} جزء من هالتعديل لسا مش متوافق مع الباقي*",
         "h_tech": "*⛔ {noun} — صلّحها قبل الدمج*",
         "more_in_pr": "…و{n} كمان بطلب الدمج (تعليق فحص العقود فيه القائمة كاملة).",
-        "neutral_short": "ℹ️ في {n} من الروابط بين الخدمات ما قدرنا نفحصها تلقائياً — مش مشكلة مثبتة. "
+        "neutral_short": "ℹ️ في {n} من الروابط بين الخدمات ما قدر Squad يفحصها تلقائياً — مش مشكلة مثبتة. "
                          "تعليق فحص العقود على طلب الدمج فيه التفاصيل.",
         "n_mis1": "تعارض واحد بالعقود", "n_misN": "تعارضات بالعقود ({n})",
         "n_prob1": "مشكلة واحدة بعقد بين الخدمات", "n_probN": "مشاكل بعقود بين الخدمات ({n})",

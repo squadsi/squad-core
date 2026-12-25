@@ -233,12 +233,12 @@ def infra_ids(ms: list) -> set:
 
 # ── the card after the retries are used up ───────────────────────────────
 
-_REASON_EN = {PREFLIGHT: "GitHub was unreachable from our side (a temporary infrastructure "
+_REASON_EN = {PREFLIGHT: "GitHub was unreachable from Squad's servers (a temporary infrastructure "
                          "problem, not your repo)",
-              INTERRUPTED: "our server restarted in the middle of the run (a temporary "
+              INTERRUPTED: "Squad's server restarted in the middle of the run (a temporary "
                            "infrastructure problem, nothing in your code)"}
-_REASON_AR = {PREFLIGHT: "ما قدرنا نوصل لـGitHub من عنّا (مشكلة مؤقتة عنّا، مش بالريبو تبعك)",
-              INTERRUPTED: "السيرفر عنّا رجع اشتغل من أول بنص التنفيذ (مشكلة مؤقتة عنّا، مش "
+_REASON_AR = {PREFLIGHT: "سيرفرات Squad ما قدرت توصل لـGitHub (مشكلة مؤقتة بـ Squad، مش بالريبو تبعك)",
+              INTERRUPTED: "سيرفر Squad رجع اشتغل من أول بنص التنفيذ (مشكلة مؤقتة بـ Squad، مش "
                            "بالكود تبعك)"}
 
 
@@ -250,11 +250,11 @@ def question_texts(title: str, kind: str, n: int) -> tuple:
     """(en, ar) of the 🔁 card. The Arabic text carries no English sentence. PURE."""
     en = (f"'{title}' couldn't start: {_REASON_EN.get(kind, _REASON_EN[PREFLIGHT])}. "
           f"I retried it automatically {n} time{'s' if n != 1 else ''} and it still failed; "
-          "our team has been alerted. Press 🔁 Try again to run it now — nothing in the "
+          "it has been reported for a fix. Press 🔁 Try again to run it now — nothing in the "
           "step changes. ⏭️ Skip would drop it from the goal.")
     ar = (f"«{title}» ما قدرت تبلّش: {_REASON_AR.get(kind, _REASON_AR[PREFLIGHT])}. "
-          f"جرّبتها تلقائياً {_times_ar(n)} وما زبطت، وفريقنا عرف بالمشكلة. "
-          "اكبس «🔁 جرّب مرة تانية» لنشغّلها هلّق — ما في شي بيتغيّر بالخطوة. "
+          f"جرّبتها تلقائياً {_times_ar(n)} وما زبطت، والمشكلة انبلّغت لتنصلح. "
+          "اكبس «🔁 جرّب مرة تانية» لتشتغل هلّق — ما في شي بيتغيّر بالخطوة. "
           "«⏭️ تخطّى» بتشيلها من الهدف.")
     return en, ar
 

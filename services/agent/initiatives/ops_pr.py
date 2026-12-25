@@ -238,8 +238,8 @@ def card_text(rec: dict, name: str, lang: str) -> str:
         lines.append("✅ نجح بنفس فحوصات الخطوات — جاهز تراجعه وتدمجه." if ar else
                      "✅ Passed the same checks as a step's PR — ready for your review.")
     else:
-        lines.append("⛔ ما نجح — ما رح نسلّمك ياه لحتى نصلّحه:" if ar else
-                     "⛔ It did not pass — we won't hand it to you until it's fixed:")
+        lines.append("⛔ ما نجح — ما رح يتسلّملك لحتى ينصلح:" if ar else
+                     "⛔ It did not pass — it won't be handed to you until it's fixed:")
         lines += [f"  – {r}" for r in rec.get("reasons") or []][:8]
     return "\n".join(lines)
 

@@ -291,7 +291,7 @@ def card(title: str, violations: list, shots: list, *, ran: bool, lang: str) -> 
         if shots:
             out.append(("📸 الصور: " if ar else "📸 Screenshots: ") + " ".join(shots[:4]))
         if not ran:
-            out.append("ما قدرنا نشغّل الواجهة — هاد الفحص الثابت بس." if ar else
+            out.append("ما قدر Squad يشغّل الواجهة — هاد الفحص الثابت بس." if ar else
                        "The UI could not be run — this is the static check only.")
         return out
     en = "\n".join([f"🎨 The step «{title}» is NOT done — it doesn't look like the parent product:"]

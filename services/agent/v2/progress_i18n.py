@@ -224,8 +224,8 @@ def preview_reply_ack(intent: str, failure_recovery: bool, idx: int, total: int,
     """The returned reply to the owner's ok / feedback on a preview-gated todo."""
     if _ar(lang):
         if intent == "approved":
-            return _out(f"⏭️ عم نتخطّى الخطوة اللي ما زبطت — ونبلّش {_step(idx, total)}..."
-                        if failure_recovery else f"✅ تمام — عم نبلّش {_step(idx, total)}...")
+            return _out(f"⏭️ عم تخطّى الخطوة اللي ما زبطت — وبلّش {_step(idx, total)}..."
+                        if failure_recovery else f"✅ تمام — عم بلّش {_step(idx, total)}...")
         verb = "عم أعيد" if failure_recovery else "عم أعدّل"
         return _out(f"🔄 وصلني — {verb} {_step(idx, total)} حسب ملاحظتك...")
     if intent == "approved":
@@ -244,9 +244,9 @@ def cancelled_before(idx: int, lang: str) -> str:
 def build_broke(layer: int, lang: str) -> str:
     if _ar(lang):
         return _out(f"⚠️ البناء انكسر بعد الطبقة {layer}. تعديلات هالطبقة ما بتنبني — وقفت قبل "
-                    "الخطوات الجاية؛ ما انرفع شي مكسور، وانسجّل لفريقنا.")
+                    "الخطوات الجاية؛ ما انرفع شي مكسور، وانسجّل للمراجعة.")
     return (f"⚠️ Build broke after layer {layer}. The layer's changes don't compile — pausing "
-            "before running the next steps; nothing broken was pushed, and it's logged for our team.")
+            "before running the next steps; nothing broken was pushed, and it's logged for review.")
 
 
 def retry_budget_used(used: int, limit: int, idx: int, total: int, lang: str) -> str:

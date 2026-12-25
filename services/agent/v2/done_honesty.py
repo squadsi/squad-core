@@ -120,11 +120,11 @@ def _why(reason: str, run: Optional[dict], lang: Any) -> str:
     detail = (" (" + detail[:140] + ")") if detail and reason == "not_run" else ""
     return {
         "no_run": _t("there is no real run of this goal.", "ما في تشغيل حقيقي لهالهدف.", lang),
-        "not_run": _t("we could not run it automatically" + detail + ".",
-                      "ما قدرنا نشغّله تلقائياً" + detail + ".", lang),
+        "not_run": _t("Squad could not run it automatically" + detail + ".",
+                      "ما قدر Squad يشغّله تلقائياً" + detail + ".", lang),
         "not_verified": _t("the real run could not verify the criteria.",
                            "التجربة الفعلية ما قدرت تتحقق من المعايير.", lang),
-        "jev_no": _t("our review judged it is not done.", "مراجعتنا شافت إنو مش خالص.", lang),
+        "jev_no": _t("Squad's review judged it is not done.", "مراجعة Squad شافت إنو مش خالص.", lang),
     }.get(reason, "")
 
 
@@ -274,7 +274,7 @@ def sg_status(new_status: Optional[str], analysis: Any, verdict: Optional[dict])
 # when such a blocker is raised — success_gate.py sits at the god-module ceiling)
 _HARD_TEXT = {
     "ar": {"fix_red": "الفحص بيّن إنه المشكلة يلّي بلّغت عنها لسّا بتصير بعد التعديل — يعني الإصلاح ما زبط",
-           "journey_not_run": "ما قدرنا نجرّب رحلات المستخدم لأنه نسخة المنتج المحلية ما اشتغلت"},
+           "journey_not_run": "ما قدر Squad يجرّب رحلات المستخدم لأنه نسخة المنتج المحلية ما اشتغلت"},
     "en": {"fix_red": "the check shows the reported problem still happens after the change — the fix did not work",
            "journey_not_run": "the user journeys could not be tried because the local copy of the product did not "
                               "start"},

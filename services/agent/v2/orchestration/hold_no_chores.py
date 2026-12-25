@@ -29,52 +29,52 @@ _SQUAD = {
     "journey_failed": ("Squad already fixed what it could itself and walked the journeys again; this failure remains, "
                        "so Squad keeps the pull request a draft",
                        "أصلح Squad ما أمكنه بنفسه وأعاد تجربة المسارات، وبقي هذا الإخفاق، لذا يُبقي Squad طلب الدمج مسودة",
-                       "صلّحنا يلّي قدرنا عليه لحالنا ورجعنا جرّبنا الرحلات، وضلّ هالفشل، فمنخلّيه مسودة"),
+                       "Squad صلّح يلّي قدر عليه لحاله ورجع جرّب الرحلات، وضلّ هالفشل، فمخلّيه مسودة"),
     "visual_regression": ("Squad keeps it a draft until the changed pages look right in its screenshots",
                           "يُبقيه Squad مسودة حتى تظهر الصفحات المعدّلة سليمة في لقطاته",
-                          "منخلّيه مسودة لحد ما تطلع الصفحات المعدّلة سليمة باللقطات"),
+                          "Squad مخلّيه مسودة لحد ما تطلع الصفحات المعدّلة سليمة باللقطات"),
     "unverified": ("Squad keeps it a draft until its own build of this change passes",
                    "يُبقيه Squad مسودة حتى ينجح بناؤه لهذا التعديل في بيئته",
-                   "منخلّيه مسودة لحد ما ينجح البناء عنا"),
+                   "Squad مخلّيه مسودة لحد ما ينجح بناؤه"),
     "build_oom": ("Squad keeps it a draft until a build of it passes; the memory limit is on Squad's side, not in "
                   "your code",
                   "يُبقيه Squad مسودة حتى ينجح بناؤه؛ حدّ الذاكرة لدى Squad وليس في شيفرتك",
-                  "منخلّيه مسودة لحد ما ينجح البناء؛ حدّ الذاكرة عنا مش بكودك"),
+                  "Squad مخلّيه مسودة لحد ما ينجح البناء؛ حدّ الذاكرة عند Squad مش بكودك"),
     "build_red": ("Squad keeps it a draft until the build passes",
-                  "يُبقيه Squad مسودة حتى ينجح البناء", "منخلّيه مسودة لحد ما ينجح البناء"),
+                  "يُبقيه Squad مسودة حتى ينجح البناء", "Squad مخلّيه مسودة لحد ما ينجح البناء"),
     "ci_red": ("Squad keeps it a draft until the build passes",
-               "يُبقيه Squad مسودة حتى ينجح البناء", "منخلّيه مسودة لحد ما ينجح البناء"),
+               "يُبقيه Squad مسودة حتى ينجح البناء", "Squad مخلّيه مسودة لحد ما ينجح البناء"),
     "repair_failed": ("Squad keeps it a draft until the step does everything that was asked",
                       "يُبقيه Squad مسودة حتى تؤدي الخطوة كل ما طُلب",
-                      "منخلّيه مسودة لحد ما الخطوة تعمل كل المطلوب"),
+                      "Squad مخلّيه مسودة لحد ما الخطوة تعمل كل المطلوب"),
     "jev_false_completion": ("Squad keeps it a draft until the step does everything that was asked",
                              "يُبقيه Squad مسودة حتى تؤدي الخطوة كل ما طُلب",
-                             "منخلّيه مسودة لحد ما الخطوة تعمل كل المطلوب"),
+                             "Squad مخلّيه مسودة لحد ما الخطوة تعمل كل المطلوب"),
     "contract_mismatch": ("Squad keeps it a draft until every call matches a route the back end really serves",
                           "يُبقيه Squad مسودة حتى يطابق كل استدعاء مسارًا تقدّمه الواجهة الخلفية فعلًا",
-                          "منخلّيه مسودة لحد ما كل نداء يطابق مسار موجود فعلاً بالواجهة الخلفية"),
+                          "Squad مخلّيه مسودة لحد ما كل نداء يطابق مسار موجود فعلاً بالواجهة الخلفية"),
     "needs_migration": ("Squad keeps it a draft until the database change file is complete",
                         "يُبقيه Squad مسودة حتى يكتمل ملف تغيير قاعدة البيانات",
-                        "منخلّيه مسودة لحد ما يكمل ملف تغيير قاعدة البيانات"),
+                        "Squad مخلّيه مسودة لحد ما يكمل ملف تغيير قاعدة البيانات"),
     "fix_unproven": ("Squad keeps it a draft until a reproduction proves the fix",
                      "يُبقيه Squad مسودة حتى تثبت إعادة إنتاج الخلل أن الإصلاح يعمل",
-                     "منخلّيه مسودة لحد ما نثبت بإعادة المشكلة إنه الإصلاح بيشتغل"),
+                     "Squad مخلّيه مسودة لحد ما تثبت إعادة المشكلة إنه الإصلاح بيشتغل"),
     "repro_unproven": ("Squad keeps it a draft until a reproduction proves the fix",
                        "يُبقيه Squad مسودة حتى تثبت إعادة إنتاج الخلل أن الإصلاح يعمل",
-                       "منخلّيه مسودة لحد ما نثبت بإعادة المشكلة إنه الإصلاح بيشتغل"),
+                       "Squad مخلّيه مسودة لحد ما تثبت إعادة المشكلة إنه الإصلاح بيشتغل"),
     "redgreen_not_built": ("Squad keeps it a draft until the code builds and its tests run on it",
                            "يُبقيه Squad مسودة حتى تُبنى الشيفرة وتُشغَّل اختباراتها عليها",
-                           "منخلّيه مسودة لحد ما ينبني الكود وتشتغل اختباراته عليه"),
+                           "Squad مخلّيه مسودة لحد ما ينبني الكود وتشتغل اختباراته عليه"),
     # sq-merge-safety: the fix still fails its reproduction / the journeys could not start
     "fix_red": ("Squad keeps it a draft and works on the fix again until the reported problem no longer reproduces",
                 "يُبقيه Squad مسودة ويعمل على الإصلاح مجددًا حتى تختفي المشكلة المُبلَّغ عنها",
-                "منخلّيه مسودة ومنرجع نشتغل عالإصلاح لحد ما تختفي المشكلة"),
+                "Squad مخلّيه مسودة وبيرجع يشتغل عالإصلاح لحد ما تختفي المشكلة"),
     "journey_not_run": ("Squad keeps it a draft until the product starts and its user journeys pass",
                         "يُبقيه Squad مسودة حتى يعمل المنتج وتنجح مسارات المستخدم",
-                        "منخلّيه مسودة لحد ما يشتغل المنتج وتنجح رحلات المستخدم"),
+                        "Squad مخلّيه مسودة لحد ما يشتغل المنتج وتنجح رحلات المستخدم"),
 }
 _DEFAULT = ("Squad keeps it a draft until its checks pass", "يُبقيه Squad مسودة حتى تنجح فحوصاته",
-            "منخلّيه مسودة لحد ما تنجح فحوصاتنا")
+            "Squad مخلّيه مسودة لحد ما تنجح فحوصاته")
 _IDX = {"en": 0, "ar": 1, "msa": 1, "lev": 2}
 
 
@@ -99,14 +99,14 @@ def unverified_why(r: dict, lang: str = "en") -> str:
         if now:
             return now
     if b in ("setup_failure", "tests_unavailable"):
-        return ("ما تأكدنا إنه بيبني: بيئة البناء عنا ما قدرت تجهّز المشروع" if lev else
+        return ("ما في دليل لسّا إنه بيبني: بيئة بناء Squad ما قدرت تجهّز المشروع" if lev else
                 "لا يوجد دليل بعد على أنّ الكود يُبنى: لم تستطع بيئة البناء في Squad تجهيز المشروع" if ar else
                 "there is no proof yet that the code builds: Squad's build sandbox could not set the project up")
     if b == "oom":
-        return ("ما تأكدنا إنه بيبني: الذاكرة ما كفّت عنا" if lev else
+        return ("ما في دليل لسّا إنه بيبني: الذاكرة ما كفّت ببيئة بناء Squad" if lev else
                 "لا يوجد دليل بعد على أنّ الكود يُبنى: نفدت ذاكرة بيئة البناء لدى Squad" if ar else
                 "there is no proof yet that the code builds: Squad's build sandbox ran out of memory")
-    return ("ما تأكدنا بعد إنه بيبني: لسّا ما بنيناه عنا" if lev else
+    return ("ما في دليل لسّا إنه بيبني: Squad لسّا ما بناه" if lev else
             "لا يوجد دليل بعد على أنّ الكود يُبنى: لم يَبنِ Squad هذا التعديل بعد" if ar else
             "there is no proof yet that the code builds: Squad has not built this change yet")
 

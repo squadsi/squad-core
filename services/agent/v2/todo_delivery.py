@@ -27,7 +27,7 @@ _T = {
     "en": {"head": "⚠️ Only part of the request was done", "list": "These approved steps were not done:",
            "manual": "Needs manual work (Squad has no access to the server / its logs / deployed settings):"},
     "levantine": {"head": "⚠️ انعمل جزء من الطلب بس", "list": "هالخطوات يلّي وافقت عليها ما انعملت:",
-                  "manual": "يحتاج تنفيذ يدوي (ما عنّا وصول للسيرفر أو سجلّاته أو إعداداته المنشورة):"},
+                  "manual": "يحتاج تنفيذ يدوي (Squad ما عنده وصول للسيرفر أو سجلّاته أو إعداداته المنشورة):"},
     "msa": {"head": "⚠️ نُفِّذ جزء من الطلب فقط", "list": "لم تُنفَّذ هذه الخطوات التي وافقت عليها:",
             "manual": "يحتاج تنفيذ يدوي (لا وصول لـSquad إلى الخادم أو سجلّاته أو إعداداته المنشورة):"},
 }

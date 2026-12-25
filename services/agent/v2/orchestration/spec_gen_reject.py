@@ -155,12 +155,12 @@ def no_defect_message(concl: dict, lang: str, nontechnical: bool,
             why = {"infra": f"بتظهر لما {dep_txt} تتعطّل أو ما تكون متاحة لحظياً",
                    "config": "بتظهر بسبب إعداد تشغيلي، مو بسبب خطأ بالبرنامج",
                    "by_design": "وهي سلوك مقصود بالنظام"}[kind]
-            return ("🔎 فحصنا المشكلة: ما في خطأ برمجي بالنظام. رسالة الخطأ اللي ظهرت "
+            return ("🔎 Squad فحص المشكلة: ما في خطأ برمجي بالنظام. رسالة الخطأ اللي ظهرت "
                     f"هي حماية مقصودة {why} — يعني السبب تشغيلي وليس عيباً في البرنامج.")
         why = {"infra": f"appears when {dep_txt} is briefly down or unreachable",
                "config": "is caused by an operational setting, not a software fault",
                "by_design": "is intended behaviour of the system"}[kind]
-        return ("🔎 We looked into it: there is no programming error in the system. "
+        return ("🔎 Squad looked into it: there is no programming error in the system. "
                 f"The error message you saw is a deliberate safety measure that {why} — "
                 "so the cause is operational, not a defect in the software.")
     dep_txt = dep.get("technical") or (
@@ -328,7 +328,7 @@ async def handle_not_ok(
         return "failed"
     _log.info("spec_gen_reject.classified_failure", sid=sid[:12], key=key, error=err[:120])
     await send(localize(key, lang,
-                        "⚠️ Something went wrong on our side — please try again shortly."))
+                        "⚠️ Something went wrong inside Squad — please try again shortly."))
     return "failed"
 
 

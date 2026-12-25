@@ -72,8 +72,8 @@ _STATUS_EN = {"draft": "being set up", "kickoff": "kickoff discussion", "review"
               "planning": "planning", "executing": "in progress", "done": "done ✅",
               "cancelled": "terminated 🛑", "paused": "paused ⏸️", "archived": "terminated 🛑",
               "discovery": "discovery 🔎"}
-_STATUS_AR = {"draft": "عم نجهّزه", "kickoff": "نقاش البداية", "review": "مراجعة الكود",
-              "inventory": "عم نجرد الكود", "inventory_review": "قرارات عالكود",
+_STATUS_AR = {"draft": "عم يتجهّز", "kickoff": "نقاش البداية", "review": "مراجعة الكود",
+              "inventory": "عم ينجرد الكود", "inventory_review": "قرارات عالكود",
               "correction": "قرارات عالكود",
               "planning": "تخطيط", "executing": "شغّال", "done": "خلص ✅",
               "cancelled": "منتهي 🛑", "paused": "موقّف ⏸️", "archived": "منتهي 🛑",
@@ -951,13 +951,13 @@ async def create_project(origin: Origin, user: dict, s: dict) -> str:
                  all_repos=bool(s.get("all_repos")))
         out = t(f"✅ Project \"{s['name']}\" created ({_kind_line(s['kind'], origin.lang)}). "
                 "Starting the kickoff…",
-                f"✅ أنشأنا مشروع «{s['name']}» ({_kind_line(s['kind'], origin.lang)}). عم نبلّش "
+                f"✅ انعمل مشروع «{s['name']}» ({_kind_line(s['kind'], origin.lang)}). عم يبلّش "
                 "نقاش البداية…", origin.lang)
         n = len(s.get("repo_ids") or [])
         if s.get("all_repos"):
             out += "\n" + t(f"🔎 All {n} repos linked — the inventory sweeps them all and "
                             "finds what's related.",
-                            f"🔎 ربطنا كل الريبوهات ({n}) — الجرد بيمرق عليهن كلهن وبيلاقي "
+                            f"🔎 انربطت كل الريبوهات ({n}) — الجرد بيمرق عليهن كلهن وبيلاقي "
                             "اللي إله علاقة.", origin.lang)
         elif s.get("repo_names"):
             out += "\n" + t(f"📦 Repos: {', '.join(s['repo_names'])}",
@@ -977,7 +977,7 @@ def greenfield_hint(origin: Origin, iid: str) -> str:
     except Exception as e:
         log.debug("chat_ui_greenfield_flag_failed", error=str(e)[:160])
         return ""
-    return t(f"📦 No repo yet — once we agree on the project sheet I'll walk you through "
+    return t(f"📦 No repo yet — once the project sheet is agreed I'll walk you through "
              f"creating an empty one on GitHub (or now: /project repo {iid}).",
              f"📦 ما في ريبو لسا — لما نتفق على ورقة المشروع بمشيك خطوة خطوة لتنشئ واحد فاضي "
              f"على GitHub (أو هلّق: /project repo {iid}).", origin.lang)

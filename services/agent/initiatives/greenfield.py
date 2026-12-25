@@ -608,8 +608,8 @@ def connected_text(ini: dict, res: dict, lang: str) -> str:
                         "الخطوة الجاية: عم جهّز الخطة — أول هدف هو أساس المشروع (الهيكل، "
                         "README، الاختبارات، CI).", lang))
     else:
-        lines.append(_t("We'll keep going with the project sheet; the plan follows its "
-                        "approval.", "منكمّل بورقة المشروع؛ الخطة بتجي بعد اعتمادها.", lang))
+        lines.append(_t("Next comes the project sheet; the plan follows its "
+                        "approval.", "الجاي ورقة المشروع؛ الخطة بتجي بعد اعتمادها.", lang))
     f = res.get("facts") or {}
     if f.get("known") and not f.get("has_base"):
         lines.append(_t("Note: the repo has no first commit yet. Add a README on GitHub (Add "

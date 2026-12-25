@@ -157,7 +157,7 @@ def test_front_step_pr_in_back_repo_and_skipped_step_work():
     checks = {x["check"]: x for x in v}
     assert "repo" in checks and "other_step" in checks
     assert checks["other_step"]["other"] == 72 and checks["other_step"]["skipped"]
-    assert "اللي تخطّيناها" in checks["other_step"]["ar"]
+    assert "اللي انتخطّت" in checks["other_step"]["ar"]
 
 
 def test_own_endpoint_is_fine_and_missing_endpoint_flagged():

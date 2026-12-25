@@ -8638,7 +8638,7 @@ async def _async_check_serial_rollup(session: dict, wa_send: Callable) -> None:
                         f"[serial_rollup] REFUSED — spec={spec_id_for_gate[:14]} "
                         f"has {len(_pending)} non-terminal milestone(s) "
                         f"({[(mid[:14], st) for mid, st in _pending[:5]]}) — "
-                        f"sid={sid[:12]} caller drove us here prematurely",
+                        f"sid={sid[:12]} caller drove the pipeline here prematurely",
                         flush=True,
                     )
                     return
@@ -9911,7 +9911,7 @@ def _format_plans_batch(
             body = (
                 f"❌ Planner failed: {res.get('error', 'unknown')}\n"
                 f"_(will be skipped on approval — it's logged "
-                f"for our team)_"
+                f"for review)_"
             )
         elif res.get("no_diff"):
             reason = res.get("no_diff_reason") or "no code changes needed"
@@ -10287,7 +10287,7 @@ def _format_final_summary(results: list[dict], unverified: bool = False, contrac
         _pw = "pull request is" if pr_count == 1 else f"{pr_count} pull requests are"
         header = (
             f"*⚠️ Applied — but not yet verified.* Your {_pw} ready for review, "
-            "but our automated check couldn't confirm the change actually fixes "
+            "but Squad's automated check couldn't confirm the change actually fixes "
             "the reported issue. Please verify before relying on it."
         )
     elif pr_count == 1:

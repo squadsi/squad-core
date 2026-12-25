@@ -209,7 +209,7 @@ def _blk(kind=None):
 @pytest.mark.parametrize("kind", rb.KINDS)
 def test_repair_line_says_why_the_repair_changed_nothing(kind):
     en = ct.blocker_line(_blk(kind), ar=False)
-    assert en.startswith("Step 5 (Student Portal): our check judged the first version of this step incomplete, and "
+    assert en.startswith("Step 5 (Student Portal): Squad's check judged the first version of this step incomplete, and "
                          + rb.WHY_EN[kind] + ", so the first version was kept — that first version is what is in "
                          "pull request #245.")
     assert rb.WHY_AR[kind] in ct.repair_sentence_ar(_blk(kind))

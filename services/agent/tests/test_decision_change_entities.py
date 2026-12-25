@@ -457,7 +457,7 @@ def test_last_answer_replans_with_the_change_context(monkeypatch):
     assert "V1's funnels API" in resumed[0]["note"]
     st = [v for k, v in saved if k == dc.STATE_KEY][-1]
     assert st["candidates"] == [DB_SPEC["title"], CREATE_SPEC["title"]]
-    assert "شو رح نشيل وشو رح نغيّر" in sent[0] and "ini_" not in sent[0]
+    assert "شو رح ينشال وشو رح يتغيّر" in sent[0] and "ini_" not in sent[0]
     blk = dc.change_block(st)
     assert "CHANGED DECISIONS" in blk and "was «own DB» → now" in blk
     assert "WORK ALREADY MERGED" in blk and "REWORK RULE" in blk
@@ -507,14 +507,14 @@ def test_rework_is_required_and_rendered():
         "brief": "Delete them; data comes from V1's API."})
     assert dc.rework_problems(plan, cand) == []
     ar = pl.render(pl.normalize_plan(plan), "ar")
-    assert f"رح نشيل: {DB_SPEC['title']}" in ar and f"رح نغيّر: {CREATE_SPEC['title']}" in ar
+    assert f"رح ينشال: {DB_SPEC['title']}" in ar and f"رح يتغيّر: {CREATE_SPEC['title']}" in ar
     en = pl.render(pl.normalize_plan(plan), "en")
-    assert "We'll remove:" in en and "We'll change:" in en
+    assert "Will be removed:" in en and "Will change:" in en
 
 
 def test_no_rework_block_without_a_change():
     assert dc.rework_problems(_plan(), []) == [] and dc.apply_rework(_plan(), []) == []
-    assert "رح نشيل" not in pl.render(pl.normalize_plan(_plan()), "ar")
+    assert "رح ينشال" not in pl.render(pl.normalize_plan(_plan()), "ar")
     assert dc.change_block({}) == "" and dc.change_block({"active": True, "items": []}) == ""
 
 

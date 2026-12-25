@@ -341,7 +341,7 @@ def _framing_for(attribution: str, matched: str) -> tuple[str, str]:
         }.get(matched, "build infrastructure")
         return (
             f"build infrastructure error ({kind}) — Squad is investigating",
-            "No customer action needed. Re-run the spec; we are looking into the root cause.",
+            "No customer action needed. Re-run the spec; the root cause is being looked into.",
         )
     return (
         "the build failed but the cause isn't clear from the logs",

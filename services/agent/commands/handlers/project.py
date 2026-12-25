@@ -618,7 +618,7 @@ cmd_projects.sq_visible = lambda ctx: False
 def _refusal(err: str, lang: str) -> str:
     if err == "execution_started":
         return _t("⚠️ The project kind can't change once work has started.",
-                  "⚠️ ما فينا نغيّر نوع المشروع بعد ما بلّش الشغل.", lang)
+                  "⚠️ ما بينفع يتغيّر نوع المشروع بعد ما بلّش الشغل.", lang)
     if err == "already_paused":
         return _t("⏸️ This project is already paused — /project resume <project> continues it.",
                   "⏸️ هالمشروع موقّف أصلاً — /project resume <المشروع> بيكمّله.", lang)
@@ -637,7 +637,7 @@ def _refusal(err: str, lang: str) -> str:
         return _t("⚠️ This project is still running, so it can't be archived. Stop it first "
                   "(/project stop <project>) or end it (/project terminate <project>), then "
                   "archive it.",
-                  "⚠️ هالمشروع لسا شغّال، فما فينا نأرشفه. وقّفه أول (/project stop <المشروع>) "
+                  "⚠️ هالمشروع لسا شغّال، فما بينفع يتأرشف. وقّفه أول (/project stop <المشروع>) "
                   "أو أنهيه (/project terminate <المشروع>)، وبعدين أرشفه.", lang)
     if err.startswith(("not_pausable:", "not_cancellable:")):
         return _t(f"⚠️ A project that is {err.split(':', 1)[1]} can't be changed any more.",
@@ -760,7 +760,7 @@ async def _create(ctx, user, p: dict, lang: str) -> CommandResult:
         _seed_restart(ctx, user, ini, p, lang)
     asyncio.create_task(_bg(_start_kickoff(ctx, user, ini, lang), "kickoff_start"))
     text = _t(f"✅ Project “{ini['name']}” created. Starting the kickoff…",
-              f"✅ أنشأنا مشروع «{ini['name']}». عم نبلّش نقاش البداية…", lang)
+              f"✅ انعمل مشروع «{ini['name']}». عم يبلّش نقاش البداية…", lang)
     if p["kind"] == "new" and not p["repos"] and (ctx.meta or {}).get("via") != "chat_ui":
         from chat import ui  # noqa: PLC0415 — Phase 5: the repo comes after the sheet
         hint = ui.greenfield_hint(ui.origin_from_ctx(ctx, lang), ini["id"])
@@ -860,7 +860,7 @@ async def _resume(ctx, user, rest, lang) -> CommandResult:
         raise InvalidState(_t("the kickoff for this project is finished",
                               "نقاش البداية لهالمشروع خلص", lang))
     asyncio.create_task(_bg(_start_kickoff(ctx, user, ini, lang, resume=True), "kickoff_resume"))
-    return CommandResult.ok(_t("↩️ Picking up where we left off…", "↩️ منكمّل من وين وقفنا…",
+    return CommandResult.ok(_t("↩️ Picking up where it left off…", "↩️ عم كمّل من وين وقف الشغل…",
                                lang))
 
 

@@ -129,7 +129,7 @@ class TestRenderers:
         assert "1. ✅ Done thing" in out
         assert "2. ⚠️ Missed thing — no work item was planned for this" in out
         # Escape hatch only when something is not delivered
-        assert "reply and we'll pick it up" in out
+        assert "reply and it gets picked up" in out
 
     def test_customer_lines_all_delivered_has_no_escape_hatch(self):
         out = ch.render_customer_lines([self._rep_mixed[0]])

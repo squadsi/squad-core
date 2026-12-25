@@ -384,7 +384,7 @@ async def command_route(ctx, user: dict, text: str):
     if d == "ask" and v.intent == "project_new":
         return CommandResult.ok("", payload={"ui": ui.confirm_card(origin, v.slots, text)})
     return CommandResult.ok(t(
-        "That sounds like a task — send it to me as a message in our DM and I'll start it. "
+        "That sounds like a task — send it to me as a direct message and I'll start it. "
         "(Or: /project · /squad status)",
         "هاي بتبين مهمة — ابعتلي ياها كرسالة بالمحادثة الخاصة وببلّش فيها. "
         "(أو: /project · /squad status)", lang))

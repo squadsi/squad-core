@@ -385,7 +385,7 @@ def check_changes(es: dict, b: dict, pr_repo: str, pr_url: str, changes: list,
                          "en": (f"adds {label} ({fname}) — that is the deliverable of "
                                 f"{'the SKIPPED ' if skipped else ''}step «{other.get('title')}»"),
                          "ar": (f"زادت {label} ({fname}) — هاد شغل الخطوة «{other.get('title')}»"
-                                + (" (اللي تخطّيناها)" if skipped else ""))})
+                                + (" (اللي انتخطّت)" if skipped else ""))})
         elif not kinds & {"endpoint", "any"}:
             what_en = "tests" if kinds == {"test"} else "/".join(sorted(kinds - {"test"}))
             viol.append({"check": "kind", "pr": pr_url, "endpoint": label,
@@ -961,7 +961,7 @@ def check_step(tenant_id: str, es: dict, steps: list, *, fetch=None, head=None) 
                     "check": "repo", "pr": "", "repo": ev.get("repo"),
                     "en": f"wanted to open a PR in {ev.get('repo')} — held (not opened): this "
                           f"step may only change {', '.join(b.get('repos') or [])}",
-                    "ar": f"كانت بدها تفتح PR بـ{ev.get('repo')} — وقّفناه (ما انفتح): هالخطوة "
+                    "ar": f"كانت بدها تفتح PR بـ{ev.get('repo')} — وقّفه Squad (ما انفتح): هالخطوة "
                           f"مسموحلها {'، '.join(b.get('repos') or [])} بس"})
         if not out["unverified"]:
             out["violations"] += missing_deliverable(es, b, all_changes)

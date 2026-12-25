@@ -59,9 +59,9 @@ def _discovery_failure_copy(report) -> tuple[str, str]:
         return (
             "⚠️ I couldn't read enough of your codebase to analyze this — likely "
             "an issue accessing your repo on my side. Please try again shortly; "
-            "if it keeps happening, it's on us to fix.",
+            "if it keeps happening, it's a Squad-side problem to fix.",
             "⚠️ ما قدرت أقرأ كودك كفاية لأحلّل الفكرة — على الأرجح مشكلة بالوصول "
-            "لريبوك من عندي. جرّب بعد شوي؛ لو تكرّر، الحل علينا.",
+            "لريبوك من عندي. جرّب بعد شوي؛ لو تكرّر، الحل على Squad.",
         )
     return (
         "⚠️ I looked at your code but couldn't pin down what to build — try "
@@ -189,7 +189,7 @@ def render_proposal(idea: str, report, *, score=None, breakdown=None,
         lines.append("")
     questions = list(getattr(report, "questions", None) or [])
     if questions:
-        lines.append(t("Questions before we continue:", "أسئلة قبل ما نكمّل:", lang))
+        lines.append(t("Questions before continuing:", "أسئلة قبل ما كمّل:", lang))
         for q in questions:
             lines.append(f"• {(getattr(q, 'text', '') or '').strip()}")
         lines.append("")
@@ -547,7 +547,7 @@ async def feature_refine(session: dict, text: str, *, channel, chat_id, wa_send)
                 pass
         await wa_send(
             phone, t("Cancelled the design session.",
-                     "تمام — ألغينا جلسة التصميم.", _lang),
+                     "تمام — انلغت جلسة التصميم.", _lang),
             channel, chat_id,
         )
         return ""
@@ -579,7 +579,7 @@ async def feature_refine(session: dict, text: str, *, channel, chat_id, wa_send)
         await wa_send(
             phone,
             t('⏳ Reached the design-round limit; send "build" or "cancel".',
-              "⏳ وصلنا حد جولات التصميم. اكتب «ابنيه» لتسليمها أو «إلغاء» للخروج.",
+              "⏳ وصلت جولات التصميم لحدّها. اكتب «ابنيه» لتسليمها أو «إلغاء» للخروج.",
               _lang),
             channel, chat_id,
         )

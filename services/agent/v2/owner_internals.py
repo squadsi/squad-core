@@ -11,7 +11,7 @@ Source: claude_runner emitted preflight_status «_(no changes needed in <project
 reason (clipped at 300 chars, mid-word) and spec_pipeline._make_execution_callback passed it straight to the chat.
 
 Rules (all tenants, all channels; flag default ON, "off" = the previous behaviour):
-  1. a skipped / no-change step is told in ONE plain line («We didn't need to change X — it already does this.»,
+  1. a skipped / no-change step is told in ONE plain line («No change was needed in X — it already does this.»,
      rendered once by the language layer); the reason with its evidence goes to the request's PR
      (owner_minimal.divert: the «Squad — updates» comment, buffered on the spec until the PR exists);
   2. strip() — the last check on every outbound chat text (shared.wa_send via owner_gate.at_send, and
@@ -46,7 +46,7 @@ def enabled(tenant_id: str = "") -> bool:
 def no_change_line(project_name: str = "") -> str:
     """ONE plain line (English; the outbound language layer renders it in the owner's language once)."""
     p = str(project_name or "").strip()
-    return (f"ℹ️ We didn't need to change *{p}* — it already does this." if p
+    return (f"ℹ️ No change was needed in *{p}* — it already does this." if p
             else "ℹ️ No change was needed here — it already does this.")
 
 

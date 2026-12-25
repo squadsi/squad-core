@@ -132,9 +132,9 @@ def test_the_three_messages_plus_failsafe_kinds():
 
 
 def test_opener_message_texts():
-    assert opener_message("ack") == "✅ تلقينا رسالتك وعم نجهزها"
+    assert opener_message("ack") == "✅ وصلت رسالتك وعم تتجهّز"
     assert opener_message("assigned", assignee_name="أحمد") == \
-        "🔄 حوّلنا طلبك لـأحمد وبلّش الشغل"
+        "🔄 انحوّل طلبك لـأحمد وبلّش الشغل"
     # no name → generic, never leaks an empty slot
     assert "الفريق التقني" in opener_message("assigned")
     assert opener_message("done") == "🏁 تم إنجاز المهمة"

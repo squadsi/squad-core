@@ -310,7 +310,7 @@ def render_topic(state: dict, report: dict, *, technical: bool) -> str:
         return _t(lang, "That's everything I wanted to check with you. Reply 'done' to close the "
                         "review (the confirmed list becomes the project's code), or tell me "
                         "anything else to correct.",
-                  "هيك خلّصنا كل شي بدي راجعه معك. ردّ «خلصنا» لنسكّر المراجعة (القائمة المؤكدة "
+                  "هيك خلص كل شي بدي راجعه معك. ردّ «خلصنا» لتتسكّر المراجعة (القائمة المؤكدة "
                   "بتصير كود المشروع)، أو قلّي أي تصحيح تاني.")
     t = topics[idx]
     head = f"[{idx + 1}/{len(topics)}] "
@@ -326,7 +326,7 @@ def render_topic(state: dict, report: dict, *, technical: bool) -> str:
         plan = _t(lang, f"I'll go through: {sc['conflict']} decision(s), {sc['dead']} part(s) that "
                         f"look unused, {sc['uncertain']} I'm unsure about, {sc['band']} I'd like "
                         "you to confirm. One at a time.",
-                  f"رح نمرق على: {sc['conflict']} قرار، {sc['dead']} جزء شكله مش مستعمل، "
+                  f"رح يتراجع معك: {sc['conflict']} قرار، {sc['dead']} جزء شكله مش مستعمل، "
                   f"{sc['uncertain']} مش متأكد منهم، {sc['band']} بدي تأكيدك عليهم. واحد واحد.")
         return head + body + "\n\n" + plan + "\n" + _t(
             lang, "Anything wrong in this summary? Otherwise reply 'next'.",
@@ -492,7 +492,7 @@ def conflict_correction(topic: dict, resolution: str, *, primary: int = 0, note:
     return make("resolve_conflict", keys, conflict=ck, note=note,
                 label_en="All of them are needed (different purposes) — keep as they are"
                 + (f": {note[:160]}" if note else ""),
-                label_ar="كلهم لازمين (أغراض مختلفة) — منخليهم متل ما هم"
+                label_ar="كلهم لازمين (أغراض مختلفة) — بيضلّوا متل ما هم"
                 + (f": {note[:160]}" if note else ""))
 
 

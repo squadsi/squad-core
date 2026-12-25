@@ -302,7 +302,7 @@ def test_internal_failure_gets_honest_card_not_project_question():
     assert state == "failed" and not asked and len(sent) == 1
     assert sent[0] == hif.HONEST_EN
     low = sent[0].lower()
-    assert "on our side" in low and "which project" not in low
+    assert "inside squad" in low and "which project" not in low
     for vendor in ("sonnet", "claude", "kimi", "moonshot", "bedrock", "anthropic", "validator", "submit_spec"):
         assert vendor not in low
 

@@ -683,19 +683,19 @@ _ICON = {True: "✅", False: "❌", None: "❔", PASSED: "✅", FAILED: "❌", N
 def card_lines(rec: Optional[dict], lang: str = "ar") -> str:
     ar = (lang or "ar").startswith("ar")
     if not rec:
-        return ("⚠️ لم نجرّبه فعلياً — ما في تشغيل حقيقي لهالهدف." if ar else
+        return ("⚠️ ما انجرّب فعلياً — ما في تشغيل حقيقي لهالهدف." if ar else
                 "⚠️ Not actually tried — there is no real run of this goal.")
     v = rec.get("verdict")
     if v == NOT_RUN:
         why = str(rec.get("reason") or "")[:300]
-        return (f"⚠️ لم نجرّبه فعلياً: ما قدرنا نشغّل الواجهة والخادم مع بعض تلقائياً ({why})."
-                if ar else f"⚠️ Not actually tried: we could not run the front and back together "
+        return (f"⚠️ ما انجرّب فعلياً: ما قدر Squad يشغّل الواجهة والخادم مع بعض تلقائياً ({why})."
+                if ar else f"⚠️ Not actually tried: Squad could not run the front and back together "
                            f"automatically ({why}).")
-    head = {PASSED: ("✅ جرّبناه فعلياً بمتصفح حقيقي: كل شي اشتغل.",
+    head = {PASSED: ("✅ انجرّب فعلياً بمتصفح حقيقي: كل شي اشتغل.",
                      "✅ Tried for real in a browser: everything worked."),
-            FAILED: ("❌ جرّبناه فعلياً بمتصفح حقيقي: في أشياء ما اشتغلت — الهدف مش خالص.",
+            FAILED: ("❌ انجرّب فعلياً بمتصفح حقيقي: في أشياء ما اشتغلت — الهدف مش خالص.",
                      "❌ Tried for real in a browser: some things don't work — the goal is NOT done."),
-            NOT_VERIFIED: ("❔ جرّبناه فعلياً، بس في معايير ما قدرنا نتحقق منها.",
+            NOT_VERIFIED: ("❔ انجرّب فعلياً، بس في معايير ما انتحقّق منها.",
                            "❔ Tried for real, but some criteria could not be verified.")}[v][0 if ar else 1]
     lines = [head, f"({rec.get('front')} + {rec.get('back')})" + ((
         " — فحص على مستوى الـAPI لعناوين الخادم اللي لمستها الخطوات" if ar else

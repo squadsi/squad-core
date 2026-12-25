@@ -85,5 +85,5 @@ async def keep(tenant_id: str, a: dict, user: dict, lang: str):
     return ClickResult(True, cards.t(
         f"📌 Kept — {names} won't count as dead code in this project again. I updated the "
         "card." + tail,
-        f"📌 خلّيناه — {names} ما رح ينحسب كود ميت بهالمشروع بعد هيك. حدّثت البطاقة." + tail,
+        f"📌 بيضلّ — {names} ما رح ينحسب كود ميت بهالمشروع بعد هيك. حدّثت البطاقة." + tail,
         lang), "kept", ephemeral=True)

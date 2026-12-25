@@ -105,7 +105,7 @@ RULES: list = [
      "text": "Card numbers are entered only in the payment provider's form and never stored or logged by the "
              "product (keep the provider's token).",
      "why": "storing card data puts the product in PCI scope and is a breach risk.",
-     "check": "no card field posts to our own API; logs carry no card data"},
+     "check": "no card field posts to the product's own API; logs carry no card data"},
     {"id": "payment.idempotent_charge", "domain": "payment", "level": "must", "test": "unit",
      "text": "A charge is idempotent: a double click, a retry or a repeated webhook never charges twice.",
      "why": "duplicate charges are the most common payment complaint.",

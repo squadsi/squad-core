@@ -114,7 +114,7 @@ def stage_latency(
             **(one_todo or {"n": 0, "p50": None, "p90": None}),
             "target_p50": ONE_TODO_TARGET_MIN,
             "note": "message→last-activity incl. human approval wait — "
-                    "the customer's clock, not just ours",
+                    "the customer's clock, not just Squad's",
         },
     }
 

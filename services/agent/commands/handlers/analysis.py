@@ -296,7 +296,7 @@ async def cmd_analyze(ctx: CommandContext, text: str = "") -> CommandResult:
                 await wa_send(
                     phone,
                     _t("analyze_failed", lang)
-                    or "⚠️ I couldn't finish the analysis because of a problem on our side — nothing was changed, and it's logged for our team.",
+                    or "⚠️ I couldn't finish the analysis because of a problem inside Squad — nothing was changed, and it's logged for review.",
                     channel, chat_id,
                 )
                 return

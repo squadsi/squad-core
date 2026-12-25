@@ -207,7 +207,7 @@ def test_customer_messages_never_show_a_check_mark():
             msg = sg.customer_message(v, lang)
             assert msg and "✅" not in msg
     ar = sg.customer_message({"status": sg.NO_CI, "prs": [{"url": PR78}]}, "ar")
-    assert "لم نتحقق من البناء" in ar
+    assert "لم يُتحقَّق من البناء" in ar
     red = sg.customer_message({"status": sg.CI_RED, "failing": [
         {"url": PR389, "checks": ["Run Tests"]}]}, "en")
     assert "Run Tests" in red and PR389 in red

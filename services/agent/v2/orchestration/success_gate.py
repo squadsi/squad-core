@@ -29,7 +29,7 @@ The rule (single source of truth for "may this spec read as success?"):
                                   green and nothing else blocks)
     • CI red                    → 'completed_unverified' + ⚠️ card naming the
                                   failing checks
-    • no CI and build check off → 'completed_unverified' + "لم نتحقق من البناء"
+    • no CI and build check off → 'completed_unverified' + "لم يُتحقَّق من البناء"
     • hard blocker              → 'completed_unverified' + ⚠️ reasons
   A PR whose CI turns red AFTER we reported success → Ops Attention incident +
   ⚠️ card + state back to 'completed_unverified'.
@@ -315,24 +315,24 @@ def evaluate(*, prs: list, builds: dict, ci: dict, blockers: list,
 
 _BLOCKER_TEXT = {
     "ar": {
-        JEV_FALSE_COMPLETION: "فحصنا شكّ إن خطوة انعلنت خالصة بدون ما يتسلّم المطلوب، وما انصلحت",
+        JEV_FALSE_COMPLETION: "فحص Squad شكّ إن خطوة انعلنت خالصة بدون ما يتسلّم المطلوب، وما انصلحت",
         REPAIR_FAILED: "محاولة إصلاح فشلت وانحفظت النسخة السابقة بدل ما تنصلح",
         PLAN_STRICT_EXHAUSTED: "خطوة اشتغلت بدون خطة منظّمة",
         REDGREEN_NOT_BUILT: "الاختبارات المركّزة 'نجحت' على كود ما بيبني — يعني ما اختبرت التغيير فعلاً",
-        "repro_unproven": "ما قدرنا نثبت إنو التصليح بيحلّ المشكلة (إعادة إنتاج الخطأ ما بيّنت أحمر ثم أخضر)",
+        "repro_unproven": "ما انثبت إنو التصليح بيحلّ المشكلة (إعادة إنتاج الخطأ ما بيّنت أحمر ثم أخضر)",
         "needs_migration": "التغيير بيعدّل بنية قاعدة البيانات، وملف تعديل قاعدة البيانات ناقص أو مش كامل — لازم ينضاف قبل الدمج",
-        BUILD_OOM: "البناء ما قدر يشتغل: الذاكرة — بيئة البناء عنا ما كفّتها الذاكرة (حتى بعد إعادة المحاولة بإعدادات ذاكرة أقل)، فما تأكدنا إنه بيبني",
-        "journey_failed": "رحلة مستخدم فشلت لما جرّبناها على نسخة محلية من المنتج — التفاصيل بجدول ✅/❌ على الـ PR",
-        "visual_regression": "لما شفنا الصفحات المتغيّرة (كمبيوتر وموبايل) لقينا مشكلة كبيرة بالشكل جديدة من هالتغيير — الصور والتفاصيل بقسم «Visual check» على الـ PR",
+        BUILD_OOM: "البناء ما قدر يشتغل: الذاكرة — بيئة بناء Squad ما كفّتها الذاكرة (حتى بعد إعادة المحاولة بإعدادات ذاكرة أقل)، فما انتأكّد إنه بيبني",
+        "journey_failed": "رحلة مستخدم فشلت لما انجرّبت على نسخة محلية من المنتج — التفاصيل بجدول ✅/❌ على الـ PR",
+        "visual_regression": "فحص الصفحات المتغيّرة (كمبيوتر وموبايل) لقى مشكلة كبيرة بالشكل جديدة من هالتغيير — الصور والتفاصيل بقسم «Visual check» على الـ PR",
     },
     "en": {
-        JEV_FALSE_COMPLETION: "our check flagged a step as reported-done-but-not-delivered and it was never repaired",
+        JEV_FALSE_COMPLETION: "Squad's check flagged a step as reported-done-but-not-delivered and it was never repaired",
         REPAIR_FAILED: "a repair pass failed and the previous attempt was kept instead",
         PLAN_STRICT_EXHAUSTED: "a step ran without a structured plan",
         REDGREEN_NOT_BUILT: "the focused tests 'passed' on code that doesn't build — they never exercised the change",
         "repro_unproven": "the fix was never proven: reproducing the bug did not show red before and green after",
         "needs_migration": "the change alters the database structure but its database change file is missing or incomplete — it must be added before merging",
-        BUILD_OOM: "build could not run: memory — our build sandbox ran out of memory (also after a retry with low-memory settings), so the build was never checked",
+        BUILD_OOM: "build could not run: memory — Squad's build sandbox ran out of memory (also after a retry with low-memory settings), so the build was never checked",
         "journey_failed": "a user journey failed when walked on a local copy of the product — see the ✅/❌ table on the PR",
         "visual_regression": "looking at the changed pages (desktop and mobile) found a high visual problem this change introduced — see the Visual check section on the PR",
     },
@@ -363,20 +363,20 @@ def customer_message(verdict: Optional[dict], lang: str = "ar") -> str:
         if L == "ar":
             head = ("⚠️ فحص البناء/الـ CI فشل على الـ PR — الشغل مش جاهز ومحتاج إصلاح قبل "
                     "المراجعة أو الدمج:" if st == CI_RED else
-                    "⚠️ فحص الـ CI صار أحمر على PR سبق وقلنا إنه جاهز — اعتبره مش جاهز لحد ما ينصلح:")
+                    "⚠️ فحص الـ CI صار أحمر على PR سبق وانقال إنه جاهز — اعتبره مش جاهز لحد ما ينصلح:")
         else:
             head = ("⚠️ The build/CI check FAILED on the pull request — this is not done; it "
                     "needs a fix before review or merge:" if st == CI_RED else
-                    "⚠️ CI turned red on a pull request we had reported as ready — treat it as "
+                    "⚠️ CI turned red on a pull request that was reported as ready — treat it as "
                     "NOT ready until it's fixed:")
         return "\n".join([head] + lines)
     if st == AWAITING_CI:
         mins = max(1, ci_wait_s() // 60)
         if L == "ar":
-            return (f"⏳ فتحنا الـ PR بس لسا ما تأكدنا إنه بيبني — عم ننتظر نتيجة الـ CI "
-                    f"(لحد {mins} دقيقة) وبنرجع نخبرك. لا تعتبره جاهز قبل ما يخضرّ.")
+            return (f"⏳ Squad فتح الـ PR بس لسا ما انتأكّد إنه بيبني — عم يستنّى نتيجة الـ CI "
+                    f"(لحد {mins} دقيقة) والتحديث بيوصلك هون. لا تعتبره جاهز قبل ما يخضرّ.")
         return (f"⏳ The pull request is open but the build is NOT verified yet — waiting for "
-                f"CI (up to {mins} min); we'll update you. Don't treat it as done until it's green.")
+                f"CI (up to {mins} min); an update follows here. Don't treat it as done until it's green.")
     if st == BLOCKED:
         txt = _BLOCKER_TEXT[L]
         rs: list = []
@@ -388,29 +388,29 @@ def customer_message(verdict: Optional[dict], lang: str = "ar") -> str:
         from v2 import owner_no_chores as _nc  # noqa: PLC0415
         if _nc.on():   # what Squad does, never «check it / make sure it builds»
             if blocks_merge(v):
-                head = ("⛔ لا تدمج هالـ PR: ما منعتبر الطلب منتهي:" if L == "ar" else
+                head = ("⛔ لا تدمج هالـ PR: الطلب مش منتهي:" if L == "ar" else
                         "⛔ Do NOT merge this pull request — the request is not done:")
                 return head + "\n" + bullets + "\n" + _nc.sg_tail("dnm", L == "ar")
-            head = "⚠️ ما منعتبر هالطلب منتهي بنجاح:" if L == "ar" else "⚠️ We are NOT marking this request as successfully done:"
+            head = "⚠️ Squad ما بيعتبر هالطلب منتهي بنجاح:" if L == "ar" else "⚠️ Squad is NOT marking this request as successfully done:"
             return head + "\n" + bullets + "\n" + _nc.sg_tail("blocked", L == "ar")
         if blocks_merge(v):  # Phase 8: a standing Jev false completion = do NOT merge
             if L == "ar":
-                return ("⛔ لا تدمج هالـ PR: ما منعتبر الطلب منتهي:\n" + bullets +
-                        "\nفحصنا شايف إن المطلوب ما تسلّم بالكود. جرّب الصفحة نفسها أو "
-                        "ابعتلنا شو بتشوف، وبنصلّح على هالأساس.")
+                return ("⛔ لا تدمج هالـ PR: الطلب مش منتهي:\n" + bullets +
+                        "\nفحص Squad شايف إن المطلوب ما تسلّم بالكود. جرّب الصفحة نفسها أو "
+                        "ردّ بشو بتشوف، وبينصلّح على هالأساس.")
             return ("⛔ Do NOT merge this pull request — the request is not done:\n" + bullets +
-                    "\nOur check judged that the requested change was not delivered in the "
-                    "code. Check the real page or tell us what you see and we fix from that.")
+                    "\nSquad's check judged that the requested change was not delivered in the "
+                    "code. Check the real page or reply with what you see and it gets fixed from that.")
         if L == "ar":
-            return ("⚠️ ما منعتبر هالطلب منتهي بنجاح:\n" + bullets +
+            return ("⚠️ Squad ما بيعتبر هالطلب منتهي بنجاح:\n" + bullets +
                     "\nالـ PR مفتوح للمراجعة، بس لازم يتراجع ويتأكّد إنه بيبني قبل الدمج.")
-        return ("⚠️ We are NOT marking this request as successfully done:\n" + bullets +
+        return ("⚠️ Squad is NOT marking this request as successfully done:\n" + bullets +
                 "\nThe pull request is open for review, but it must be checked (and built) "
                 "before merging.")
     tail = ("\n" + "\n".join(f"• {u}" for u in urls[:5])) if urls else ""
     from v2 import owner_no_chores as _nc  # noqa: PLC0415
     if _nc.on():   # an unverified build is Squad's job — no toggle, no CI branches, no «by hand»
-        return ("⚠️ لم نتحقق من البناء بعد. " if L == "ar" else "⚠️ Build NOT verified yet. ") + \
+        return ("⚠️ لم يُتحقَّق من البناء بعد. " if L == "ar" else "⚠️ Build NOT verified yet. ") + \
             _nc.sg_tail("unverified", L == "ar") + tail
     pres = _cip.first_presence(v.get("prs"))
     if pres:   # fix #8a: name the branch CI never runs on instead of "the repo has no CI"
@@ -421,7 +421,7 @@ def customer_message(verdict: Optional[dict], lang: str = "ar") -> str:
                 f"{_cip.no_checks_en(pres)}. The PR is open for review but must be built and tested "
                 "by hand before merging." + tail)
     if L == "ar":
-        return ("⚠️ لم نتحقق من البناء — فحص البناء مطفي بالإعدادات وما في CI على الريبو "
+        return ("⚠️ لم يُتحقَّق من البناء — فحص البناء مطفي بالإعدادات وما في CI على الريبو "
                 "يأكّد إنه بيبني. الـ PR جاهز للمراجعة بس لازم يتبنى ويتجرّب يدوياً قبل الدمج."
                 + tail)
     return ("⚠️ Build NOT verified — the build check is off in settings and the repo has no CI "
@@ -514,10 +514,10 @@ def summary_header(verdict: Optional[dict], pr_count: int) -> str:
         return (f"*⚠️ Applied — but not yet verified.* The build/CI check failed on your "
                 f"{pw} — it needs a fix before it can be merged.")
     if st == AWAITING_CI:
-        return (f"*⚠️ Applied — but not yet verified.* Your {pw} is open; we're waiting for "
+        return (f"*⚠️ Applied — but not yet verified.* Your {pw} is open; Squad is waiting for "
                 "the build/CI to pass before calling it done.")
     if st == BLOCKED:
-        return (f"*⚠️ Applied — but not yet verified.* Your {pw} is open, but our checks "
+        return (f"*⚠️ Applied — but not yet verified.* Your {pw} is open, but Squad's checks "
                 "found problems — please review carefully before merging.")
     pres = _cip.first_presence((verdict or {}).get("prs"))
     why = (f"{_cip.build_part_en(_cip.first_build((verdict or {}).get('prs')))}, and {_cip.no_checks_en(pres)}"
@@ -580,10 +580,10 @@ def reviewer_note(verdict: Optional[dict]) -> str:
     if st == CI_RED:
         return "⚠️ فحص الـ CI فاشل على هالـ PR — لا تدمج قبل الإصلاح."
     if st == AWAITING_CI:
-        return "⏳ لسا ما تأكدنا إنه بيبني (عم ننتظر الـ CI)."
+        return "⏳ لسا ما انتأكّد إنه بيبني (عم يستنّى الـ CI)."
     if st == BLOCKED:
-        return "⚠️ فحوصاتنا لقت مشاكل — راجع بحذر قبل الدمج."
-    return "⚠️ لم نتحقق من البناء (فحص البناء مطفي وما في CI)."
+        return "⚠️ فحوصات Squad لقت مشاكل — راجع بحذر قبل الدمج."
+    return "⚠️ لم يُتحقَّق من البناء (فحص البناء مطفي وما في CI)."
 
 
 def rewrite_pr_header(body: str, verified: bool, evidence: str = "ci") -> str:
@@ -1001,7 +1001,7 @@ def _ops_attention(spec: dict, verdict: dict, upsert: Optional[Callable] = None)
                 "sample": (f"CI turned RED after Squad reported spec {sid} as "
                            f"done/ready: {fails}")[:2000]},
                source="app", fingerprint=fp,
-               title="CI red after we reported success — " + sid[:16])
+               title="CI red after Squad reported success — " + sid[:16])
     except Exception as e:  # noqa: BLE001
         _log.warning("success_gate.ops_attention_failed", error=type(e).__name__)
 
@@ -1378,7 +1378,7 @@ async def finalize_hold(*, n_pr: int, **kw) -> tuple:
 
 
 async def send_hold_card(verdict: Optional[dict], lang: str, send: Callable) -> None:
-    """The gate's own card (failing checks / waiting for CI / «لم نتحقق من البناء» /
+    """The gate's own card (failing checks / waiting for CI / «لم يُتحقَّق من البناء» /
     blocker reasons) right after the final summary. Never a ✅; never raises.
     one-result-card on (2026-11-03): folded into the ONE result card — nothing sent.
     The end-of-request migration surface (owner card / one message) goes right after the

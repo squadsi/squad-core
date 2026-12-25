@@ -307,9 +307,9 @@ def recovered_prefix(lang: str, requested_at: Optional[datetime]) -> str:
         hhmm = requested_at.astimezone(tz).strftime("%H:%M")
         label = " (UTC)" if name.upper() == "UTC" else ""
     if _is_ar(lang):
-        return f"⏱️ هاد طلبك يلي بعتّه الساعة {hhmm}{label}، كمّلناه بعد عطل عنا."
+        return f"⏱️ هاد طلبك يلي بعتّه الساعة {hhmm}{label}، كمّله Squad بعد عطل عنده."
     return (f"⏱️ This is the request you sent at {hhmm}{label} — "
-            "we resumed it after an outage on our side.")
+            "Squad resumed it after an outage on its side.")
 
 
 # ---------------------------------------------------------------------

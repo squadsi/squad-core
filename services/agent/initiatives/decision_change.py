@@ -211,13 +211,13 @@ def card_texts(item: dict, *, paused: bool, lang: str) -> dict:
         "What should it be now? ✏️ Change it and write the new decision — or ✅ OK keeps it "
         "as it is.",
         ("⏸️ I paused the project until you answer. Right after the last answer I prepare a "
-         "new plan that says what we'll remove and what we'll change in the work already "
+         "new plan that says what will be removed and what will change in the work already "
          "done." if paused else "")) if x)
     ar = "\n".join(x for x in (
         f"طلبت تغيّر هالقرار. هلّق هو: «{cur}»",
         "شو بدك يكون هلّق؟ ✏️ غيّر واكتب القرار الجديد — أو ✅ موافق ليضل متل ما هو.",
         ("⏸️ وقّفت المشروع لحتى تجاوب. بعد آخر جواب مباشرة بجهّزلك خطة جديدة بتقلّك شو رح "
-         "نشيل وشو رح نغيّر من الشغل اللي خلص." if paused else "")) if x)
+         "ينشال وشو رح يتغيّر من الشغل اللي خلص." if paused else "")) if x)
     return {"en": en, "ar": ar,
             "label_en": "🔁 " + label_of(item, "en"), "label_ar": "🔁 " + label_of(item, "ar"),
             "details_en": f"🔁 {label_of(item, 'en')}\n\nCurrent decision:\n{item.get('text')}",
@@ -310,7 +310,7 @@ def refusal_text(err: str, lang: str) -> str:
                   "🔁 ما لقيت هالقرار بين القرارات المعتمدة.", lang)
     if err.startswith("not_changeable:"):
         return _t("🔁 This project has ended — its decisions can't change any more.",
-                  "🔁 هالمشروع انتهى — ما عاد فينا نغيّر قراراته.", lang)
+                  "🔁 هالمشروع انتهى — ما عاد في مجال تتغيّر قراراته.", lang)
     return ""
 
 
@@ -515,10 +515,10 @@ async def after_answers(tenant_id: str, iid: str, user_id: str) -> dict:
         await notify.send(
             tenant_id, user,
             f"🗺️ Project '{name}': your new decisions are saved. I'm preparing a new plan now — "
-            f"it lists what we'll remove and what we'll change in the work already merged. "
+            f"it lists what will be removed and what will change in the work already merged. "
             f"Nothing runs before you approve it.",
             f"🗺️ مشروع «{name}»: انحفظت قراراتك الجديدة. عم جهّز خطة جديدة هلّق — بتقلّك شو رح "
-            f"نشيل وشو رح نغيّر من الشغل اللي اندمج. ما في شي بيمشي قبل ما تعتمدها.",
+            f"ينشال وشو رح يتغيّر من الشغل اللي اندمج. ما في شي بيمشي قبل ما تعتمدها.",
             kind="architecture", initiative_id=iid)
         log.info("project_decision_change_replan", tenant_id=tenant_id, initiative_id=iid,
                  changed=len(changed), merged=len(merged),

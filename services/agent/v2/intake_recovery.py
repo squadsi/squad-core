@@ -236,15 +236,15 @@ def schedule_retry(key: str, run: Callable[[], Awaitable[Any]], *, delays=DELAYS
 
 
 RETRYING_TEXT = {
-    "en": "⚠️ A temporary problem on our side (our database restarted) interrupted your request — it is saved, "
+    "en": "⚠️ A temporary problem inside Squad (its database restarted) interrupted your request — it is saved, "
           "and I'll start it again by myself in a moment. No need to re-send it.",
-    "ar": "⚠️ صار خلل مؤقت عنا (قاعدة البيانات رجعت اشتغلت من جديد) وقطع طلبك — طلبك محفوظ، ورح أعيد تشغيله لحالي "
+    "ar": "⚠️ صار خلل مؤقت بـ Squad (قاعدة البيانات رجعت اشتغلت من جديد) وقطع طلبك — طلبك محفوظ، ورح أعيد تشغيله لحالي "
           "بعد لحظات. ما في داعي تبعته مرة تانية.",
 }
 GAVE_UP_TEXT = {
-    "en": "⚠️ I still could not restart your request because of the same problem on our side. Please send it again "
+    "en": "⚠️ I still could not restart your request because of the same problem inside Squad. Please send it again "
           "in a few minutes.",
-    "ar": "⚠️ لسا ما قدرت أعيد تشغيل طلبك بسبب نفس الخلل عنا. ابعته مرة تانية بعد كم دقيقة لو سمحت.",
+    "ar": "⚠️ لسا ما قدرت أعيد تشغيل طلبك بسبب نفس الخلل بـ Squad. ابعته مرة تانية بعد كم دقيقة لو سمحت.",
 }
 
 

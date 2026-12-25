@@ -66,6 +66,7 @@ _EN = re.compile(
     r"|\b(?:try|test|check|open)\s+(?:the\s+)?(?:real|changed|actual|live)\s+(?:page|feature|screen|api|endpoint)"
     r"|\btry the change\b|\bcall the api\b|\buse the feature that depends on it\b"
     r"|\b(?:tell|let) us (?:know )?(?:what you see|whether it is a real problem|if it works)"
+    r"|\breply (?:with what you see|whether it is a real problem)"
     r"|\b(?:turn on|enable|switch on)\s+(?:squad's\s+|the\s+)?build check"
     r"|\bmake the repository's ci\b|\badd a ci workflow\b|\brun (?:the |its )?(?:tests|ci|build)\b"
     r"|\b(?:make sure|confirm|verify|check)\s+(?:that\s+)?(?:it|the (?:pr|change|code|branch))\s+(?:still\s+)?"
@@ -86,6 +87,7 @@ _AR = re.compile(
     r"|بيشتغل|يشتغل|يعمل)"
     r"|(?:شغل|فعل)\s+(?:فحص\s+البناء|ال\s*اختبارات|الاختبارات|الـ\s*CI|ال\s*CI)"
     r"|(?:خبرنا|ابعتلنا|قلنا|اخبرنا|أخبرنا)\s+(?:شو|بما|ما)\s+(?:بتشوف|تراه|تشوفه|يظهر|بيطلعلك)"
+    r"|(?<![\u0600-\u06FF])و?رد\s+(?:بشو\s+بتشوف|[اإ]ذا\s+هي\s+مشكل[ةه])"
     r"|(?:على|في)\s+بيئة\s+تجريبية|ناد\s+على\s+ال|(?:لل|ل)?مراجعة\s+(?:ال)?يدوية",
     re.I)
 _TR = re.compile(
@@ -121,7 +123,8 @@ _LABEL_ONLY = re.compile(r"^\s*(?:[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]+\s*
                          r"[*_]{0,2}\s*$")
 _SEG_SPLIT = re.compile(r"(\s+[—–]\s+|(?<=[!?؟;؛])\s+|(?<=[^\d.][.])\s+)")
 _TRIVIAL = re.compile(r"^\W*(?:details (?:are )?on the (?:pr|pull request)|التفاصيل\s*(?:بال|في|على)\s*\S+"
-                      r"|see the (?:pr|pull request)|and we fix from that|ومنصلّح على هالأساس|ومنصلح على هالأساس)\W*$",
+                      r"|see the (?:pr|pull request)|and we fix from that|ومنصلّح على هالأساس|ومنصلح على هالأساس"
+                      r"|(?:and )?it gets fixed from that|وبينصلّح على هالأساس|وبينصلح على هالأساس)\W*$",
                       re.I)
 
 
@@ -341,20 +344,20 @@ REC = {   # result_card recommendation for a held / do-not-merge verdict
 SG_TAIL = {   # success_gate.customer_message: the last line under a held verdict
     "blocked": ("Squad keeps the pull request a draft and builds and checks it itself before it is ready.",
                 "Squad مخلّي طلب الدمج مسودة وبيبنيه وبيفحصه لحاله قبل ما يصير جاهز."),
-    "dnm": ("Our check judged that the requested change was not delivered in the code; Squad keeps it a draft and "
+    "dnm": ("Squad's check judged that the requested change was not delivered in the code; Squad keeps it a draft and "
             "works on it.",
-            "فحصنا شايف إن المطلوب ما تسلّم بالكود؛ Squad مخلّيه مسودة وعم يشتغل عليه."),
+            "فحص Squad شايف إن المطلوب ما تسلّم بالكود؛ Squad مخلّيه مسودة وعم يشتغل عليه."),
     "unverified": ("The PR is open; Squad builds and tests it itself and keeps it a draft until that passes.",
                    "الـ PR مفتوح؛ Squad بيبنيه وبيجرّبه لحاله وبيضلّ مسودة لحد ما ينجح."),
 }
 
 
 CHECK_LINE = {   # result_card warning lines: the check did not prove the change yet → Squad keeps checking
-    "unverified": ("Our check could not confirm yet that the change fixes the reported issue — Squad keeps checking it "
+    "unverified": ("Squad's check could not confirm yet that the change fixes the reported issue — Squad keeps checking it "
                    "itself.",
-                   "فحصنا لسّا ما أكّد إن التعديل بيحل المشكلة المذكورة — Squad عم يكمّل الفحص لحاله."),
-    "critic": ("Our check could not prove yet that the change meets the request — Squad keeps checking it itself.",
-               "فحصنا لسّا ما أثبت إن التعديل حقّق المطلوب — Squad عم يكمّل الفحص لحاله."),
+                   "فحص Squad لسّا ما أكّد إن التعديل بيحل المشكلة المذكورة — Squad عم يكمّل الفحص لحاله."),
+    "critic": ("Squad's check could not prove yet that the change meets the request — Squad keeps checking it itself.",
+               "فحص Squad لسّا ما أثبت إن التعديل حقّق المطلوب — Squad عم يكمّل الفحص لحاله."),
 }
 
 

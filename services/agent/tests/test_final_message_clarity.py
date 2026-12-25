@@ -78,7 +78,7 @@ EXPECTED_SLACK_SUMMARY = (
     "\n"
     "❌ *Step 5 (Super Agent)* — it couldn't be completed automatically. "   # cardfix: step + project named,
     f"Steps 1–4 of Super Agent are in pull request #{PR.rsplit('/', 1)[-1]}.\n"   # + what of it shipped
-    "Nothing was changed for this step, and it's logged for our team.\n"
+    "Nothing was changed for this step, and it's logged for review.\n"
     "\n"
     "---\n"
     "_Send your next task whenever you're ready._"
@@ -89,7 +89,7 @@ EXPECTED_SLACK_STEP5 = (
     "_Super Agent: update deployment guide for ECR and HTTPS redirect_\n"
     "\n"
     "The docs step couldn't be completed automatically.\n"
-    "Nothing was changed for this step, and it's logged for our team."
+    "Nothing was changed for this step, and it's logged for review."
 )
 
 

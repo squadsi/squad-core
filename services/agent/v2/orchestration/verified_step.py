@@ -301,7 +301,7 @@ def _plain_failure(err: str, project: str) -> str:
                 else "that repository couldn't be opened from this step")
     if "not found" in e or "no such file" in e or "does not exist" in e:
         return "the file wasn't found on the branch I read"
-    return "reading it failed on our side"
+    return "reading it failed inside Squad"
 
 
 def evaluate(plan_obj: Any, led: Optional[dict]) -> dict:

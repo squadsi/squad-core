@@ -91,7 +91,7 @@ def _done_text(ini: dict, res: dict, lang: str) -> str:
     if res.get("reissue"):
         nxt = _t("I'm re-writing the project sheet with the new kind — approve the new version "
                  "and " + ("I'll take stock of the existing code in the linked repos first."
-                           if to == "continuation" else "we go straight to planning."),
+                           if to == "continuation" else "it goes straight to planning."),
                  "عم أعيد كتابة ورقة المشروع بالنوع الجديد — اعتمد النسخة الجديدة و"
                  + ("رح أجرد الكود الموجود بالريبوهات المربوطة أول." if to == "continuation"
                     else "منروح دغري عالتخطيط."), lang)
@@ -106,7 +106,7 @@ def _done_text(ini: dict, res: dict, lang: str) -> str:
         nxt = _t("When the project sheet is approved I'll take stock of the existing code first.",
                  "لما تنعتمد ورقة المشروع رح أجرد الكود الموجود أول.", lang)
     else:
-        nxt = _t("When the project sheet is approved we go straight to planning.",
+        nxt = _t("When the project sheet is approved it goes straight to planning.",
                  "لما تنعتمد ورقة المشروع منروح دغري عالتخطيط.", lang)
     return f"{head}\n{nxt}"
 
@@ -141,7 +141,7 @@ async def kind_cmd(ctx, user: dict, rest: str, lang: str) -> CommandResult:
                                    f"«{ini.get('name')}» أصلاً {ksw.label(cur, 'ar')}.", lang))
     if (ini.get("status") or "") not in ksw.PRE_EXECUTION:
         raise store.StoreError(_t("the kind can't change once work has started",
-                                  "ما فينا نغيّر النوع بعد ما بلّش الشغل", lang))
+                                  "ما بينفع يتغيّر النوع بعد ما بلّش الشغل", lang))
     via = (getattr(ctx, "meta", None) or {}).get("via") or "command"
     res = ksw.switch(tenant_id=ctx.tenant_id, initiative_id=ini["id"], to=to, user=user,
                      source=via)

@@ -30,7 +30,7 @@ def test_all_unverifiable_delivered_is_not_reported_as_unmet():
     assert s["weighted_pct"] == 0
     assert (s["verified"], s["unverifiable"], s["total"]) == (0, 3, 3)
     ar = was.customer_line(s, "ar")
-    assert ("اتأكدنا من 0/3" in ar or "تم التحقق من 0/3" in ar) and "3 ما فينا نتحقق منها إلا بعد التشغيل" in ar
+    assert ("انتأكّد من 0/3" in ar or "تم التحقق من 0/3" in ar) and "3 ما بينفع يتحقّق منها إلا بعد التشغيل" in ar
     assert "غير مكتمل" not in ar and "مستوفاة" not in ar
     en = was.customer_line(s, "en")
     assert "0/3 verified; 3 can only be verified once it runs" in en

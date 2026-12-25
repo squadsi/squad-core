@@ -155,8 +155,8 @@ def plan_card_lines(plan: dict, ar: bool, word: str, repo_names: Iterable[str] =
         return []
     head = ("افتراضات — ما بتنعتمد مع الخطة: 🔎 بنفحصها تلقائياً قبل الخطوات اللي بتعتمد عليها، "
             "❓ بنسألك عنها وحدة وحدة قبلها:" if ar else
-            "Assumptions — NOT approved with the plan: 🔎 we check it automatically before the "
-            "steps that depend on it, ❓ we ask you, one at a time, before them:")
+            "Assumptions — NOT approved with the plan: 🔎 Squad checks it automatically before the "
+            "steps that depend on it, ❓ Squad asks you, one at a time, before them:")
     out = ["\n" + head]
     for a in plan["assumptions"]:
         imp = (f" → {word} {', '.join(str(x) for x in a['impacts'])}" if a.get("impacts") else "")
@@ -172,7 +172,7 @@ def question_texts(a_text: str, step: str, res: Optional[dict], lang: str, *,
     if res and res.get("status") == "fail":
         ev = "; ".join(res.get("evidence") or [])[:500]
         en = (f"The plan assumed something the code says is NOT so (before «{step}»):\n"
-              f"«{a_text}»\nWhat the code index shows: {ev}\nWhat should we do?")
+              f"«{a_text}»\nWhat the code index shows: {ev}\nWhat should happen next?")
         ar = (f"الخطة افترضت شي الكود بيقول إنو مش هيك (قبل «{step}»):\n«{a_text}»\n"
               f"شو بيبيّن الكود: {ev}\nشو نعمل؟")
     elif res and res.get("status") == "unknown" and res.get("evidence") is not None \

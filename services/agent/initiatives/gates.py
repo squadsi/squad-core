@@ -545,7 +545,7 @@ async def withdraw_plan(tenant_id: str, initiative_id: str, decision_id: int, *,
                 lg = ((a.get("subject_json") or {}).get("lang") or lang or "en")
                 return _t("↩️ This plan was withdrawn — it was written before your answers. "
                           "You'll get a new plan right after the last question.",
-                          "↩️ سحبنا هالخطة — انكتبت قبل أجوبتك. رح توصلك خطة جديدة مباشرة "
+                          "↩️ انسحبت هالخطة — انكتبت قبل أجوبتك. رح توصلك خطة جديدة مباشرة "
                           "بعد آخر سؤال.", lg)
             await actions.close_decision(tenant_id, int(decision_id), line)
         except Exception as e:
@@ -563,7 +563,7 @@ def failed_text(name: str, lang: str) -> str:
     """The A's line when the draft failed. PURE. No id, no typed command —
     the card's ONE button is 🔄 Try again (guide step 'replan')."""
     return _t(f"Project '{name}': I couldn't prepare the plan — retrying now.",
-              f"مشروع «{name}»: ما قدرت حضّر الخطة، عم نعيد المحاولة.", lang)
+              f"مشروع «{name}»: ما قدرت حضّر الخطة، عم عيد المحاولة.", lang)
 
 
 def plan_failed(ini: dict) -> dict:
@@ -869,13 +869,13 @@ def _checkin_text(name: str, iid: str, m: dict, detail: dict, lang: str, technic
             if technical and (v.get("errors") or v.get("warnings")) else "")
     changed = detail.get("changes") or ""
     en = (f"Project '{name}' — before {word_en}:\nNext goal: {m.get('outcome')}\n"
-          f"How we'll split it ({len(specs)} steps):\n" + "\n".join(lines)
+          f"How it splits ({len(specs)} steps):\n" + "\n".join(lines)
           + (f"\nWhat changed vs the plan: {changed}" if changed else "") + warn
           + ((f"\n\nAnything changed on your side? Reply /project go {iid} to start, or "
               f"/project change {iid} <what changed>.") if typed else
              "\n\nAnything changed on your side?"))
     ar = (f"مشروع «{name}» — قبل {word_ar}:\nالهدف الجاي: {m.get('outcome')}\n"
-          f"كيف رح نقسمه ({len(specs)} خطوات):\n" + "\n".join(lines)
+          f"كيف رح ينقسم ({len(specs)} خطوات):\n" + "\n".join(lines)
           + (f"\nشو تغيّر عن الخطة: {changed}" if changed else "") + warn
           + ((f"\n\nفي شي تغيّر عندك؟ ردّ /project go {iid} لنبلّش، أو /project change {iid} "
               f"<شو تغيّر>.") if typed else "\n\nفي شي تغيّر عندك؟"))
@@ -1208,7 +1208,7 @@ async def budget_blocked(tenant_id: str, ini: dict, m: dict, budget: Optional[in
         name = ini.get("name") or ini["id"]
         await notify.send(tenant_id, a_user,
                           f"Project '{name}': the spending cap is reached — I paused new work.",
-                          f"مشروع «{name}»: وصلنا لسقف الصرف — وقفت الشغل الجديد.",
+                          f"مشروع «{name}»: وصل المشروع لسقف الصرف — وقفت الشغل الجديد.",
                           kind="budget_blocked", initiative_id=ini["id"])
     return {"action": "budget_blocked"}
 
@@ -1225,7 +1225,7 @@ def done_confirmed_text(next_m: Optional[dict], lang: str = "en") -> str:
     is nothing to prepare — never promise 'the next one' (sandbox run)."""
     if next_m is None:
         return _t("✅ Goal confirmed done — that was the last goal. Wrapping up the project.",
-                  "✅ تأكد إنو الهدف خلص — هاد كان آخر هدف. عم نسكّر المشروع.", lang)
+                  "✅ تأكد إنو الهدف خلص — هاد كان آخر هدف. عم سكّر المشروع.", lang)
     nxt = next_m.get("outcome") or next_m.get("title") or ""
     return _t(f"✅ Goal confirmed done. Next goal: {nxt} — I'll split it into steps and "
               "check in with you before anything starts.",
@@ -1263,8 +1263,8 @@ async def approve(tenant_id: str, ini: dict, user: dict, lang: str = "en",
             else " (تجريبي: ما في شي بينبعت لمستودعاتك لسا)")
         return _t(f"✅ Plan approved — {res['milestones']} goal(s); the first one has "
                   f"{res['specs']} step(s). Work starts now{tail_en}.",
-                  f"✅ اعتمدنا الخطة — {res['milestones']} هدف؛ الأول فيه {res['specs']} خطوة. "
-                  f"منبلّش هلّق{tail_ar}.", lang)
+                  f"✅ انعتمدت الخطة — {res['milestones']} هدف؛ الأول فيه {res['specs']} خطوة. "
+                  f"عم بلّش هلّق{tail_ar}.", lang)
     if dt == "milestone_checkin":
         try:
             res = confirm_checkin(tenant_id, iid, gate["id"], user["id"])

@@ -115,7 +115,7 @@ def test_finished_lead_keeps_the_plain_default_line():
     txt = ("✅ سكّرنا المراجعة (قرار #9). 7 جزء صاروا كود المشروع، و0 انشالوا. الخطوة الجاية: "
            "التخطيط.\nℹ️ 8 من الأجزاء المهمة ماشيين على توصية Squad (ما غيّرتهم).")
     out = gc.finished_lead(txt, "ar")
-    assert out.startswith("✅ خلصنا التشييك") and "ℹ️ 8 من الأجزاء المهمة" in out and "#9" not in out
+    assert out.startswith("✅ خلص التشييك") and "ℹ️ 8 من الأجزاء المهمة" in out and "#9" not in out
 
 
 def test_handle_accept_all_closes_the_review(monkeypatch):
