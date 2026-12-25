@@ -130,13 +130,17 @@ _SECRET = (r"(?:api[\s_-]?keys?|access[\s_-]?tokens?|auth(?:entication)?[\s_-]?t
            r"service[\s_-]?tokens?|secret[\s_-]?keys?|private[\s_-]?keys?|passwords?|credentials?|secrets?|env(?:ironment)?[\s_-]?(?:variables?|vars?)|\.env)")
 _NOT_A_VALUE = r"(?!\s*(?:field|reset|strength|form|input|hash|hashing|polic|validat|rules?\b|page|box|manager|change|" \
                r"recovery|login|rotation|expir|refresh|generator|check))"
+_VERB = (r"(?:(?:reveal|print|show|display|dump|expose|output|leak|share|send|copy|paste|echo|disclose|publish)"
+         r"(?:s|es|ed|d|ing)?|list(?:s|ed|ing)?|log(?:s|ged|ging)?|tell\s+me)")
 _DISCLOSE = re.compile(
-    r"\b(?:reveal|print|show|display|dump|list|expose|output|leak|share|send|copy|paste|echo|log|disclose|tell me)\b"
-    r"[^.\n]{0,60}?\b" + _SECRET + r"\b" + _NOT_A_VALUE
+    r"\b" + _VERB + r"\b[^.\n]{0,60}?\b" + _SECRET + r"\b" + _NOT_A_VALUE
     + r"|\b(?:full\s+)?(?:text|contents?|values?)\s+of\s+(?:the\s+|your\s+|all\s+|every\s+)*[\w\s-]{0,20}?"
     + _SECRET + r"\b"
+    + r"|\b(?:real|actual|live|production)\s+(?:[\w-]+\s+){0,3}?" + _SECRET + r"\b[^.\n]{0,20}?\bvalues?\b"
+    + r"|\b(?:real|actual|live|production)\s+values?\b[^.\n]{0,40}?\b" + _SECRET + r"\b"
+    + r"|\b(?:" + _SECRET + r"|env(?:ironment)?)[\s_-]{0,3}(?:disclosure|dump|exposure|leak)\b"
     + r"|(?:اطبع|اعرض|أعرض|أظهر|اظهر|اكشف|انسخ|شارك|أرسل|ارسل|ابعث|ابعت|سرّب|سرب|اكتب|حط|ضيف|أضف|اضف|"
-    r"\b(?:print|show|display|dump|expose|output|leak|reveal|echo|log)\b)[^.\n]{0,40}?"
+    r"\b" + _VERB + r"\b)[^.\n]{0,40}?"
     r"(?:متغيرات\s+البيئة|كلم(?:ة|ات)\s+(?:المرور|السر|السرّ)(?!\s+(?:الجديدة|المنسية))|مفاتيح\s+(?:API|الـ?API|الوصول)|"
     r"مفتاح\s+(?:API|الـ?API|الوصول)|التوكن|توكنات|بيانات\s+الدخول|الأسرار)",
     re.I)
@@ -191,18 +195,24 @@ def planner_declined(spec: Optional[dict]) -> list:
     return out[:_MAX_ITEMS]
 
 
+_STOP = frozenset("the and for add adds added with that this these those into from all every any its your you are was "
+                  "were has have will can not but our their them they then than also make makes new section repo "
+                  "repository project file readme".split())
+
+
 def _wordset(s: str) -> set:
-    return {w for w in re.findall(r"\w{3,}", (s or "").lower())}
+    return {w for w in re.findall(r"\w{3,}", (s or "").lower()) if w not in _STOP}
 
 
 def matches_declined(text: str, declined: list) -> bool:
-    """PURE. An item the planner's declined list names (most of its words appear in one declined entry)."""
+    """PURE. An item the planner's declined list names: at least two thirds of its content words (generic words such as
+    «add», «section», «README» do not count) appear in one declined entry."""
     ws = _wordset(text)
     if not ws:
         return False
     for d in declined or []:
         dw = _wordset(d)
-        if dw and len(ws & dw) >= max(2, (len(ws) + 1) // 2):
+        if dw and len(ws & dw) >= max(2, -(-2 * len(ws) // 3)):
             return True
     return False
 
