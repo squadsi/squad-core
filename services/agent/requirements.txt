@@ -76,7 +76,7 @@ pybreaker>=1.2.0
 tenacity>=8.2.0
 redis>=5.0.0
 psutil>=5.9
-arq>=0.26
+arq>=0.28.0
 
 # Atlas Phase 4 (2026-05-14): production-grade SQL parsing.
 # Replaces the regex-only parser in atlas/extractors that mis-handled
